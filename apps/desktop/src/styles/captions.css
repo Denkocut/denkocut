@@ -1,0 +1,454 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/*
+ * The overlay and the style samples show what the export burns in, so they stay
+ * dark in both themes and use the export's own colours, font and proportions
+ * (engine captions.rs, the ASS styles), not the app's theme tokens.
+ */
+
+/* The colours a spoken word is lit in, as the export draws them (captions.rs highlight_bgr). */
+.app {
+  --cap-yellow: #ffd400;
+  --cap-white: #ffffff;
+  --cap-green: #3ddc84;
+  --cap-cyan: #22d3ee;
+}
+
+/*
+ * Sizes are fractions of the 16:9 picture (the .player is an inline-size
+ * container; 9:16 below), as the export's ASS style sets them: Arial (or the
+ * brand font) at 5.8% of the picture height times the Size setting, 10% from
+ * the top or bottom edge and 8% from each side. Nothing here animates; the
+ * playback clock writes the words and the lit word.
+ */
+.cap-overlay {
+  position: absolute;
+  inset-inline: 8%;
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+  font-family: var(--cap-font, Arial), Arial, "Helvetica Neue", Helvetica, sans-serif;
+  /* ASS sizes type by its line height, which is 1.117 em in Arial: 5.8% of the height is 2.92% of the width in em. */
+  font-size: calc(2.92cqw * var(--cap-scale, 1));
+  line-height: 1.15;
+  color: #fff;
+}
+.cap-overlay[hidden] {
+  display: none;
+}
+/* Under the face is at the bottom on horizontal video, and where there's no face. */
+.cap-overlay:is(.pos-bottom, .pos-under-face) {
+  bottom: 10%;
+}
+.cap-overlay.pos-top {
+  top: 10%;
+}
+.cap-overlay.pos-middle {
+  top: 50%;
+  translate: 0 -50%;
+}
+/* Moved off a face (the engine's `position` on the caption): wins over the settings' position. */
+.cap-overlay[data-pos="bottom"] {
+  top: auto;
+  bottom: 10%;
+  translate: none;
+}
+.cap-overlay[data-pos="top"] {
+  top: 10%;
+  bottom: auto;
+  translate: none;
+}
+/* A little under the speaker's face (the engine's `y` on the caption): centred on it. */
+.cap-overlay[data-pos="y"] {
+  top: var(--cap-y);
+  bottom: auto;
+  translate: 0 -50%;
+}
+/* 1:1 is horizontal video to the engine: 5.8% of the height, 5.19% of the
+   width in em. */
+.frame[data-shape="1x1"] .cap-overlay {
+  font-size: calc(5.19cqw * var(--cap-scale, 1));
+}
+/* Tall frames (captions.rs `font_px`, `margin_v`): 4.2% of the height, so
+   6.68% of the width in em on 9:16 and 4.70% on 4:5, 24% from the bottom or
+   12% from the top. */
+.frame[data-shape="9x16"] .cap-overlay {
+  font-size: calc(6.68cqw * var(--cap-scale, 1));
+}
+.frame[data-shape="4x5"] .cap-overlay {
+  font-size: calc(4.7cqw * var(--cap-scale, 1));
+}
+.frame:is([data-shape="9x16"], [data-shape="4x5"]) .cap-overlay:is(.pos-bottom, .pos-under-face) {
+  bottom: 24%;
+}
+.frame:is([data-shape="9x16"], [data-shape="4x5"]) .cap-overlay.pos-top {
+  top: 12%;
+}
+/* Moved off a face: after the two above, so it wins over them. */
+.frame:is([data-shape="9x16"], [data-shape="4x5"]) .cap-overlay[data-pos="bottom"] {
+  top: auto;
+  bottom: 24%;
+}
+.frame:is([data-shape="9x16"], [data-shape="4x5"]) .cap-overlay[data-pos="top"] {
+  top: 12%;
+  bottom: auto;
+}
+.cap-overlay.upper {
+  text-transform: uppercase;
+}
+/* The caption itself can be dragged up or down: only its words take the
+ * pointer, with a few pixels around them so small preview text is easy to
+ * grab. Hovering draws a thin dashed edge to say it moves. Nothing animates:
+ * while dragging it follows the pointer exactly. */
+.cap-overlay .cap-line {
+  position: relative;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.cap-overlay .cap-line::before {
+  content: "";
+  position: absolute;
+  inset: -6px -8px;
+}
+.cap-overlay .cap-line:active {
+  cursor: grabbing;
+}
+@media (hover: hover) {
+  .cap-overlay .cap-line:hover:not(:focus-visible) {
+    outline: 1px dashed rgba(255, 255, 255, 0.7);
+    outline-offset: 4px;
+  }
+}
+/* Outline, the default: bold, a thin black outline (5.5% of the ASS size,
+   1.117 em; the stroke is centred on the letters and drawn under the fill,
+   so half of it shows) and a soft half-black shadow 4% of the size below. */
+.cap-line {
+  max-width: 100%;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  font-weight: 700;
+  -webkit-text-stroke: 0.123em #000;
+  paint-order: stroke fill;
+  text-shadow: 0.045em 0.045em 0.025em rgba(0, 0, 0, 0.5);
+}
+/* Shadow: bold with no outline, a wide soft shadow all round (12% of the size, blurred, 62% black). */
+.cap-overlay.cs-shadow .cap-line {
+  -webkit-text-stroke: 0;
+  text-shadow:
+    0 0 0.08em rgba(0, 0, 0, 0.62),
+    0 0 0.2em rgba(0, 0, 0, 0.62);
+}
+/* One box behind all the caption's lines, as the export draws it: their em
+   boxes (one export type size, 1.117 em here) grown by 12% of that size above
+   and below and 24% at each side, in the chosen colours. The overlay fits its
+   width to the longest line. */
+.cap-overlay.cs-boxed .cap-line {
+  padding: calc(0.12em * 1.117) calc(0.24em * 1.117);
+  line-height: 1.117;
+  background: var(--cap-box, rgba(0, 0, 0, 0.65));
+  color: var(--cap-text, #fff);
+  font-weight: 400;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+
+/* The spoken word. With white, the other words go grey so it shows. */
+.cap-overlay[data-hl="yellow"] {
+  --cap-hl: var(--cap-yellow);
+}
+.cap-overlay[data-hl="white"] {
+  --cap-hl: var(--cap-white);
+}
+.cap-overlay[data-hl="green"] {
+  --cap-hl: var(--cap-green);
+}
+.cap-overlay[data-hl="cyan"] {
+  --cap-hl: var(--cap-cyan);
+}
+.cap-overlay[data-hl="white"]:not([data-tinted]) .cap-line[data-lit] {
+  color: #b4b4b4;
+}
+/* Words marked for emphasis; the spoken word, after it, wins on its moment. */
+.cap-line .cw.em {
+  color: var(--cap-em);
+}
+.cap-line .cw.on {
+  color: var(--cap-hl);
+}
+
+.cap-settings {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 6px;
+}
+
+.cap-styles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 2px 18px 10px;
+}
+.cap-style {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--text-secondary);
+  color: var(--color-text-tertiary);
+  text-align: start;
+  transition-property: scale, color;
+  transition-duration: var(--dur-control);
+  transition-timing-function: ease-out;
+}
+.cap-style:active {
+  scale: 0.96;
+}
+.cap-style[aria-pressed="true"] {
+  color: var(--color-text-primary);
+}
+@media (hover: hover) {
+  .cap-style:not([aria-pressed="true"]):hover {
+    color: var(--color-text-secondary);
+  }
+}
+.cap-sample {
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-control);
+  background: repeating-linear-gradient(135deg, #232326 0 6px, #1c1c1f 6px 12px);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  border: 1px solid transparent;
+  transition: box-shadow var(--dur-control) ease-out;
+}
+.cap-style[aria-pressed="true"] .cap-sample {
+  box-shadow: 0 0 0 1.5px var(--color-text-primary);
+}
+.cap-sample .cap-line {
+  font-family: Arial, "Helvetica Neue", Helvetica, sans-serif;
+  font-size: 15px;
+  line-height: 1.2;
+  color: #fff;
+  -webkit-text-stroke-width: 2px;
+  text-shadow: 1px 1px 0.5px rgba(0, 0, 0, 0.5);
+}
+.cap-sample.cs-shadow .cap-line {
+  -webkit-text-stroke: 0;
+  text-shadow:
+    0 0 1.5px rgba(0, 0, 0, 0.62),
+    0 0 3px rgba(0, 0, 0, 0.62);
+}
+.cap-sample.cs-boxed .cap-line {
+  padding: 2px 4px;
+  background: rgba(0, 0, 0, 0.65);
+  font-weight: 400;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+}
+.cap-sample.cs-highlight .cw {
+  color: var(--cap-hl);
+}
+.cap-sample.cs-keywords .cw {
+  color: var(--cap-em);
+}
+
+.cap-ctl {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 4px 18px;
+}
+.cap-ctl-label {
+  font-size: var(--text-body);
+  color: var(--color-text-secondary);
+}
+.cap-swatches {
+  display: flex;
+  gap: 8px;
+  padding-block: 3px;
+}
+.cap-swatch {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  /* A see-through colour shows over a checkerboard. */
+  background:
+    linear-gradient(var(--sw), var(--sw)),
+    repeating-conic-gradient(#8a8a8a 0 25%, #d4d4d4 0 50%) 50% / 8px 8px;
+  box-shadow: inset 0 0 0 1px var(--color-image-outline);
+  border: 1px solid transparent;
+  transition: scale var(--dur-control) ease-out;
+}
+.cap-swatch::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+}
+.cap-swatch:active {
+  scale: 0.96;
+}
+.cap-swatch[aria-pressed="true"],
+.cap-swatch-custom[data-on] {
+  box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 3.5px var(--color-text-primary);
+}
+.cap-swatch-custom {
+  appearance: none;
+  padding: 0;
+  cursor: pointer;
+  background: conic-gradient(#ff4d4d, #ffd400, #3ddc84, #22d3ee, #5b6cff, #e04dff, #ff4d4d);
+}
+.cap-swatch-custom::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.cap-swatch-custom::-webkit-color-swatch {
+  border: 0;
+  border-radius: 50%;
+  opacity: 0;
+}
+.cap-swatch-custom[data-on]::-webkit-color-swatch {
+  opacity: 1;
+}
+
+.cap-list-head {
+  display: flex;
+  align-items: center;
+  padding: 14px 18px 2px;
+  box-shadow: inset 0 1px 0 var(--color-hairline);
+  margin-top: 6px;
+}
+.cap-list-head .group-label {
+  padding: 0;
+}
+.cap-list {
+  padding: 2px 8px 12px;
+  display: flex;
+  flex-direction: column;
+}
+.cap-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  column-gap: 4px;
+  align-items: start;
+  padding: 2px 4px;
+  border-radius: var(--radius-field);
+  /* Rows off screen skip layout and paint, so two-hour projects stay fast. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 30px;
+}
+.cap-row.is-playing {
+  background: var(--color-bg-selected);
+  box-shadow: inset 0 0 0 1px rgba(var(--fg), 0.14);
+}
+.cap-time {
+  min-height: 26px;
+  padding: 5px 4px 0;
+  border-radius: var(--radius-clip);
+  font-family: var(--font-mono);
+  font-size: var(--text-numbers);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  color: var(--color-text-tertiary);
+  text-align: start;
+  white-space: nowrap;
+  transition: color var(--dur-hover) ease-out;
+}
+.cap-row.is-playing .cap-time {
+  color: var(--color-text-primary);
+}
+@media (hover: hover) {
+  .cap-time:hover {
+    color: var(--color-text-primary);
+  }
+}
+.cap-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cap-text,
+.cap-input {
+  width: 100%;
+  min-height: 26px;
+  padding: 4px 6px;
+  border-radius: var(--radius-control);
+  border: 1px solid transparent;
+  font-size: var(--text-body);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+  overflow-wrap: break-word;
+  white-space: pre-line;
+}
+.cap-text {
+  cursor: text;
+  transition: background-color var(--dur-hover) ease-out;
+}
+.cap-text[aria-disabled="true"] {
+  cursor: default;
+}
+@media (hover: hover) {
+  .cap-text:not([aria-disabled="true"]):hover {
+    background: var(--color-bg-hover);
+  }
+}
+.cap-row.is-playing .cap-text {
+  color: var(--color-text-primary);
+}
+.cap-input {
+  display: block;
+  resize: none;
+  field-sizing: content;
+  white-space: pre-wrap;
+  background: var(--color-bg-field);
+  border-color: var(--color-field-border);
+  color: var(--color-text-primary);
+  font-family: inherit;
+}
+.cap-input:focus-visible {
+  outline-offset: 0;
+}
+.cap-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px 4px;
+  min-height: 20px;
+}
+.cap-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--color-bg-control);
+  font-size: var(--text-secondary);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--color-text-secondary);
+}
+.cap-meta .linkbtn {
+  font-size: var(--text-secondary);
+}
+.cap-count {
+  margin-inline-start: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-numbers);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-tertiary);
+}
+.cap-count.over {
+  font-family: var(--font);
+  font-size: var(--text-secondary);
+  color: var(--color-danger);
+  text-wrap: pretty;
+}
+.cap-hint {
+  margin: 0 18px 4px calc(18px + 64px + 12px);
+  font-size: var(--text-secondary);
+  line-height: 1.5;
+  color: var(--color-text-tertiary);
+  text-wrap: pretty;
+}

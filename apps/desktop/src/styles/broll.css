@@ -1,0 +1,575 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/*
+ * Nothing moves on the editing path, and the style list only fades in.
+ */
+
+.br-body {
+  gap: 2px;
+}
+
+.br-style {
+  padding: 0 8px 6px;
+}
+.br-style-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 16px;
+  column-gap: 12px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: var(--radius-field);
+  background: var(--color-bg-control);
+  text-align: start;
+  transition: background-color var(--dur-hover) ease-out;
+}
+.br-style-row.is-static {
+  grid-template-columns: 44px minmax(0, 1fr);
+}
+@media (hover: hover) {
+  button.br-style-row:hover {
+    background: var(--color-bg-control-hover);
+  }
+}
+.br-style-name {
+  font-size: var(--text-body);
+  color: var(--color-text-primary);
+}
+.br-k {
+  color: var(--color-text-tertiary);
+}
+.br-chev {
+  width: 16px;
+  height: 16px;
+  color: var(--color-text-tertiary);
+  transition: rotate var(--dur-control) ease-out;
+}
+.br-style-row[aria-expanded="true"] .br-chev {
+  rotate: 180deg;
+}
+/* The samples stay dark-framed in both themes, like the stage: they show the graphic's own colours. */
+.br-sample {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  padding-inline-start: 7px;
+  border-radius: var(--radius-control);
+  background: var(--gx-bg, #141416);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  border: 1px solid transparent;
+  overflow: hidden;
+}
+.br-aa {
+  font-family: var(--gx-font);
+  font-weight: var(--gx-w);
+  letter-spacing: var(--gx-track);
+  font-size: 14px;
+  line-height: 1;
+  color: var(--gx-ink);
+}
+.br-sample i {
+  position: absolute;
+  inset-inline-end: 6px;
+  bottom: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--gx-radius, 2px);
+  background: var(--gx-accent);
+}
+.br-style-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 0 4px;
+  animation: br-fade var(--dur-control) ease-out both;
+}
+@keyframes br-fade {
+  from {
+    opacity: 0;
+  }
+}
+.br-style-opt {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  column-gap: 12px;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: var(--radius-field);
+  font-size: var(--text-body);
+  color: var(--color-text-secondary);
+  text-align: start;
+  transition-property: background-color, scale;
+  transition-duration: var(--dur-hover);
+  transition-timing-function: ease-out;
+}
+.br-style-opt:active {
+  scale: 0.99;
+}
+@media (hover: hover) {
+  .br-style-opt:not([aria-pressed="true"]):hover {
+    background: var(--color-bg-hover);
+  }
+}
+.br-style-opt[aria-pressed="true"] {
+  background: var(--color-bg-selected);
+  color: var(--color-text-primary);
+}
+.br-style-opt[aria-pressed="true"] .br-sample {
+  outline: 1.5px solid var(--color-text-primary);
+  outline-offset: 1.5px;
+}
+.br-style-opt.setup .br-sample {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(var(--fg), 0.16);
+}
+.br-style-opt.setup .br-aa {
+  font-family: var(--font);
+  color: var(--color-text-tertiary);
+}
+.br-setup {
+  font-size: var(--text-secondary);
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+.br-style-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 6px 10px 0;
+  font-size: var(--text-secondary);
+}
+
+.br-note {
+  margin: 0;
+  font-size: var(--text-secondary);
+  line-height: 1.45;
+  color: var(--color-text-tertiary);
+  text-wrap: pretty;
+}
+.br-error {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-secondary);
+  line-height: 1.45;
+  color: var(--color-danger);
+  text-wrap: pretty;
+  /* Engine messages can hold long file paths. */
+  overflow-wrap: break-word;
+}
+.br-moments > .br-error {
+  padding: 0 18px 8px;
+}
+.br-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.btn.br-small,
+.br-actions .btn {
+  height: 26px;
+  padding-inline: 9px;
+  font-size: var(--text-secondary);
+}
+.br-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  font-size: var(--text-body);
+  color: var(--color-text-tertiary);
+}
+.br-failed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 4px 18px 8px;
+  font-size: var(--text-body);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.br-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 8px 8px;
+  padding: 10px;
+  border-radius: var(--radius-field);
+  background: var(--color-bg-control);
+}
+.br-pick-q {
+  font-size: var(--text-body);
+  line-height: 1.45;
+  color: var(--color-text-primary);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.br-pick-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: var(--text-secondary);
+}
+
+.bm-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.bm {
+  border-radius: var(--radius-field);
+  transition: background-color var(--dur-hover) ease-out;
+}
+/* Rows off screen skip layout and paint, so hundreds of moments stay fast. */
+.bm:not(.sel) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 52px;
+}
+.bm.sel {
+  background: var(--color-bg-selected);
+}
+@media (hover: hover) {
+  .bm:not(.sel):hover {
+    background: var(--color-bg-hover);
+  }
+}
+/* The highlighter link: this moment's change is hovered somewhere else. */
+.bm.lit {
+  box-shadow: inset 2px 0 0 var(--color-mark);
+}
+.bm-row {
+  display: grid;
+  /* Past an hour the timecode ("1:02:05") is wider; that row's column grows. */
+  grid-template-columns: minmax(42px, max-content) minmax(0, 1fr);
+  align-items: start;
+}
+.bm-tc {
+  min-height: 24px;
+  white-space: nowrap;
+  margin: 5px 0 0 2px;
+  padding: 2px 4px;
+  border-radius: var(--radius-clip);
+  font-family: var(--font-mono);
+  font-size: var(--text-numbers);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  color: var(--color-text-tertiary);
+  text-align: start;
+  transition: color var(--dur-hover) ease-out;
+}
+.bm-tc.none {
+  font-family: var(--font);
+}
+@media (hover: hover) {
+  button.bm-tc:hover {
+    color: var(--color-text-primary);
+  }
+}
+.bm-open {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 10px 7px 2px;
+  border-radius: var(--radius-field);
+  text-align: start;
+}
+.bm-q {
+  font-size: var(--text-body);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.bm.sel .bm-q {
+  color: var(--color-text-primary);
+}
+.bm-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: var(--text-secondary);
+  color: var(--color-text-tertiary);
+}
+.bm-kind {
+  padding: 1px 6px;
+  border-radius: var(--radius-clip);
+  background: rgba(var(--fg), 0.06);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+.bm.wait .bm-kind {
+  background: var(--color-mark-wash);
+  color: var(--color-text-primary);
+}
+.bm.placed:not(.wait) .bm-kind {
+  background: rgba(var(--fg), 0.1);
+}
+.bm-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bm-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 10px 12px 44px;
+}
+.bm-full {
+  margin: 0;
+  font-size: var(--text-body);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  overflow-wrap: break-word;
+}
+.bm-body .seg {
+  margin: 0;
+}
+.bm-body .seg button {
+  height: 24px;
+}
+.bm-label {
+  font-size: var(--text-secondary);
+  font-weight: 500;
+  color: var(--color-text-tertiary);
+}
+.bm-ctl {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.bm-body .field-input {
+  height: 30px;
+  font-size: var(--text-body);
+}
+/* Layout thumbnails: dark in both themes, like clip thumbnails. */
+.bm-layouts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 8px;
+}
+.bm-lay {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  font-size: var(--text-secondary);
+  color: var(--color-text-tertiary);
+  text-align: start;
+  transition-property: scale, color;
+  transition-duration: var(--dur-control);
+  transition-timing-function: ease-out;
+}
+.bm-lay:active {
+  scale: 0.96;
+}
+.bm-lay[aria-pressed="true"] {
+  color: var(--color-text-primary);
+}
+@media (hover: hover) {
+  .bm-lay:not([aria-pressed="true"]):hover {
+    color: var(--color-text-secondary);
+  }
+}
+.bm-thumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-control);
+  background: #141416;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  border: 1px solid transparent;
+  overflow: hidden;
+}
+.bm-thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bm-thumb img {
+    animation: fade-in var(--dur-control) var(--ease) both;
+  }
+}
+/* A gap before the ring, so it reads against the always-dark thumbnail in both themes. */
+.bm-lay[aria-pressed="true"] .bm-thumb {
+  outline: 1.5px solid var(--color-text-primary);
+  outline-offset: 1.5px;
+}
+
+.bm-blend {
+  display: flex;
+  flex-direction: column;
+}
+.bm-blend .bm-label {
+  padding-bottom: 2px;
+}
+.bm-blend .sw-row {
+  padding: 6px 0;
+  border-radius: var(--radius-control);
+}
+@media (hover: hover) {
+  .bm-blend .sw-row:not([aria-disabled="true"]):hover {
+    background: none;
+  }
+}
+
+.bm-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: var(--text-secondary);
+}
+
+.bm-files {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.bm-files {
+  gap: 2px;
+  margin-inline: -10px;
+}
+.bm-files > .bm-label {
+  padding: 0 10px 4px;
+}
+.bm-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: var(--radius-field);
+  cursor: pointer;
+  transition: background-color var(--dur-hover) ease-out;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 42px;
+}
+.bm-file input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--color-text-primary);
+}
+.bm-file:has(input:checked) {
+  background: var(--color-bg-control);
+}
+.bm-file:has(input:checked) .name {
+  color: var(--color-text-primary);
+}
+@media (hover: hover) {
+  .bm-file:not(:has(input:checked)):hover {
+    background: var(--color-bg-hover);
+  }
+}
+
+.bm-place {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding-top: 2px;
+  font-size: var(--text-secondary);
+}
+
+.bk-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.br-found {
+  padding: 0 18px 8px;
+}
+
+.bk-shared {
+  margin-top: 24px;
+}
+.bk-shared-note {
+  margin: 0;
+  font-size: var(--text-secondary);
+  line-height: 1.45;
+  color: var(--color-text-tertiary);
+  text-wrap: pretty;
+}
+.bk-kits {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bk-kit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 4px 4px 8px;
+  border-radius: var(--radius-row);
+  background: var(--color-bg-well);
+}
+.bk-swatches {
+  display: flex;
+  flex: none;
+}
+.bk-swatches > span {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--color-image-outline);
+}
+.bk-swatches > span + span {
+  margin-inline-start: -4px;
+}
+.bk-kit-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.bk-kit-name,
+.bk-kit-meta {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.bk-kit-name {
+  font-size: var(--text-body);
+  color: var(--color-text-primary);
+}
+.bk-kit-meta {
+  font-size: var(--text-secondary);
+  color: var(--color-text-tertiary);
+}
+.bk-share {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  /* A group of its own: the section's 8px plus this makes twice the gap within one. */
+  margin-top: 8px;
+}
+.bk-share > :first-child {
+  flex: 1;
+  min-width: 0;
+}

@@ -1,0 +1,86 @@
+{
+ "checks": {
+  "checks": [
+   {
+    "detail": "11.48 s rendered, 11.43 s planned (difference 0.05 s)",
+    "name": "duration",
+    "passed": true,
+    "severity": "error"
+   },
+   {
+    "detail": "-14.6 LUFS (target -14 ±1 for social video)",
+    "name": "loudness",
+    "passed": true,
+    "severity": "error"
+   },
+   {
+    "detail": "-1.3 dBTP (should stay below -1)",
+    "name": "true_peak",
+    "passed": true,
+    "severity": "warning"
+   },
+   {
+    "detail": "No black frames.",
+    "name": "black_frames",
+    "passed": true,
+    "severity": "error"
+   },
+   {
+    "detail": "No frozen video.",
+    "name": "frozen_video",
+    "passed": true,
+    "severity": "warning"
+   }
+  ],
+  "duration": 11.48,
+  "file": "C:\\Videos\\demo\\exports\\media-16x9.mp4",
+  "integrated_lufs": -14.6,
+  "passed": true,
+  "true_peak_dbtp": -1.3
+ },
+ "render": {
+  "captions_burned": true,
+  "dry_run": false,
+  "ffmpeg_args": [
+   "-y",
+   "-hide_banner",
+   "-loglevel",
+   "error",
+   "-nostdin",
+   "-i",
+   "C:\\Videos\\demo\\talking.mp4",
+   "-filter_complex_script",
+   "C:\\Videos\\demo\\.denkocut\\renders\\graph-16x9-final.txt",
+   "-map",
+   "[vout]",
+   "-map",
+   "[aout]",
+   "-c:v",
+   "libx264",
+   "-preset",
+   "medium",
+   "-crf",
+   "20",
+   "-pix_fmt",
+   "yuv420p",
+   "-c:a",
+   "aac",
+   "-b:a",
+   "192k",
+   "-shortest",
+   "-movflags",
+   "+faststart",
+   "C:\\Videos\\demo\\exports\\media-16x9.mp4"
+  ],
+  "fps": 30,
+  "height": 1080,
+  "output": "C:\\Videos\\demo\\exports\\media-16x9.mp4",
+  "planned_duration": 11.434,
+  "quality": "final",
+  "seconds_taken": 3.621,
+  "segments": 6,
+  "srt": "C:\\Videos\\demo\\exports\\media-16x9.srt",
+  "target": "16x9",
+  "width": 1920
+ }
+}

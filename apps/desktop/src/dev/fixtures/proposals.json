@@ -1,0 +1,214 @@
+{
+ "planned_duration": 11.45,
+ "proposals": [
+  {
+   "author": {
+    "kind": "agent",
+    "name": "cli"
+   },
+   "id": "p1",
+   "operation": {
+    "label": "pause",
+    "ranges": [
+     {
+      "end": 4.306,
+      "media_id": "m2",
+      "start": 1.912
+     },
+     {
+      "end": 13.295,
+      "media_id": "m2",
+      "start": 10.48
+     },
+     {
+      "end": 18.717,
+      "media_id": "m2",
+      "start": 16.578
+     },
+     {
+      "end": 23.042,
+      "media_id": "m2",
+      "start": 21.588
+     }
+    ],
+    "type": "remove_ranges"
+   },
+   "proposed_at": "2026-11-15T11:49:04Z",
+   "reason": "Shorten 4 pauses longer than 0.6 s, keeping 0.15 s of breathing room (8.8 s saved).",
+   "seconds_removed": 8.802,
+   "status": "applied",
+   "summary": "Remove 4 pauses (8.8 s)"
+  },
+  {
+   "author": {
+    "kind": "agent",
+    "name": "cli"
+   },
+   "id": "p2",
+   "operation": {
+    "label": "retake",
+    "ranges": [
+     {
+      "end": 5.51,
+      "media_id": "m2",
+      "start": 4.376
+     }
+    ],
+    "type": "remove_ranges"
+   },
+   "proposed_at": "2026-11-15T11:49:04Z",
+   "reason": "The speaker restarts \"Today we are going to\". Keep the second attempt and remove the first.",
+   "seconds_removed": 1.134,
+   "status": "applied",
+   "summary": "Remove 1 repeated take (1.1 s)"
+  },
+  {
+   "author": {
+    "kind": "agent",
+    "name": "cli"
+   },
+   "id": "p3",
+   "operation": {
+    "enabled": false,
+    "media_id": "m1",
+    "type": "set_clip_enabled"
+   },
+   "proposed_at": "2026-11-15T11:49:04Z",
+   "reason": "Clip m1 has no speech (likely B-roll). Leave it out of the main edit for now.",
+   "seconds_removed": 0.0,
+   "status": "applied",
+   "summary": "Leave out clip m1"
+  },
+  {
+   "author": {
+    "kind": "agent",
+    "name": "claude-code"
+   },
+   "id": "p4",
+   "operation": {
+    "label": "manual",
+    "ranges": [
+     {
+      "end": 21.41,
+      "media_id": "m2",
+      "start": 19.78
+     }
+    ],
+    "type": "remove_ranges"
+   },
+   "proposed_at": "2026-11-15T11:50:02Z",
+   "reason": "End on 'Thanks for watching' for a tighter outro.",
+   "seconds_removed": 1.63,
+   "status": "proposed",
+   "summary": "Remove 1 section (1.6 s)"
+  },
+  {
+   "author": {
+    "kind": "agent",
+    "name": "claude-code"
+   },
+   "id": "p5",
+   "operation": {
+    "enabled": null,
+    "max_words": 3,
+    "style": null,
+    "type": "set_captions"
+   },
+   "proposed_at": "2026-11-15T11:50:02Z",
+   "reason": "Shorter caption lines read better in a phone feed.",
+   "seconds_removed": 0.0,
+   "status": "proposed",
+   "summary": "Captions: 3 words per caption"
+  },
+  {
+   "author": {
+    "kind": "agent",
+    "name": "claude-code"
+   },
+   "id": "p6",
+   "operation": {
+    "ranges": [
+     {
+      "end": 5.56,
+      "media_id": "m2",
+      "start": 4.396
+     }
+    ],
+    "type": "restore_ranges"
+   },
+   "proposed_at": "2026-11-15T11:52:48Z",
+   "reason": "Keep the first attempt: it sounds more natural than the retake.",
+   "seconds_removed": 0.0,
+   "status": "proposed",
+   "summary": "Bring back 1 section (1.2 s)"
+  },
+  {
+   "author": {
+    "kind": "human",
+    "name": "you"
+   },
+   "id": "p7",
+   "operation": {
+    "label": "manual",
+    "ranges": [
+     {
+      "end": 8.72,
+      "media_id": "m2",
+      "start": 8.42
+     }
+    ],
+    "type": "remove_ranges"
+   },
+   "proposed_at": "2026-11-15T11:54:56Z",
+   "reason": "Cut in the transcript.",
+   "seconds_removed": 0.3,
+   "status": "applied",
+   "summary": "Remove 1 section (0.3 s)"
+  },
+  {
+   "author": {
+    "kind": "human",
+    "name": "you"
+   },
+   "id": "p8",
+   "operation": {
+    "label": "manual",
+    "ranges": [
+     {
+      "end": 10.31,
+      "media_id": "m2",
+      "start": 8.72
+     }
+    ],
+    "type": "remove_ranges"
+   },
+   "proposed_at": "2026-11-15T11:55:03Z",
+   "reason": "Cut in the transcript.",
+   "seconds_removed": 1.59,
+   "status": "applied",
+   "summary": "Remove 1 section (1.6 s)"
+  },
+  {
+   "author": {
+    "kind": "human",
+    "name": "you"
+   },
+   "id": "p9",
+   "operation": {
+    "ranges": [
+     {
+      "end": 4.7,
+      "media_id": "m2",
+      "start": 4.396
+     }
+    ],
+    "type": "restore_ranges"
+   },
+   "proposed_at": "2026-11-15T11:55:24Z",
+   "reason": "Brought back in the transcript.",
+   "seconds_removed": 0.0,
+   "status": "applied",
+   "summary": "Bring back 1 section (0.3 s)"
+  }
+ ]
+}

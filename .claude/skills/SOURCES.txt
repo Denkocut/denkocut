@@ -1,0 +1,7 @@
+anthropics-skills https://github.com/anthropics/skills.git 1780c5e5a552fd4d1c9d6a7b0cab26b0c2bef064
+ui-ux-pro-max-skill https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git d643997c82e94742dd3bee43210b0198e8bbba3d
+taste-skill https://github.com/Leonxlnx/taste-skill.git f6b76575f949707b4e3c37cd86cb44b0b98643e8
+impeccable https://github.com/pbakaus/impeccable.git 2b86d9c07b97d4bed7de23583e1bd1e58dd2baae
+awesome-design-md https://github.com/VoltAgent/awesome-design-md.git fcc70284932276d085f01ef9f83edde90b1258cb
+emilkowalski-design https://github.com/emilkowalski/skills (installed copy; commit not recorded)
+jakubkrehel-design https://github.com/jakubkrehel/skills (plugin version 1.23.0; commit not recorded)

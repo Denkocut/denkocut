@@ -1,0 +1,247 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/*
+ * The hovered change and the playing
+ * word arrive as two custom properties (--lit, --chip-lit, --play) that the
+ * panel writes into its own <style>, so neither re-renders anything.
+ * Nothing here animates: selecting, cutting and playback are the editing path.
+ */
+
+.panel-body.tr-body {
+  padding-bottom: 0;
+}
+
+.tr-doc {
+  flex: 1;
+  min-height: 0;
+  padding-block: 2px 14px;
+  /* A drag selects words here, so the browser's own text selection stays out of the way. */
+  user-select: none;
+}
+/* The app's focus ring, drawn inside so the panel edge doesn't clip it. */
+.tr-doc:focus-visible {
+  outline-offset: -2px;
+}
+
+.tr {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 10px;
+  padding: 6px 18px 6px 14px;
+  /* Paragraphs off screen skip layout and paint, so two-hour transcripts stay fast. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 66px;
+}
+.tr p {
+  font-size: var(--text-reading);
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+.tr.out p {
+  color: var(--color-text-tertiary);
+}
+
+.tr-tc {
+  width: max(34px, calc(var(--tc-chars, 4) * 1ch + 2px));
+  font-family: var(--font-mono);
+  font-size: var(--text-numbers);
+  line-height: 1.55;
+  text-align: end;
+  color: var(--color-text-tertiary);
+  border-radius: var(--radius-clip);
+}
+@media (hover: hover) {
+  button.tr-tc:hover {
+    color: var(--color-text-primary);
+  }
+}
+
+.tr-clip-name {
+  padding-top: 12px;
+  padding-bottom: 2px;
+  font-size: var(--text-secondary);
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+  content-visibility: visible;
+}
+.tr-clip-name > span:last-child {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+.tr-clip-tag {
+  flex: none;
+  font-weight: 400;
+  color: var(--color-text-tertiary);
+}
+
+/* Words: one constant 2px of wash either side, so a mark never shifts the text. */
+.w {
+  padding-block: 1px;
+  padding-inline: 2px;
+  margin-inline: -2px;
+  border-radius: var(--radius-mark);
+  background: var(--play, transparent);
+  cursor: text;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+@media (hover: hover) {
+  .w:not(.sel, .cut, .keep):hover {
+    background: rgba(var(--fg), 0.07);
+    color: var(--color-text-primary);
+  }
+}
+/* Joined to the next or previous word of the same phrase: the wash runs on without overlapping. */
+.w.jn {
+  padding-inline-end: 0;
+  margin-inline-end: 0;
+}
+.w.jp {
+  padding-inline-start: 0;
+  margin-inline-start: 0;
+}
+.w.cut {
+  background: var(--lit, var(--color-mark-wash));
+  color: var(--color-text-tertiary);
+  text-decoration: line-through;
+  text-decoration-color: var(--color-mark);
+  text-decoration-thickness: from-font;
+}
+.w.keep {
+  background: var(--lit, var(--color-mark-wash));
+  box-shadow: inset 0 -1.5px 0 var(--color-mark);
+}
+.w.sel {
+  background: var(--color-selection);
+  color: var(--color-text-primary);
+}
+
+span.chip {
+  display: inline-block;
+  padding-inline: 6px;
+  border-radius: var(--radius-clip);
+  vertical-align: 1px;
+  background: var(--chip-lit, rgba(var(--fg), 0.06));
+  color: var(--color-text-tertiary);
+  font-size: var(--text-secondary);
+  line-height: 18px;
+  white-space: nowrap;
+  text-decoration: line-through;
+  text-decoration-color: rgba(var(--fg), 0.35);
+  text-decoration-thickness: from-font;
+  cursor: default;
+}
+@media (hover: hover) {
+  span.chip:hover {
+    background: var(--chip-lit, rgba(var(--fg), 0.1));
+  }
+}
+span.chip.wait {
+  background: var(--lit, var(--color-mark-wash));
+  text-decoration-color: var(--color-mark);
+}
+span.chip.sel {
+  box-shadow: 0 0 0 1.5px var(--color-focus);
+  color: var(--color-text-secondary);
+}
+
+.tr-selbar {
+  flex: none;
+  margin: 0 10px 10px;
+  padding: 10px 10px 10px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-row);
+  background: var(--color-bg-raised);
+  box-shadow: var(--shadow-pop);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: fade-in 120ms ease-out both;
+}
+.tr-quote {
+  font-size: var(--text-body);
+  line-height: 1.45;
+  color: var(--color-text-primary);
+  overflow-wrap: break-word;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.tr-spell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tr-selrow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+}
+/* The meta never clips: when the panel is narrow the buttons wrap under it, still on the right. */
+.tr-selmeta {
+  flex: 1 0 auto;
+  font-size: var(--text-secondary);
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+}
+
+.tr-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0 12px 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-field);
+  background: rgba(var(--fg), 0.03);
+  font-size: var(--text-secondary);
+  line-height: 1.45;
+  color: var(--color-text-tertiary);
+}
+.tr-note > span {
+  min-width: 0;
+}
+.tr-wait {
+  padding-top: 2px;
+}
+.btn.tr-engine {
+  max-width: 160px;
+  padding-inline-end: 8px; /* 2px less on the caret's side */
+}
+.tr-engine-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.btn.tr-engine .icon {
+  flex-shrink: 0;
+}
+.popover.tr-engine-pop {
+  padding: 14px 16px 16px;
+}
+.tr-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 18px 10px;
+  font-size: var(--text-secondary);
+  color: var(--color-text-tertiary);
+}
+.tr-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 8px 18px 8px 58px;
+}
+.tr-skeleton span {
+  height: 10px;
+  border-radius: var(--radius-mark);
+  background: rgba(var(--fg), 0.06);
+}

@@ -1,0 +1,20 @@
+[package]
+name = "denkocut-motion"
+description = "DenkoCut graphics: the scene format, the layouts and a native renderer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+schemars.workspace = true
+thiserror.workspace = true
+vello_cpu = "0.4"
+parley = "0.14"
+# Preview frames as PNG files (already in the tree through vello_cpu).
+png = "0.18"

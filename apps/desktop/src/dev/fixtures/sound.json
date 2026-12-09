@@ -1,0 +1,32 @@
+{
+  "clips": [
+    {
+      "channels": 1,
+      "cleaned": null,
+      "loudness_lufs": -48.0,
+      "may_clip": false,
+      "media": "m1",
+      "path": "broll.mp4",
+      "room_lufs": null,
+      "speech_lufs": null,
+      "stereo": null,
+      "true_peak_dbtp": -43.6,
+      "voice": null,
+      "voice_over_room_db": null
+    },
+    {
+      "channels": 1,
+      "cleaned": null,
+      "loudness_lufs": -19.8,
+      "may_clip": true,
+      "media": "m2",
+      "path": "talking.mp4",
+      "room_lufs": -154.3,
+      "speech_lufs": -19.8,
+      "stereo": null,
+      "true_peak_dbtp": -0.3,
+      "voice": null,
+      "voice_over_room_db": 134.5
+    }
+  ]
+}

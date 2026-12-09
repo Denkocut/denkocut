@@ -1,0 +1,24 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* The frames are pictures the engine drew (graphic-preview): these rules only
+ * place and scale them. */
+
+.gfx-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.gfx-layer img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+}
+.gfx-layer img[hidden] {
+  display: none;
+}
+.gfx-status {
+  left: auto;
+  right: 10px;
+}

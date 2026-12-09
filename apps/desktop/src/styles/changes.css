@@ -1,0 +1,243 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/*
+ * Moving between rows changes instantly (it happens many times a minute), and
+ * `.kb` turns transitions off for keyboard decisions. The bands never
+ * animate (direct-manipulation surface).
+ */
+
+.chg-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.btn.chg-by {
+  max-width: 160px;
+  padding-inline-end: 8px; /* 2px less on the caret's side */
+}
+.chg-by-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.btn.chg-by .icon {
+  flex-shrink: 0;
+}
+
+.chg-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-block: 2px;
+}
+.chg {
+  margin-inline: 8px;
+  border-radius: var(--radius-field);
+  transition: background-color var(--dur-hover) ease-out;
+  /* Rows off screen skip layout and paint, so hundreds of changes stay fast. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 35px;
+}
+.chg.sel {
+  background: var(--color-bg-selected);
+}
+.chg.lit:not(.sel) {
+  background: var(--color-bg-hover);
+}
+@media (hover: hover) {
+  .chg:not(.sel):not(.working):hover {
+    background: var(--color-bg-hover);
+  }
+}
+.chg-row {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-field);
+  font-size: var(--text-reading);
+  line-height: 1.35;
+  letter-spacing: -0.003em;
+}
+.chg-row:focus-visible {
+  outline-offset: -2px;
+}
+.chg-title {
+  flex: 1;
+  min-width: 0;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+  transition: color var(--dur-control) ease-out;
+}
+.chg.sel .chg-title {
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+.chg-meta {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-numbers);
+  line-height: 17.5px;
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+}
+.chg.working .spinner {
+  margin-top: 3px;
+}
+
+.chg-ring {
+  position: relative;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 3px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--color-mark);
+  transition: box-shadow var(--dur-control) ease-out;
+}
+.chg-fill {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--color-done);
+  opacity: 0;
+  scale: 0.25;
+  filter: blur(4px);
+  transition-property: scale, opacity, filter;
+  transition-duration: 300ms;
+  transition-timing-function: var(--ease);
+}
+.chg-fill svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: var(--color-text-primary);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.chg.done .chg-ring {
+  box-shadow: inset 0 0 0 1.5px var(--color-done);
+}
+.chg.done .chg-fill {
+  opacity: 1;
+  scale: 1;
+  filter: blur(0);
+}
+.chg:is(.reverted, .undone) .chg-ring {
+  box-shadow: inset 0 0 0 1.5px var(--mute-2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .chg-fill {
+    scale: 1;
+    filter: none;
+  }
+}
+
+.chg-details {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 10px 12px 32px;
+}
+.chg-why {
+  max-width: 44ch;
+  font-size: var(--text-body);
+  line-height: 1.5;
+  color: var(--ink-why);
+  text-wrap: pretty;
+}
+.chg-quote {
+  font-size: var(--text-body);
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.chg-cut,
+.chg-keep {
+  padding-inline: 2px;
+  border-radius: var(--radius-mark);
+  background: var(--color-mark-wash);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.chg-cut {
+  color: var(--color-text-tertiary);
+  text-decoration: line-through;
+  text-decoration-color: var(--color-mark);
+  text-decoration-thickness: from-font;
+}
+.chg-keep {
+  box-shadow: inset 0 -1.5px 0 var(--color-mark);
+}
+.chg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+.chg-done {
+  margin-inline-end: 4px;
+  font-size: var(--text-body);
+  color: var(--color-text-tertiary);
+}
+
+.chg-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  font-size: var(--text-body);
+  color: var(--color-text-tertiary);
+}
+.chg-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 8px 8px;
+  padding: 10px;
+  border-radius: var(--radius-field);
+  background: var(--color-danger-wash);
+  font-size: var(--text-body);
+  line-height: 1.5;
+  color: var(--color-text-primary);
+}
+/* Refreshing: the rows stay; a small spinner shows only if it takes a moment. */
+.chg-refresh {
+  display: inline-block;
+  margin-inline-start: 6px;
+  vertical-align: -1px;
+  animation: fade-in 150ms ease-out 400ms both;
+}
+
+.chg-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  border: 1px solid transparent;
+  border-radius: var(--radius-clip);
+  pointer-events: none;
+}
+.chg-band.waiting {
+  background-image: repeating-linear-gradient(135deg, var(--color-mark-wash) 0 2px, transparent 2px 8px);
+  box-shadow: inset 0 0 0 1px var(--color-mark-edge);
+}
+.chg-band.waiting:is(.lit, .sel) {
+  background-color: var(--color-mark-wash);
+  box-shadow: inset 0 0 0 1.5px var(--color-mark);
+}
+.chg-band.done {
+  box-shadow: inset 0 0 0 1px var(--color-ring-strong);
+}
+.chg-band.done:is(.lit, .sel) {
+  background-color: rgba(var(--fg), 0.14);
+  box-shadow: inset 0 0 0 1.5px var(--color-text-secondary);
+}

@@ -1,0 +1,136 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+
+.group-label {
+  padding: 14px 18px 6px;
+  font-size: var(--text-secondary);
+  font-weight: 500;
+  color: var(--color-text-tertiary);
+}
+section:first-child > .group-label {
+  padding-top: 2px;
+}
+.media-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.media {
+  margin-inline: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: var(--radius-field);
+  /* Rows off screen skip layout and paint, so long folders stay fast. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 42px;
+}
+.thumb {
+  flex: none;
+  width: 52px;
+  height: 30px;
+  border-radius: var(--radius-clip);
+  outline: 1px solid var(--color-image-outline);
+  outline-offset: -1px;
+  /* Thumbnails stay dark in both themes, like the stage. */
+  background: repeating-linear-gradient(135deg, #232326 0 5px, #1c1c1f 5px 10px);
+}
+.thumb {
+  overflow: hidden;
+}
+.thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.thumb.image {
+  background: repeating-linear-gradient(135deg, #2a2722 0 5px, #221f1b 5px 10px);
+}
+.thumb.audio {
+  background: repeating-linear-gradient(90deg, #4a4a50 0 2px, transparent 2px 5px) center / 100% 50% no-repeat, #1c1c1f;
+}
+.mtext {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mtext .name {
+  font-size: var(--text-body);
+  line-height: 1.3;
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mtext .m {
+  font-size: var(--text-secondary);
+  line-height: 1.3;
+  color: var(--color-text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mtext .m.warn {
+  color: var(--color-mark);
+}
+.media .status {
+  flex: none;
+  font-size: var(--text-secondary);
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+}
+.media.used .name,
+.media.used .status {
+  color: var(--color-text-secondary);
+}
+.media.used .name {
+  color: var(--color-text-primary);
+}
+
+/* On the rows' edge: thumbnails and labels start 18px in. */
+.mfind form {
+  padding-inline: 18px;
+}
+.mfind .field-input {
+  height: 30px;
+  font-size: var(--text-body);
+}
+.mfind-status:not(:empty) {
+  padding: 8px 18px 2px;
+}
+.mfind-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-secondary);
+  line-height: 1.4;
+  color: var(--color-text-tertiary);
+  text-wrap: pretty;
+}
+.mfind-note.warn {
+  color: var(--color-mark);
+}
+.mfind .media-list {
+  padding-top: 6px;
+}
+/* A result is a button: it places the shot at the playhead. */
+button.media {
+  width: calc(100% - 16px);
+  border: 0;
+  background: none;
+  text-align: start;
+  font: inherit;
+  color: inherit;
+}
+@media (hover: hover) {
+  button.media:hover {
+    background: rgba(var(--fg), 0.06);
+  }
+}
+button.media:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}

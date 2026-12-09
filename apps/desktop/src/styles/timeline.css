@@ -1,0 +1,762 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/*
+ * Nothing here animates: dragging, scrubbing and zooming change instantly.
+ */
+
+.tl {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  position: relative;
+}
+.tl-grid {
+  position: relative;
+  /* As wide as its columns, so the sticky headers stay put however far a zoomed-in timeline scrolls. */
+  min-width: max-content;
+  display: grid;
+  column-gap: 10px;
+  row-gap: 6px;
+  align-content: start;
+  padding-bottom: 6px;
+  user-select: none;
+}
+
+.tl-corner {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  height: 16px;
+  background: var(--color-bg);
+  box-shadow: 10px 0 0 var(--color-bg);
+}
+.tl-ruler {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  height: 16px;
+  background: var(--color-bg);
+  cursor: text;
+}
+.tick {
+  position: absolute;
+  top: 0;
+  padding-inline-start: 4px;
+  border-inline-start: 1px solid rgba(var(--fg), 0.12);
+  font-family: var(--font-mono);
+  font-size: var(--text-rail);
+  line-height: 14px;
+  color: var(--ink-4);
+  white-space: nowrap;
+}
+.thead,
+.thead-add {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  box-shadow: 10px 0 0 var(--color-bg);
+}
+.thead-add {
+  background: var(--color-bg);
+}
+.thead.off .tname {
+  opacity: 0.55;
+}
+button.tname {
+  align-self: stretch;
+}
+.thead.picked {
+  box-shadow: inset 0 0 0 1.5px var(--color-text-primary), 10px 0 0 var(--color-bg);
+}
+.thead.picked .tname {
+  color: var(--color-text-primary);
+}
+@media (hover: hover) {
+  button.tname:hover {
+    color: var(--color-text-primary);
+  }
+}
+
+.tbtn {
+  position: relative;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  color: var(--ink-5);
+  transition: background-color var(--dur-hover) ease-out, color var(--dur-hover) ease-out;
+}
+.tbtn::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+}
+.tbtn[aria-pressed="true"] {
+  color: var(--color-text-primary);
+  background: rgba(var(--fg), 0.08);
+}
+.tbtn.del {
+  opacity: 0;
+}
+.thead:hover .tbtn.del,
+.tbtn.del:focus-visible {
+  opacity: 1;
+}
+.tbtn.del[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+@media (hover: hover) {
+  .tbtn:hover {
+    color: var(--color-text-primary);
+    background: rgba(var(--fg), 0.06);
+  }
+  .tbtn.del:not([aria-disabled="true"]):hover {
+    color: var(--color-danger);
+    background: var(--color-danger-wash);
+  }
+}
+.tbtn-gap {
+  flex: none;
+  width: 22px;
+}
+.thidden {
+  flex: none;
+  margin-inline-end: 2px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 0.625rem;
+  font-weight: 500;
+  color: var(--color-mark);
+  background: var(--color-mark-wash);
+  white-space: nowrap;
+}
+
+.addtrack {
+  width: 100%;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 8px;
+  border-radius: var(--radius-control);
+  border: 1px dashed rgba(var(--fg), 0.16);
+  background: rgba(var(--fg), 0.05);
+  font-size: var(--text-secondary);
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  transition: background-color var(--dur-hover) ease-out, color var(--dur-hover) ease-out, scale var(--dur-control) ease-out;
+}
+.addtrack:active {
+  scale: 0.96;
+}
+.addtrack .icon {
+  stroke-width: 1.75;
+}
+@media (hover: hover) {
+  .addtrack:hover {
+    background: rgba(var(--fg), 0.08);
+    color: var(--color-text-primary);
+  }
+}
+.lane-slot {
+  height: 26px;
+  border-radius: var(--radius-control);
+  border: 1px dashed rgba(var(--fg), 0.06);
+  display: flex;
+  align-items: center;
+  padding-inline: 12px;
+  font-size: var(--text-secondary);
+  color: transparent;
+}
+.dragging-media .lane-slot {
+  border-color: rgba(var(--fg), 0.18);
+  color: var(--color-text-tertiary);
+}
+.lane-slot.drop-over {
+  border-color: var(--color-focus);
+  background: rgba(var(--fg), 0.03);
+  color: var(--color-text-secondary);
+}
+
+.lane {
+  position: relative;
+  overflow: hidden;
+}
+.lane.off > * {
+  opacity: 0.4;
+}
+.lane.is-locked {
+  background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgba(var(--fg), 0.025) 6px 12px);
+}
+.lane-hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding-inline: 12px;
+  font-size: var(--text-secondary);
+  color: var(--color-text-tertiary);
+  pointer-events: none;
+}
+html[data-drag-kind="audio"] .lane[data-lane]:not([data-accepts~="audio"]),
+html[data-drag-kind="video"] .lane[data-lane]:not([data-accepts~="video"]),
+html[data-drag-kind="image"] .lane[data-lane]:not([data-accepts~="image"]) {
+  opacity: 0.4;
+}
+.lane.drop-over {
+  box-shadow: inset 0 0 0 1px rgba(var(--fg), 0.2);
+}
+
+.clip,
+.item {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  border-radius: var(--radius-clip);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+.clip.tone-0 {
+  background: var(--clip-video-1);
+}
+.clip.tone-1 {
+  background: var(--clip-video-2);
+}
+.clip.tone-2 {
+  background: var(--clip-video-3);
+}
+.clip.sound {
+  background: var(--clip-audio);
+  color: var(--clip-audio-wave);
+}
+.item,
+.clip.piece {
+  cursor: grab;
+  outline: none;
+}
+.item.video,
+.item.image {
+  background: var(--clip-video-1);
+}
+.item.audio {
+  background: var(--clip-audio-item);
+  color: var(--clip-audio-wave);
+}
+.fade-in,
+.fade-out {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.fade-in {
+  left: 0;
+  background: linear-gradient(to bottom right, color-mix(in oklab, var(--color-bg) 60%, transparent) 50%, transparent 50%);
+}
+.fade-out {
+  background: linear-gradient(to bottom left, color-mix(in oklab, var(--color-bg) 60%, transparent) 50%, transparent 50%);
+}
+.ducked {
+  position: absolute;
+  top: 0;
+  height: 40%;
+  z-index: 1;
+  pointer-events: none;
+  background: color-mix(in oklab, var(--color-bg) 60%, transparent);
+}
+/* The part of a placed item past the end of the main video: dimmed, since it doesn't play there. */
+.past-end {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: color-mix(in oklab, var(--color-bg) 60%, transparent);
+}
+.item.waiting {
+  cursor: default;
+  background-image: repeating-linear-gradient(135deg, var(--color-mark-wash) 0 4px, transparent 4px 8px);
+  box-shadow: inset 0 0 0 1px var(--color-mark-edge);
+}
+.item.selected,
+.clip.piece.selected,
+.lane.picked .item,
+.lane.picked .clip.piece {
+  box-shadow: inset 0 0 0 1.5px var(--color-text-primary);
+}
+.item.lit:not(.selected),
+.clip.piece.lit:not(.selected) {
+  box-shadow: inset 0 0 0 1.5px rgba(var(--fg), 0.5);
+}
+.item.lit:not(.selected),
+.clip.piece.lit:not(.selected, .freeze) {
+  background-image: linear-gradient(rgba(var(--fg), 0.1), rgba(var(--fg), 0.1));
+}
+.item:focus-visible,
+.clip.piece:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--color-focus);
+}
+.dragging-source.item,
+.dragging-source.clip.piece {
+  opacity: 0.45;
+}
+.item-name {
+  position: relative;
+  z-index: 1;
+  padding-inline: 6px;
+  font-size: var(--text-rail);
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* The clip's number on its track, counted from the start; V1 and A1 share one count. */
+.clip-num {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  margin-inline-start: 4px;
+  padding-inline: 2px;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: var(--text-rail);
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+.clip-num + .item-name {
+  padding-inline-start: 2px;
+}
+.clip.sound .clip-num {
+  background: var(--clip-audio);
+}
+.item.audio .clip-num {
+  background: var(--clip-audio-item);
+}
+.wave {
+  position: absolute;
+  inset: 1px 0;
+  display: block;
+  pointer-events: none;
+}
+
+.playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  z-index: 3;
+  background: var(--color-text-primary);
+  pointer-events: none;
+}
+.playhead::after {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 0;
+  width: 11px;
+  height: 8px;
+  background: var(--color-text-primary);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.drop-ghost {
+  position: absolute;
+  display: none;
+  z-index: 4;
+  border-radius: var(--radius-clip);
+  background: rgba(var(--fg), 0.12);
+  box-shadow: inset 0 0 0 1.5px var(--color-focus);
+  pointer-events: none;
+}
+.drop-ghost.caret {
+  background: var(--color-focus);
+  box-shadow: none;
+}
+.drop-ghost.invalid {
+  background: var(--color-danger-wash);
+  box-shadow: inset 0 0 0 1.5px var(--color-danger);
+}
+
+/* A drop still being placed keeps the ghost; its chip shows only if the wait passes 400 ms (Timeline's holdGhost). */
+.drop-pending-chip {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-bg-raised);
+  box-shadow: 0 0 0 1px var(--color-ring), 0 2px 6px var(--pop-shadow);
+  font-size: var(--text-secondary);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  animation: fade-in 150ms ease-out 400ms both;
+}
+.drop-ghost.caret .drop-pending-chip {
+  left: 8px;
+}
+.app.kb .drop-pending-chip {
+  animation-delay: 400ms !important;
+}
+
+.drag-chip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 280px;
+  padding: 6px 10px;
+  border-radius: var(--radius-field);
+  border: 1px solid transparent;
+  background: var(--color-bg-raised);
+  box-shadow: var(--shadow-pop);
+  pointer-events: none;
+}
+.drag-name {
+  font-size: var(--text-body);
+  font-weight: 500;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.drag-hint {
+  font-size: var(--text-secondary);
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+}
+html.dragging-media,
+html.dragging-media * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+/* A drag passes through toasts, so they never swallow a drop. */
+html.dragging-media .toast {
+  pointer-events: none;
+}
+.media.dragging-source {
+  opacity: 0.5;
+}
+.media {
+  cursor: grab;
+}
+
+/*
+ * Each tool shows its own cursor over clips. With Select and Ripple, the
+ * outer 6 px of a clip trims it: a resize cursor there, and a thin bar on
+ * hover. Nothing animates (editing stays instant).
+ */
+.clip.piece,
+.item {
+  touch-action: none;
+}
+.tl[data-tool="cut"] :is(.clip.piece, .item) {
+  cursor: crosshair;
+}
+.tl[data-tool="slip"] :is(.clip.piece, .item) {
+  cursor: col-resize;
+}
+.tl:is([data-tool="select"], [data-tool="ripple"]) :is(.clip.piece, .item:not(.waiting))::before,
+.tl:is([data-tool="select"], [data-tool="ripple"]) :is(.clip.piece, .item:not(.waiting))::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 6px;
+  cursor: ew-resize;
+}
+.tl:is([data-tool="select"], [data-tool="ripple"]) :is(.clip.piece, .item:not(.waiting))::before {
+  left: 0;
+}
+.tl:is([data-tool="select"], [data-tool="ripple"]) :is(.clip.piece, .item:not(.waiting))::after {
+  right: 0;
+}
+.lane.is-locked :is(.clip.piece, .item)::before,
+.lane.is-locked :is(.clip.piece, .item)::after {
+  display: none;
+}
+@media (hover: hover) {
+  .tl:is([data-tool="select"], [data-tool="ripple"]) :is(.clip.piece, .item:not(.waiting)):hover::before {
+    box-shadow: inset 2px 0 0 rgba(var(--fg), 0.55);
+  }
+  .tl:is([data-tool="select"], [data-tool="ripple"]) :is(.clip.piece, .item:not(.waiting)):hover::after {
+    box-shadow: inset -2px 0 0 rgba(var(--fg), 0.55);
+  }
+}
+html.gesturing,
+html.gesturing * {
+  cursor: var(--gesture-cursor) !important;
+  user-select: none;
+}
+
+.speed-badge {
+  position: absolute;
+  top: 2px;
+  right: 8px;
+  z-index: 1;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: rgba(var(--fg), 0.14);
+  font-family: var(--font-mono);
+  font-size: var(--text-rail);
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+  pointer-events: none;
+}
+
+.off-band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: repeating-linear-gradient(135deg, rgba(var(--fg), 0.16) 0 4px, rgba(var(--fg), 0.05) 4px 8px);
+  font-size: var(--text-rail);
+  font-weight: 500;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tx-mark {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  z-index: 3;
+  border-radius: 3px;
+  border: 1px solid transparent;
+  background: linear-gradient(to right, transparent, rgba(var(--fg), 0.5) 50%, transparent);
+  box-shadow: inset 0 0 0 1px rgba(var(--fg), 0.3);
+  cursor: pointer;
+  touch-action: none;
+}
+.tx-mark.dip {
+  background: linear-gradient(to right, transparent, rgba(0, 0, 0, 0.85) 50%, transparent);
+}
+.tx-mark.selected {
+  box-shadow: inset 0 0 0 1.5px var(--color-text-primary);
+}
+.tx-mark:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--color-focus);
+}
+
+.marker-pin {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  width: 17px;
+  height: 16px;
+  translate: -50% 0;
+  cursor: pointer;
+}
+.marker-pin::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 1px;
+  width: 9px;
+  height: 13px;
+  background: var(--color-mark);
+  clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%);
+}
+.marker-pin.selected::before {
+  background: var(--color-text-primary);
+}
+.marker-pin:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+  border-radius: 3px;
+}
+
+.badges {
+  position: absolute;
+  top: 2px;
+  right: 8px;
+  z-index: 1;
+  display: flex;
+  gap: 4px;
+  pointer-events: none;
+}
+.badges .speed-badge {
+  position: static;
+  white-space: nowrap;
+}
+/* Over a waveform, a solid chip keeps the badge readable. */
+.clip.sound .badges .speed-badge {
+  background: var(--color-bg-raised);
+}
+
+.clip.gap {
+  background: repeating-linear-gradient(135deg, rgba(var(--fg), 0.05) 0 4px, transparent 4px 8px);
+  box-shadow: inset 0 0 0 1px rgba(var(--fg), 0.08);
+  cursor: default;
+  outline: none;
+}
+.clip.gap .item-name {
+  color: var(--color-text-tertiary);
+}
+.clip.gap.selected {
+  box-shadow: inset 0 0 0 1.5px var(--color-text-primary);
+}
+.clip.gap:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--color-focus);
+}
+
+.clip.piece.freeze {
+  background: repeating-linear-gradient(90deg, rgba(var(--fg), 0.08) 0 2px, transparent 2px 6px), var(--clip-video-2);
+}
+
+/* Transition kinds on the mark (dissolve and dip to black are above), with the kind's name centred when it fits. */
+.tx-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.tx-mark.black {
+  background: linear-gradient(to right, transparent, rgba(0, 0, 0, 0.85) 50%, transparent);
+}
+.tx-mark.white {
+  background: linear-gradient(to right, transparent, rgba(255, 255, 255, 0.7) 50%, transparent);
+}
+.tx-mark.wipe {
+  background: linear-gradient(100deg, rgba(var(--fg), 0.08) 50%, rgba(var(--fg), 0.42) 50%);
+}
+.tx-mark.push {
+  background: linear-gradient(to right, rgba(var(--fg), 0.42) 0 50%, rgba(var(--fg), 0.12) 50%);
+}
+.tx-label {
+  display: inline-block;
+  max-width: calc(100% - 6px);
+  overflow: hidden;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--color-bg-raised);
+  font-size: var(--text-rail);
+  font-weight: 500;
+  line-height: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-primary);
+  pointer-events: none;
+}
+
+.sound-lead {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  z-index: 3;
+  min-width: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  background: repeating-linear-gradient(135deg, rgba(var(--fg), 0.16) 0 3px, transparent 3px 6px);
+  box-shadow: inset 0 0 0 1px rgba(var(--fg), 0.3);
+  pointer-events: none;
+}
+.sound-lead span {
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--color-bg-raised);
+  font-family: var(--font-mono);
+  font-size: var(--text-rail);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--color-text-primary);
+}
+
+.take-list,
+.take-lines ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.take-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.take-row,
+.take-line {
+  display: flex;
+  width: 100%;
+  align-items: baseline;
+  gap: 12px;
+  min-height: 32px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  text-align: left;
+  color: var(--color-text-primary);
+}
+.take-row {
+  background: var(--color-bg-control);
+}
+@media (hover: hover) {
+  .take-row:hover,
+  .take-line:hover {
+    background: var(--color-bg-control-hover);
+  }
+}
+.take-row:focus-visible,
+.take-line:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+.take-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.take-text {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-secondary);
+  color: var(--color-text-secondary);
+}
+.take-meta {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-numbers);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-tertiary);
+}
+.take-lines summary {
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: var(--text-secondary);
+  color: var(--color-text-tertiary);
+  cursor: pointer;
+}
+.take-lines summary:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}

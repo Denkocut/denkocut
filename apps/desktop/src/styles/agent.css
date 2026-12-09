@@ -1,0 +1,922 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/*
+ * Nothing here animates on the editing path: new messages fade in (opacity
+ * only), and a key press turns transitions off (Root's .kb).
+ */
+
+.thread {
+  /* Holds its screen-reader-only text too, so a long thread never scrolls the window. */
+  position: relative;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.ag-empty {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px 12px;
+  text-align: center;
+}
+.ag-empty .btn {
+  margin-top: 8px;
+}
+.ag-empty-title {
+  margin-top: 4px;
+  font-size: var(--text-heading);
+  font-weight: 500;
+  color: var(--color-text-primary);
+  text-wrap: balance;
+}
+.ag-empty-text {
+  max-width: 34ch;
+  font-size: var(--text-body);
+  line-height: 1.5;
+  color: var(--color-text-tertiary);
+  text-wrap: pretty;
+}
+.ag-user {
+  margin-top: 12px;
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 7px 11px;
+  border-radius: var(--radius-card);
+  background: var(--well-2);
+  color: var(--color-text-primary);
+  font-size: var(--text-reading);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.ag-user:first-child {
+  margin-top: 0;
+}
+.ag-user.old {
+  background: rgba(var(--fg), 0.035);
+  color: var(--ink-why);
+}
+.ag-reply {
+  max-width: 60ch;
+  font-size: var(--text-reading);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.ag-reply :where(p, ul, ol, pre, blockquote, table, hr) {
+  margin: 0;
+}
+.ag-reply :where(p, ul, ol, pre, blockquote, table, hr) + :where(p, ul, ol, pre, blockquote, table, hr) {
+  margin-top: 0.6em;
+}
+/* A single line break in a reply stays one, as the agent meant it. */
+.ag-reply p {
+  white-space: pre-line;
+}
+/* base.css takes list markers off everywhere; a reply's lists keep theirs. */
+.ag-reply ul {
+  list-style: disc;
+  padding-inline-start: 1.25em;
+}
+.ag-reply ol {
+  list-style: decimal;
+  padding-inline-start: 1.5em;
+}
+.ag-reply li + li {
+  margin-top: 0.2em;
+}
+.ag-reply li::marker {
+  color: var(--color-text-tertiary);
+}
+.ag-reply :where(strong, .md-h) {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.ag-reply code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  padding: 0.1em 0.3em;
+  border-radius: var(--radius-mark);
+  background: var(--color-bg-control);
+}
+.ag-reply pre {
+  padding: 8px 10px;
+  border-radius: var(--radius-control);
+  background: var(--color-bg-control);
+  overflow-x: auto;
+  overscroll-behavior: contain;
+}
+.ag-reply pre code {
+  padding: 0;
+  background: none;
+  white-space: pre;
+}
+.ag-reply blockquote {
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid var(--color-separator);
+  color: var(--color-text-tertiary);
+}
+.ag-reply table {
+  border-collapse: collapse;
+  font-size: var(--text-secondary);
+}
+.ag-reply :where(th, td) {
+  padding: 3px 8px 3px 0;
+  border-bottom: 1px solid var(--color-separator);
+  text-align: start;
+  vertical-align: top;
+}
+.ag-reply th {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+.ag-reply hr {
+  border: 0;
+  border-top: 1px solid var(--color-separator);
+}
+/* A link's address shows instead of opening; an image shows its description. */
+.ag-reply :where(.md-url, .md-img) {
+  color: var(--color-text-tertiary);
+}
+.ag-reply.old,
+.ag-changes.old,
+.ag-note.old {
+  color: var(--color-text-tertiary);
+}
+.ag-user,
+.ag-reply,
+.ag-changes {
+  animation: fade-in var(--dur-control) ease-out both;
+}
+.ag-steps-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ag-steps-sum {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  max-width: 100%;
+  min-height: 24px;
+  font-size: var(--text-body);
+  line-height: 1.4;
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+  transition: color var(--dur-hover) ease-out;
+}
+.ag-steps-caret {
+  flex: none;
+}
+.ag-last-icon {
+  flex: none;
+  color: var(--ink-5);
+}
+.ag-last-icon.failed {
+  color: var(--color-danger);
+}
+.ag-worked {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* A brighter copy of the words sits on top, seen only through a soft band that
+   slides across: the band moves one way and the words inside it the other, so
+   they stay put. Transforms only, so it never repaints. */
+.ag-live {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  animation: fade-in var(--dur-control) ease-out both;
+}
+.ag-live-text,
+.ag-live-sweep > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ag-live-sweep {
+  position: absolute;
+  inset: 0;
+  mask-image: linear-gradient(90deg, transparent 35%, #000 50%, transparent 65%);
+  animation: ag-sweep 2s linear infinite;
+}
+.ag-live-sweep > span {
+  color: var(--color-text-primary);
+  animation: ag-sweep-back 2s linear infinite;
+}
+@keyframes ag-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes ag-sweep-back {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+/* It keeps moving after a key press, like the spinner beside it (ui.css). */
+.app.kb .ag-live-sweep,
+.app.kb .ag-live-sweep > span {
+  animation-duration: 2s !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ag-live-sweep {
+    display: none;
+  }
+}
+.ag-live-time {
+  flex: none;
+  color: var(--ink-5);
+  font-variant-numeric: tabular-nums;
+}
+@media (hover: hover) {
+  .ag-steps-sum:hover {
+    color: var(--color-text-secondary);
+  }
+}
+.ag-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  list-style: none;
+}
+.ag-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: var(--text-body);
+  line-height: 1.4;
+  color: var(--color-text-tertiary);
+}
+.ag-step .icon {
+  flex: none;
+  margin-top: 3px;
+  color: var(--ink-5);
+}
+.ag-step.failed .icon {
+  color: var(--color-danger);
+}
+.ag-changes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-body);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+.ag-changes .linkbtn,
+.ag-error .linkbtn,
+.ag-note .linkbtn {
+  margin-inline-start: auto;
+  padding: 4px 2px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+.ag-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.ag-dot.wait {
+  box-shadow: inset 0 0 0 1.5px var(--color-mark);
+}
+.ag-dot.done {
+  background: var(--color-done);
+}
+.ag-error,
+.ag-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: var(--text-body);
+  line-height: 1.45;
+  color: var(--color-text-tertiary);
+  text-wrap: pretty;
+}
+.ag-error {
+  color: var(--color-text-secondary);
+}
+.ag-error .icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--color-danger);
+}
+.ag-error .linkbtn,
+.ag-note .linkbtn {
+  flex: none;
+  padding-block: 0;
+}
+
+.ag-starters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.ag-starters .chip {
+  max-width: 100%;
+}
+.ag-starters .chip > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The composer's own ring (shell.css, :focus-within) shows focus. */
+.composer textarea:focus-visible {
+  outline: none;
+}
+.composer textarea {
+  field-sizing: content;
+  min-block-size: 42px;
+  max-block-size: 10lh;
+  overflow-y: auto;
+}
+.btn.ag-mode {
+  height: 26px;
+  padding-inline: 6px 4px;
+  gap: 2px;
+  font-size: var(--text-secondary);
+}
+.btn.ag-model {
+  min-width: 0;
+  max-width: 132px;
+}
+.ag-model-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.btn.ag-model .icon {
+  flex-shrink: 0;
+}
+/* Model, mode, hint and Send don't fit a narrow column: the hint goes (Send says it). */
+.composer-bar {
+  container-type: inline-size;
+}
+@container (max-width: 360px) {
+  .composer-bar:has(.ag-model ~ .ag-mode) .hint:not(.ag-spend) {
+    display: none;
+  }
+  /* ...and Send takes the hint's place at the end. */
+  .composer-bar:has(.ag-model ~ .ag-mode) .hint:not(.ag-spend) + .btn.ag-send {
+    margin-inline-start: auto;
+  }
+}
+/* Narrower still, the mode menu takes its short name, so the model's stays whole. */
+.ag-mode-short {
+  display: none;
+}
+@container (max-width: 320px) {
+  .composer-bar:has(.ag-model) .ag-mode-long {
+    display: none;
+  }
+  .composer-bar:has(.ag-model) .ag-mode-short {
+    display: inline;
+  }
+}
+.btn.ag-send {
+  height: 26px;
+}
+.ag-delete-note {
+  font-size: var(--text-body);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+.ag-spend {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* While working there's no hint; Stop keeps Send's place at the end. */
+.btn.ag-stop {
+  margin-inline-start: auto;
+}
+/* ...and when the agent can take a message meanwhile, Send sits before Stop. */
+.btn.ag-steer {
+  margin-inline-start: auto;
+}
+.ag-offline {
+  margin-bottom: 8px;
+  font-size: var(--text-secondary);
+  line-height: 1.45;
+  color: var(--color-text-tertiary);
+  text-wrap: pretty;
+}
+
+.dialog-head.has-back {
+  padding-inline-start: 12px;
+}
+.dialog-head.has-back .dialog-head-text {
+  padding-top: 3px;
+}
+.ag-kinds {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-inline: -8px;
+}
+.ag-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ag-glabel {
+  padding: 0 10px 6px;
+  font-size: var(--text-secondary);
+  font-weight: 500;
+  color: var(--color-text-tertiary);
+}
+.ag-kind {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 16px;
+  column-gap: 14px;
+  align-items: center;
+  padding: 10px;
+  border-radius: var(--radius-card);
+  text-align: start;
+  transition-property: background-color, scale;
+  transition-duration: var(--dur-control);
+  transition-timing-function: ease-out;
+}
+.ag-kind:not([aria-disabled="true"]):active {
+  scale: 0.99;
+}
+.ag-kind[aria-disabled="true"] {
+  cursor: default;
+}
+.ag-kind[aria-disabled="true"] .ag-kind-ic,
+.ag-kind[aria-disabled="true"] .ag-kind-name {
+  opacity: 0.55;
+}
+.ag-kind:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .ag-kind:not([aria-disabled="true"]):hover {
+    background: var(--color-bg-control);
+  }
+  .ag-kind:not([aria-disabled="true"]):hover .ag-go {
+    translate: 2px 0;
+    color: var(--color-text-secondary);
+  }
+}
+.ag-kind-ic {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-row);
+  background: var(--color-bg-control);
+  color: var(--color-text-secondary);
+}
+.ag-kind-ic .icon {
+  width: 18px;
+  height: 18px;
+}
+/* A brand's own colours; a one-colour mark (OpenRouter) takes the text colour. */
+.ag-kind-ic.is-brand {
+  color: var(--color-text-primary);
+}
+.ag-kind-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ag-kind-name {
+  font-size: var(--text-panel-title);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--color-text-primary);
+}
+.ag-go {
+  color: var(--color-text-tertiary);
+  transition-property: translate, color;
+  transition-duration: var(--dur-control);
+  transition-timing-function: ease-out;
+}
+.ag-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ag-where {
+  font-size: var(--text-body);
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+.ag-key-saved {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 32px;
+  font-size: var(--text-body);
+  color: var(--color-text-primary);
+}
+.ag-key-saved > .icon {
+  flex: none;
+  color: var(--color-success);
+}
+.ag-key-saved .btn {
+  margin-inline-start: auto;
+}
+.ag-key-saved .field-error {
+  flex-basis: 100%;
+}
+.mono-input .field-input {
+  font-family: var(--font-mono);
+  font-size: var(--text-numbers);
+}
+.ag-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 20px;
+  font-size: var(--text-body);
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+.ag-status .icon {
+  flex: none;
+  margin-top: 2px;
+}
+.ag-status .spinner {
+  margin-top: 4px;
+}
+.ag-status.ok {
+  color: var(--color-text-primary);
+}
+.ag-status.ok .icon {
+  color: var(--color-success);
+}
+.ag-status .linkbtn {
+  flex: none;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+.ag-test {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.ag-test-status {
+  min-width: 0;
+  flex: 1;
+}
+.ag-apps button {
+  white-space: nowrap;
+}
+.ag-form-error {
+  margin: 0;
+}
+
+.ag-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ag-bar {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  min-height: 40px;
+  padding: 6px 8px 0 6px;
+  background: var(--color-bg-rail);
+  box-shadow: inset 0 -1px 0 var(--color-hairline);
+}
+.ag-bar > .btn {
+  flex: none;
+  margin-bottom: 2px;
+}
+.btn.ag-add:not(.icon-only) {
+  padding-inline: 6px 8px;
+  font-size: var(--text-secondary);
+}
+.btn.ag-agent-menu {
+  margin-inline-start: auto;
+}
+.ag-strip {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+}
+@property --ag-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --ag-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+.ag-tabs {
+  /* Positioned: tabs measure their place from it, and it holds their screen-reader-only text. */
+  position: relative;
+  min-width: 0;
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  /* Tabs past an end fade out under its arrow: clear where the arrow sits, then
+     an eased curve so there's no visible edge. Keep in step with ARROW_ROOM. */
+  --ag-fade-start: 0px;
+  --ag-fade-end: 0px;
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    transparent calc(var(--ag-fade-start) * 0.45),
+    rgb(0 0 0 / 0.25) calc(var(--ag-fade-start) * 0.65),
+    rgb(0 0 0 / 0.7) calc(var(--ag-fade-start) * 0.84),
+    #000 var(--ag-fade-start),
+    #000 calc(100% - var(--ag-fade-end)),
+    rgb(0 0 0 / 0.7) calc(100% - var(--ag-fade-end) * 0.84),
+    rgb(0 0 0 / 0.25) calc(100% - var(--ag-fade-end) * 0.65),
+    transparent calc(100% - var(--ag-fade-end) * 0.45),
+    transparent 100%
+  );
+  transition:
+    --ag-fade-start var(--dur-control) var(--ease),
+    --ag-fade-end var(--dur-control) var(--ease);
+}
+.ag-tabs[data-more-start] {
+  --ag-fade-start: 56px;
+}
+.ag-tabs[data-more-end] {
+  --ag-fade-end: 56px;
+}
+.ag-tabs::-webkit-scrollbar {
+  display: none;
+}
+.ag-tab {
+  flex: none;
+  max-width: 180px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 8px 12px;
+  border-radius: 8px 8px 0 0;
+  font-size: var(--text-body);
+  font-weight: 500;
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+  transition-property: background-color, color;
+  transition-duration: var(--dur-hover);
+  transition-timing-function: ease-out;
+}
+.ag-tab.on {
+  background: var(--color-bg-agent);
+  color: var(--color-text-primary);
+  box-shadow:
+    inset 0 1px 0 var(--color-hairline),
+    inset 1px 0 0 var(--color-hairline),
+    inset -1px 0 0 var(--color-hairline);
+}
+@media (hover: hover) {
+  .ag-tab:not(.on):hover {
+    background: rgba(var(--fg), 0.04);
+    color: var(--color-text-primary);
+  }
+}
+.ag-arrow {
+  position: absolute;
+  top: 4px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--color-text-secondary);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--dur-control) var(--ease),
+    translate var(--dur-control) var(--ease),
+    scale var(--dur-hover) var(--ease),
+    background-color var(--dur-hover) ease-out,
+    color var(--dur-hover) ease-out;
+}
+.ag-arrow-start {
+  left: 0;
+  translate: 3px 0;
+}
+.ag-arrow-end {
+  right: 0;
+  translate: -3px 0;
+}
+.ag-arrow[data-shown] {
+  opacity: 1;
+  translate: 0 0;
+  pointer-events: auto;
+}
+.ag-arrow:active {
+  scale: 0.96;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ag-arrow:hover {
+    background: var(--color-bg-control);
+    color: var(--color-text-primary);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ag-arrow,
+  .ag-arrow[data-shown] {
+    translate: none;
+  }
+}
+.ag-tab:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+.ag-tab-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ag-tab .spinner,
+.ag-tab-paused {
+  flex: none;
+}
+.ag-tab-paused {
+  color: var(--color-text-tertiary);
+}
+
+/* The agent menu's New agent and Manage agents rows line up with the avatars above them. */
+.menu-lead-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-inline: 2px;
+  color: var(--color-text-secondary);
+}
+
+.ag-event {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: var(--text-body);
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+.ag-event .av {
+  margin-top: 1px;
+}
+.ag-event-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.ag-event-time {
+  flex: none;
+  font-size: var(--text-secondary);
+  color: var(--color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ag-event .linkbtn {
+  flex: none;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+.ag-term-note {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 12px 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-card);
+  background: var(--color-bg-control);
+  font-size: var(--text-body);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+.ag-term-note .icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--color-text-tertiary);
+}
+.ag-empty.ag-connect {
+  align-items: stretch;
+  text-align: start;
+}
+.ag-empty.ag-connect > .av,
+.ag-empty.ag-connect > .ag-empty-title,
+.ag-empty.ag-connect > .ag-empty-text {
+  align-self: center;
+  text-align: center;
+}
+
+.ag-cmd {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding: 3px 3px 3px 12px;
+  border-radius: var(--radius-field);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px rgba(var(--fg), 0.07);
+}
+/* The whole command stays readable: it wraps rather than scroll out of sight. */
+.ag-cmd-text {
+  flex: 1;
+  min-width: 0;
+  padding-block: 4px;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: var(--text-numbers);
+  line-height: 1.5;
+  color: var(--color-text-primary);
+  user-select: all;
+}
+.ag-cmd-text:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.btn.ag-copy {
+  flex: none;
+  min-width: 64px;
+  justify-content: center;
+}
+.ag-inline-code {
+  font-family: var(--font-mono);
+  font-size: 0.95em;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.ag-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ag-form {
+  gap: 24px;
+}
+.ag-h3 {
+  margin-bottom: -4px;
+  font-size: var(--text-secondary);
+  font-weight: 500;
+  color: var(--color-text-tertiary);
+}
+
+.linkbtn.ag-earlier {
+  align-self: center;
+  padding: 4px 2px;
+  font-size: var(--text-body);
+}
+
+/* Typed many times a day, so it appears at once. */
+.ag-skills {
+  position: absolute;
+  inset-inline: 12px;
+  bottom: calc(100% - 8px);
+  z-index: 5;
+  max-height: 240px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+  border-radius: var(--radius-row);
+  border: 1px solid transparent;
+  background: var(--color-bg-raised);
+  box-shadow: var(--shadow-pop);
+}
+.ag-skills .menu-item[aria-selected="true"] {
+  background: rgba(var(--fg), 0.09);
+}
+.ag-skills-empty {
+  padding: 6px 8px;
+  font-size: var(--text-secondary);
+  line-height: 1.4;
+  color: var(--color-text-tertiary);
+  text-wrap: pretty;
+}

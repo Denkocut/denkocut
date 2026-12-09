@@ -1,0 +1,106 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/denkocut-engine",
+    "crates/denkocut-cli",
+    "crates/denkocut-motion",
+    "apps/desktop/src-tauri",
+]
+# `cargo build` / `cargo test` at the root build the engine and CLI only.
+# The desktop app is built through `pnpm --filter desktop tauri dev|build`.
+default-members = ["crates/denkocut-engine", "crates/denkocut-cli", "crates/denkocut-motion"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+repository = "https://github.com/denkocut/denkocut"
+
+# Lints for every crate (each crate opts in with `[lints] workspace = true`).
+# Panicking calls are refused outside tests: return an error instead.
+# clippy.toml allows them in tests.
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+
+[workspace.dependencies]
+base64 = "0.22"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+schemars = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+sha2 = "0.10"
+rustfft = "6.4"
+tract-onnx = { version = "0.23", default-features = false }
+nnnoiseless = { version = "0.5", default-features = false }
+denkocut-engine = { path = "crates/denkocut-engine" }
+denkocut-motion = { path = "crates/denkocut-motion" }
+
+# Finding faces (tract) and cleaning up voices (nnnoiseless) is number
+# crunching that a debug build makes far slower: seconds a frame instead of
+# a fraction. These crates are optimised in dev builds too; the rest builds
+# as before.
+[profile.dev.package.tract-core]
+opt-level = 3
+[profile.dev.package.tract-data]
+opt-level = 3
+[profile.dev.package.tract-linalg]
+opt-level = 3
+[profile.dev.package.tract-hir]
+opt-level = 3
+[profile.dev.package.tract-onnx]
+opt-level = 3
+[profile.dev.package.tract-onnx-opl]
+opt-level = 3
+[profile.dev.package.tract-nnef]
+opt-level = 3
+[profile.dev.package.tract-extra]
+opt-level = 3
+[profile.dev.package.ndarray]
+opt-level = 3
+[profile.dev.package.nnnoiseless]
+opt-level = 3
+
+# Drawing graphics (denkocut-motion) rasterises every pixel of every frame:
+# unoptimised, a 1080p frame takes seconds. Optimised in dev builds too.
+[profile.dev.package.denkocut-motion]
+opt-level = 3
+[profile.dev.package.vello_cpu]
+opt-level = 3
+[profile.dev.package.vello_common]
+opt-level = 3
+[profile.dev.package.glifo]
+opt-level = 3
+[profile.dev.package.fearless_simd]
+opt-level = 3
+[profile.dev.package.kurbo]
+opt-level = 3
+[profile.dev.package.skrifa]
+opt-level = 3
+[profile.dev.package.read-fonts]
+opt-level = 3
+[profile.dev.package.harfrust]
+opt-level = 3
+[profile.dev.package.parley]
+opt-level = 3
+[profile.dev.package.parley_engine]
+opt-level = 3
+# Its preview frames are compressed as PNG files.
+[profile.dev.package.png]
+opt-level = 3
+[profile.dev.package.fdeflate]
+opt-level = 3
+[profile.dev.package.crc32fast]
+opt-level = 3
+[profile.dev.package.simd-adler32]
+opt-level = 3

@@ -1,0 +1,286 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/*
+ * Nothing animates but hover tints, the press and the chevrons; values change
+ * at once.
+ */
+
+/* Positioned, so visually hidden labels stay inside the scroller. */
+.au-body {
+  position: relative;
+}
+
+.au-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 0 14px;
+}
+.au-sec + .au-sec {
+  padding-top: 12px;
+  box-shadow: inset 0 1px 0 var(--color-hairline);
+}
+.au-h {
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding-inline: 18px;
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-text-primary);
+}
+
+.au-hint,
+.au-note {
+  margin: 2px 18px 4px;
+  font-size: var(--text-secondary);
+  line-height: 1.5;
+  color: var(--color-text-tertiary);
+  text-wrap: pretty;
+}
+.au-note {
+  color: var(--color-text-secondary);
+}
+.au-error {
+  margin: 4px 18px 0;
+  font-size: var(--text-secondary);
+  line-height: 1.5;
+  color: var(--color-danger);
+  overflow-wrap: break-word;
+}
+
+.au-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 2px 18px 0;
+}
+.au-fact {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-height: 22px;
+  font-size: var(--text-secondary);
+}
+.au-fact dt {
+  flex: 1;
+  min-width: 0;
+  color: var(--color-text-tertiary);
+}
+.au-fact dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-numbers);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+.au-fact.warn dd {
+  color: var(--color-mark);
+}
+.au-target .au-fact {
+  font-size: var(--text-body);
+}
+.au-target .au-fact dt {
+  color: var(--color-text-secondary);
+}
+
+.au-voice {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 8px;
+}
+.au-voice + .au-voice {
+  padding-top: 4px;
+}
+.au-voice-head {
+  width: 100%;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 12px 18px;
+  font-size: var(--text-body);
+  font-weight: 500;
+  color: var(--color-text-primary);
+  text-align: start;
+  transition: background-color var(--dur-hover) ease-out;
+}
+@media (hover: hover) {
+  .au-voice-head:hover {
+    background: var(--color-bg-hover);
+  }
+}
+.au-voice-head .chev {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--color-text-tertiary);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .au-voice-head .chev {
+    transition: rotate var(--dur-control) ease-out;
+  }
+}
+.au-voice-head .chev.open {
+  rotate: 90deg;
+}
+.au-voice-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.au-voice-sum {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  font-size: var(--text-secondary);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-tertiary);
+  white-space: nowrap;
+}
+
+.au-where {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  margin: 0 0 4px 26px;
+  padding-inline: 6px;
+  border-radius: var(--radius-control);
+  font-size: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-tertiary);
+  transition-property: color, background-color;
+  transition-duration: var(--dur-hover);
+  transition-timing-function: ease-out;
+}
+@media (hover: hover) {
+  .au-where:hover {
+    color: var(--color-text-primary);
+    background: var(--color-bg-hover);
+  }
+}
+.au-where-go {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
+.au-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 0 2px;
+}
+.au-l {
+  padding-inline-start: 18px;
+  font-size: var(--text-secondary);
+  font-weight: 500;
+  color: var(--color-text-tertiary);
+}
+.au-seg {
+  margin: 0 18px;
+}
+.au-voice-more {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 6px 0 0 18px;
+  padding-bottom: 4px;
+  box-shadow: inset 2px 0 0 rgba(var(--fg), 0.08);
+}
+.au-voice-more .slider {
+  padding-inline: 12px 18px;
+}
+.au-voice-more .slider .val {
+  font-size: var(--text-numbers);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.au-voice-more .au-l {
+  padding-inline-start: 12px;
+}
+.au-voice-more .au-seg {
+  margin-inline-start: 12px;
+}
+.au-voice-more .au-hint {
+  margin-inline-start: 12px;
+}
+.au-voice-more .au-facts {
+  padding: 6px 18px 0 12px;
+}
+
+.au-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.au-item {
+  width: 100%;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px 6px 18px;
+  text-align: start;
+  transition: background-color var(--dur-hover) ease-out;
+}
+@media (hover: hover) {
+  .au-item:hover {
+    background: var(--color-bg-hover);
+  }
+}
+.au-item-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: var(--color-text-tertiary);
+}
+.au-item-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.au-item-name {
+  font-size: var(--text-body);
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.au-item-meta {
+  font-size: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.au-item-go {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--color-text-tertiary);
+}
+
+.au-checking {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.au-flags-l {
+  margin-top: 10px;
+}
+.au-flag {
+  min-height: 40px;
+}

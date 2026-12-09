@@ -1,0 +1,175 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/*
+ * The scopes pane stays dark in both themes, like the frame, so colour is
+ * judged against the same surround.
+ */
+
+/* A graded clip shows through its canvas; the element keeps playing (and sounding) underneath, hidden. */
+.player [data-graded] {
+  visibility: hidden;
+}
+
+.stage.with-scopes {
+  --scopes-w: 248px;
+  gap: 16px;
+}
+.stage.with-scopes .stagecol {
+  width: min(100cqw - var(--scopes-w) - 16px, 1120px, calc((100cqh - var(--stage-chrome)) * 16 / 9));
+}
+.stage.with-scopes:not([data-shape="16x9"]) .stagecol {
+  width: min(100cqw - var(--scopes-w) - 16px, 1120px, max(360px, calc((100cqh - var(--stage-chrome)) * var(--shape-w) / var(--shape-h))));
+}
+
+.scopes {
+  /* Dark in both themes: the stage's own inks, and tints of white. */
+  --fg: 255, 255, 255;
+  --color-text-primary: var(--stage-ink);
+  --color-text-secondary: var(--stage-ink);
+  --color-text-tertiary: var(--stage-ink-3);
+  --color-bg-control: rgba(var(--fg), 0.06);
+  --color-bg-control-hover: rgba(var(--fg), 0.1);
+  color-scheme: dark;
+
+  flex: none;
+  align-self: stretch;
+  width: var(--scopes-w);
+  min-height: 0;
+  max-height: 100cqh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  background: var(--stage);
+  outline: 1px solid var(--color-image-outline);
+  outline-offset: -1px;
+  color: var(--stage-ink);
+}
+.app.theme-light .scopes {
+  outline-color: oklch(0 0 0 / 0.14);
+}
+
+.scopes-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 10px 8px;
+}
+
+.scopes-kinds button {
+  flex: auto;
+  padding-inline: 6px;
+}
+
+.scopes-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 10px 10px;
+}
+
+.scope {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+/* The picture keeps its box while it loads, so nothing jumps when it arrives. */
+.scope-img {
+  position: relative;
+  aspect-ratio: 2 / 1;
+  border-radius: var(--radius-control);
+  overflow: hidden;
+  background: rgba(var(--fg), 0.03);
+}
+.scope-vectorscope .scope-img {
+  aspect-ratio: 1;
+  width: min(100%, 176px);
+  align-self: center;
+}
+.scope-img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.scope-wait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: var(--text-secondary);
+  color: var(--stage-ink-3);
+}
+.scope figcaption {
+  font-size: var(--text-secondary);
+  color: var(--stage-ink-3);
+}
+
+.scopes-note {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px 2px;
+  font-size: var(--text-secondary);
+  line-height: 1.45;
+  color: var(--stage-ink-3);
+}
+.scopes-note p {
+  margin: 0;
+  text-wrap: pretty;
+}
+.scopes-note .scopes-note-title {
+  font-size: var(--text-body);
+  font-weight: 500;
+  color: var(--stage-ink);
+}
+.scopes-note .btn {
+  margin-top: 4px;
+}
+
+.scopes-stats {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 8px;
+  padding: 10px;
+  border-top: 1px solid rgba(var(--fg), 0.06);
+}
+.scopes-stats div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 1px;
+}
+.scopes-stats dt {
+  font-size: var(--text-secondary);
+  color: var(--stage-ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.scopes-stats dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-numbers);
+  font-variant-numeric: tabular-nums;
+  color: var(--stage-ink);
+}
+
+.scopes-foot {
+  min-height: 28px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px 8px;
+  font-size: var(--text-secondary);
+  color: var(--stage-ink-3);
+}
+.scopes-foot:empty {
+  display: none;
+}

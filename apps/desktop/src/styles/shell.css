@@ -1,0 +1,1168 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+
+.workspace {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-width: 1100px;
+  min-height: 680px;
+  background: var(--color-bg);
+}
+
+.topbar {
+  height: var(--topbar-h);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-inline: 8px 10px;
+  box-shadow: inset 0 -1px 0 var(--color-hairline);
+}
+.topbar-spacer {
+  flex: 1;
+}
+.agents-btn {
+  gap: 8px;
+  padding-inline: 6px 10px;
+  color: var(--color-text-secondary);
+}
+.agents-btn .icon {
+  width: 15px;
+  height: 15px;
+}
+.agents-count {
+  min-width: 18px;
+  height: 18px;
+  display: inline-grid;
+  place-items: center;
+  padding-inline: 5px;
+  border-radius: 999px;
+  background: rgba(var(--fg), 0.08);
+  font-size: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+}
+.status-slot {
+  display: flex;
+  min-width: 0;
+}
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 420px;
+  min-width: 0;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(var(--fg), 0.04);
+  font-size: var(--text-body);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+.pill-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pill-action {
+  flex: none;
+  min-height: 24px;
+  margin-block: -4px;
+  padding-inline: 2px;
+  font-weight: 500;
+  color: var(--color-text-primary);
+}
+/* The percent keeps a fixed width so the pill doesn't twitch as it counts. */
+.pill-meter {
+  flex: none;
+  width: 56px;
+}
+.pill-percent {
+  flex: none;
+  min-width: 4ch;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.pill-none {
+  display: contents;
+}
+/* Shown only once work has run 400 ms, so a quick change never flashes it; a key press keeps the wait (a flash isn't an answer to the key either). */
+.pill {
+  animation: fade-in 150ms ease-out 400ms both;
+}
+.app.kb .pill {
+  animation-delay: 400ms !important;
+}
+
+.shell {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: var(--rail-w) 336px minmax(0, 1fr) 320px;
+  grid-template-rows: minmax(0, 1fr) 312px;
+}
+
+.col-panel {
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  box-shadow: inset -1px 0 0 var(--color-hairline);
+}
+.col-preview {
+  grid-column: 3;
+  grid-row: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--color-bg);
+}
+.col-tracks {
+  grid-column: 1 / 4;
+  grid-row: 2;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 18px 14px;
+  box-shadow: inset 0 1px 0 var(--color-hairline);
+}
+.col-agent {
+  grid-column: 4;
+  grid-row: 1 / 3;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  background: var(--color-bg-agent);
+  box-shadow: inset 1px 0 0 var(--color-hairline);
+}
+.shell.no-agent .col-agent {
+  display: none;
+}
+
+.rail {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  background: var(--color-bg-rail);
+  box-shadow: inset -1px 0 0 var(--color-hairline);
+}
+.rail::-webkit-scrollbar {
+  display: none;
+}
+.tablist {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tab {
+  position: relative;
+  width: 56px;
+  height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: var(--radius-row);
+  color: var(--color-text-tertiary);
+  font-size: var(--text-rail);
+  font-weight: 500;
+  line-height: 1;
+  text-align: center;
+  transition-property: background-color, color, scale;
+  transition-duration: var(--dur-hover), var(--dur-hover), var(--dur-control);
+  transition-timing-function: ease-out;
+}
+.tab:active {
+  scale: 0.96;
+}
+.tab .icon {
+  width: 20px;
+  height: 20px;
+}
+.tab[aria-selected="true"] {
+  color: var(--color-text-primary);
+  background: rgba(var(--fg), 0.06);
+}
+.tab[aria-selected="true"] .icon .f {
+  fill-opacity: 0.2;
+}
+@media (hover: hover) {
+  .tab[aria-selected="false"]:hover {
+    color: var(--color-text-secondary);
+    background: rgba(var(--fg), 0.03);
+  }
+}
+.rail-ind {
+  position: absolute;
+  left: -4px;
+  top: 0;
+  width: 3px;
+  height: 24px;
+  border-radius: 0 2px 2px 0;
+  background: var(--color-text-primary);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rail-ind {
+    transition: transform 400ms var(--ease);
+  }
+}
+.badge {
+  position: absolute;
+  top: 5px;
+  right: 8px;
+  min-width: 16px;
+  height: 16px;
+  padding-inline: 4px;
+  border-radius: 999px;
+  background: var(--badge-bg);
+  color: var(--color-mark);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  font-weight: 600;
+  line-height: 16px;
+  box-shadow: 0 0 0 2px var(--color-bg-rail);
+}
+
+.panel-body {
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+}
+
+.stage {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 24px 10px;
+  container-type: size;
+  /* Room the frame leaves for the shape row above it and the transport below. */
+  --stage-chrome: 110px;
+  /* The preview shape's proportions (player/shape.ts). */
+  --shape-w: 16;
+  --shape-h: 9;
+}
+.stage[data-shape="9x16"] {
+  --shape-w: 9;
+  --shape-h: 16;
+}
+.stage[data-shape="1x1"] {
+  --shape-w: 1;
+  --shape-h: 1;
+}
+.stage[data-shape="4x5"] {
+  --shape-w: 4;
+  --shape-h: 5;
+}
+.stagecol {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(100cqw, 1120px, calc((100cqh - var(--stage-chrome)) * 16 / 9));
+  min-width: 200px;
+  container: stagecol / inline-size;
+}
+.frame {
+  position: relative;
+  aspect-ratio: var(--shape-w) / var(--shape-h);
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--stage);
+  outline: 1px solid var(--color-image-outline);
+  outline-offset: -1px;
+  color: var(--stage-ink);
+  container-type: inline-size;
+}
+.app.theme-light .frame {
+  outline-color: oklch(0 0 0 / 0.14);
+}
+/* 9:16, 1:1 and 4:5 (player/shape.ts): the frame as tall as the stage
+   allows, centred; the transport under it keeps room for all its buttons. */
+.stage:not([data-shape="16x9"]) .stagecol {
+  width: min(100cqw, 1120px, max(360px, calc((100cqh - var(--stage-chrome)) * var(--shape-w) / var(--shape-h))));
+}
+.frame:not([data-shape="16x9"]) {
+  align-self: center;
+  width: min(100%, calc((100cqh - var(--stage-chrome)) * var(--shape-w) / var(--shape-h)));
+}
+.stage-top {
+  display: flex;
+  justify-content: flex-end;
+  height: 28px;
+}
+.stage:not([data-shape="16x9"]) .stage-top {
+  align-self: center;
+  width: min(100%, calc((100cqh - var(--stage-chrome)) * var(--shape-w) / var(--shape-h)));
+}
+.btn.stage-choice {
+  padding-inline-end: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.frame-note {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  font-size: var(--text-body);
+  color: var(--stage-ink-3);
+  text-align: center;
+}
+.transport-bar {
+  position: relative;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+/* The timecode keeps to its own cell, so it never runs under the buttons.
+   When the total doesn't fit beside the time it wraps onto a second line,
+   which the one-line height hides (it stays readable to screen readers). */
+.tc {
+  min-width: 0;
+  height: 1.5em;
+  line-height: 1.5em;
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1ch;
+  font-family: var(--font-mono);
+  font-size: 0.78125rem;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+.tc > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tc-total {
+  color: var(--color-text-tertiary);
+}
+/* A very small preview (a short window with a tall timeline): the time and
+   the frame-step and play buttons come first. The change buttons step aside
+   and the controls stop centring under the frame. */
+@container stagecol (width < 300px) {
+  .transport-bar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .transport {
+    justify-self: center;
+  }
+  .tc-total,
+  .tb-change {
+    display: none;
+  }
+}
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.tb-right {
+  justify-self: end;
+  display: flex;
+  gap: 2px;
+}
+.play {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-text-primary);
+  color: var(--color-text-on-solid);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: scale var(--dur-control) ease-out;
+}
+.play:not([aria-disabled="true"]):active {
+  scale: 0.96;
+}
+.play[aria-disabled="true"] {
+  opacity: 0.4;
+}
+.play .icon {
+  width: 14px;
+  height: 14px;
+  translate: 1px 0;
+}
+
+.toolbar-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.toolbar-end {
+  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.zoom-slider {
+  width: 88px;
+  margin-inline: 4px;
+}
+.zoomval {
+  min-width: 34px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: var(--text-rail);
+  color: var(--color-text-tertiary);
+}
+.thead {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-inline: 8px 4px;
+  border-radius: var(--radius-control);
+  background: var(--track-head);
+}
+.tname {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-numbers);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.tname .icon {
+  width: 14px;
+  height: 14px;
+  color: var(--color-text-tertiary);
+}
+.tsub {
+  font-weight: 400;
+  color: var(--color-text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lane {
+  position: relative;
+  flex: none;
+  border-radius: var(--radius-clip);
+  background: var(--lane);
+}
+
+.thread {
+  flex: 1;
+  min-height: 0;
+  padding: 14px 6px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.composer-wrap {
+  position: relative;
+  padding: 10px 12px 12px;
+}
+.composer {
+  border-radius: var(--radius-card);
+  border: 1px solid transparent;
+  background: var(--color-bg-control);
+  box-shadow: inset 0 0 0 1px var(--color-ring);
+  display: flex;
+  flex-direction: column;
+  transition-property: background-color, box-shadow;
+  transition-duration: var(--dur-control);
+  transition-timing-function: ease-out;
+}
+.composer:focus-within {
+  background: rgba(var(--fg), 0.075);
+  box-shadow: inset 0 0 0 1px var(--color-ring-strong);
+}
+.composer textarea {
+  display: block;
+  width: 100%;
+  resize: none;
+  border: 0;
+  background: transparent;
+  padding: 9px 12px 2px;
+  font-size: var(--text-reading);
+  line-height: 1.45;
+  color: var(--color-text-primary);
+  outline: none;
+  min-height: 42px;
+}
+.composer textarea::placeholder {
+  color: var(--color-text-placeholder);
+}
+.composer-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 5px 5px 6px;
+}
+.hint {
+  margin-inline-start: auto;
+  font-size: var(--text-secondary);
+  color: var(--color-text-tertiary);
+}
+
+.start {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-width: 720px;
+}
+.start-main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 32px 24px 48px;
+}
+.start-inner {
+  width: min(560px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+/* The logo heads the page; the gap below it is the page's own. */
+.start-logo {
+  display: block;
+  color: var(--color-text-primary);
+}
+.about-logo {
+  display: block;
+  margin-bottom: 16px;
+}
+.about-head {
+  font-size: var(--text-secondary);
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+.about-credits {
+  margin-top: 6px;
+  font-size: var(--text-secondary);
+  line-height: 1.5;
+  color: var(--color-text-tertiary);
+}
+.about-credits li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 3px 0;
+}
+.about-credits li span:last-child {
+  flex-shrink: 0;
+  text-align: end;
+}
+.start-title {
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+.start-lede {
+  margin-top: 8px;
+  max-width: 56ch;
+  font-size: var(--text-reading);
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+.start-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.start-drop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-card);
+  border: 1px dashed rgba(var(--fg), 0.14);
+  font-size: var(--text-body);
+  color: var(--color-text-tertiary);
+  transition: border-color var(--dur-hover) ease-out, background-color var(--dur-hover) ease-out;
+}
+.start-drop.over {
+  border-color: var(--color-focus);
+  background: rgba(var(--fg), 0.03);
+  color: var(--color-text-secondary);
+}
+.start-drop b {
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+.np-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+}
+.np-choice {
+  padding: 12px;
+  box-shadow: inset 0 0 0 1px var(--color-hairline);
+}
+.np-sub {
+  font-size: var(--text-secondary);
+  line-height: 1.4;
+  color: var(--color-text-tertiary);
+}
+.start-section-title {
+  font-size: var(--text-secondary);
+  font-weight: 500;
+  color: var(--color-text-tertiary);
+  padding-inline: 10px;
+  margin-bottom: 6px;
+}
+.recent-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-inline: -10px;
+}
+.recent-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: var(--radius-row);
+  transition: background-color var(--dur-hover) ease-out, scale var(--dur-control) ease-out;
+}
+.recent-row:not([aria-disabled="true"]):active {
+  scale: 0.99;
+}
+@media (hover: hover) {
+  .recent-row:hover {
+    background: var(--color-bg-hover);
+  }
+}
+.recent-row .icon {
+  color: var(--color-text-tertiary);
+}
+.recent-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.recent-name {
+  font-size: var(--text-reading);
+  font-weight: 500;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.recent-path {
+  font-size: var(--text-secondary);
+  color: var(--color-text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  /* Long paths lose their start, not their end, so the folder name stays visible. */
+  direction: rtl;
+  text-align: left;
+}
+.recent-when {
+  flex: none;
+  font-size: var(--text-secondary);
+  color: var(--color-text-tertiary);
+}
+.start-privacy {
+  display: flex;
+  gap: 10px;
+  font-size: var(--text-secondary);
+  line-height: 1.5;
+  color: var(--color-text-tertiary);
+  text-wrap: pretty;
+}
+.start-privacy .icon {
+  margin-top: 2px;
+}
+.start-error {
+  padding: 10px 12px;
+  border-radius: var(--radius-field);
+  background: var(--color-danger-wash);
+  color: var(--color-text-primary);
+  font-size: var(--text-body);
+  line-height: 1.5;
+}
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* Groups inside a section: twice the gap within one, so each hint stays with its control. */
+.settings-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.settings-model {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.settings-model:empty {
+  display: none;
+}
+.settings-download {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.settings-download-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+  font-size: var(--text-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+}
+.settings-meter {
+  height: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: rgba(var(--fg), 0.08);
+}
+/* Scaled, not resized, so a new progress line never lays the dialog out again. */
+.settings-meter > span {
+  display: block;
+  height: 100%;
+  background: var(--color-text-secondary);
+  transform-origin: left;
+  transition: transform 250ms linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-meter > span {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .settings-meter {
+    border: 1px solid CanvasText;
+  }
+  .settings-meter > span {
+    background: CanvasText;
+  }
+}
+.settings-agent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+.settings-agent-name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-body);
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.settings-section h3 {
+  font-size: var(--text-secondary);
+  font-weight: 500;
+  color: var(--color-text-tertiary);
+}
+.shortcut-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 28px;
+}
+.shortcut-group h3 {
+  font-size: var(--text-secondary);
+  font-weight: 500;
+  color: var(--color-text-tertiary);
+  margin-bottom: 6px;
+}
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 26px;
+  font-size: var(--text-body);
+  color: var(--color-text-secondary);
+}
+.shortcut-keys {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px 6px;
+}
+.shortcut-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.shortcut-or {
+  font-size: var(--text-secondary);
+  color: var(--color-text-tertiary);
+}
+
+/* The start screen's one entrance: seen once per launch, so it may move a little. */
+.start-enter {
+  animation: fade-in 300ms ease-out both;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .start-enter {
+    animation-name: start-in;
+  }
+}
+@keyframes start-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+/*
+ * A track's two resize edges sit just inside its header, so neighbouring
+ * tracks never share one; the line lights on the track's own edge.
+ */
+.splitter.track-edge {
+  height: 6px;
+}
+.splitter.track-edge.top::after {
+  top: 0;
+}
+.splitter.track-edge.bottom::after {
+  top: auto;
+  bottom: 0;
+}
+
+/*
+ * Layers inside the frame (16:9 or 9:16): the main video (two elements that swap at
+ * cuts), placed clips above it in track order, black for dips and blanked
+ * pictures, then captions (captions.css). Nothing here animates: opacity is written by the
+ * player each frame.
+ */
+.player {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  /* Captions and graphics scale with the picture (cqw). */
+  container-type: inline-size;
+}
+.pv-main,
+.pv-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.pv-main {
+  opacity: 0;
+}
+/* 9:16, 1:1 and 4:5 fill the frame, as their exports do (render.rs
+   `scale_parts`); clipTransforms.ts places each main piece's crop. */
+.frame:not([data-shape="16x9"]) :is(.pv-main, .pv-layer) {
+  object-fit: cover;
+}
+.pv-black {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}
+.pv-status {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  z-index: 70;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.6);
+  font-size: var(--text-secondary);
+  color: rgba(255, 255, 255, 0.8);
+  pointer-events: none;
+}
+/* Over the picture but only words: the caption under it can still be dragged. */
+.player .frame-note {
+  z-index: 70;
+  pointer-events: none;
+}
+.frame:fullscreen {
+  border-radius: 0;
+  outline: none;
+  background: #000;
+}
+.frame:fullscreen > .player {
+  margin: auto;
+  width: min(100vw, 100vh * var(--shape-w) / var(--shape-h));
+  height: min(100vh, 100vw * var(--shape-h) / var(--shape-w));
+}
+.pv-note {
+  top: 8px;
+  bottom: auto;
+}
+
+.wl-step {
+  margin-bottom: 6px;
+  font-size: var(--text-secondary);
+  font-weight: 500;
+  color: var(--color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+.start-inner > .ag-kinds {
+  margin-inline: -10px;
+}
+.ag-kind-on {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--text-secondary);
+  color: var(--color-success);
+}
+
+.ts-sources {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ts-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ts-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.ts-link {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.ts-link .field-input {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-body);
+}
+.ts-file {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  height: 32px;
+  padding-inline: 10px 2px;
+  border-radius: var(--radius-field);
+  background: var(--color-bg-control);
+  color: var(--color-text-tertiary);
+}
+.ts-file-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-body);
+  color: var(--color-text-primary);
+}
+.ts-source-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-inline-start: -8px;
+}
+
+.ts-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ts-videos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ts-video {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  column-gap: 10px;
+  row-gap: 6px;
+  align-items: start;
+  padding: 8px 0;
+}
+.ts-video-ic {
+  height: 20px;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-tertiary);
+}
+.ts-video.is-done .ts-video-ic {
+  color: var(--color-success);
+}
+.ts-video.is-failed .ts-video-ic {
+  color: var(--color-danger);
+}
+.ts-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(var(--fg), 0.2);
+}
+.ts-video-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ts-video-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-body);
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-text-primary);
+}
+.ts-video-step {
+  font-size: var(--text-secondary);
+  line-height: 1.45;
+  color: var(--color-text-tertiary);
+  text-wrap: pretty;
+  font-variant-numeric: tabular-nums;
+}
+.ts-video.is-failed .ts-video-step {
+  color: var(--color-text-secondary);
+}
+.ts-meter {
+  grid-column: 2;
+}
+.ts-writing {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 28px;
+  font-size: var(--text-body);
+  color: var(--color-text-secondary);
+}
+.ts-writing:empty {
+  display: none;
+}
+.ts-writing-text {
+  flex: 1;
+  min-width: 0;
+  text-wrap: pretty;
+}
+.ts-elapsed {
+  color: var(--color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+.ts-problem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-field);
+  background: var(--color-danger-wash);
+  font-size: var(--text-body);
+  line-height: 1.5;
+  color: var(--color-text-primary);
+}
+.ts-problem > span {
+  flex: 1;
+  min-width: 0;
+  text-wrap: pretty;
+}
+textarea.field-input.ts-text {
+  height: auto;
+  min-height: 8lh;
+  max-height: 22lh;
+  padding: 8px 10px;
+  font-family: var(--font-mono);
+  font-size: var(--text-body);
+  line-height: 1.55;
+  resize: vertical;
+  field-sizing: content;
+}
+.ts-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.ts-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-body);
+  color: var(--color-text-tertiary);
+}
+/* In the dialog the study section stays in view under the text. */
+.ts-dialog textarea.field-input.ts-text {
+  max-height: 14lh;
+}
+.ts-sources {
+  gap: 20px;
+}
+.ts-option {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ts-option-title {
+  font-size: var(--text-secondary);
+  font-weight: 500;
+  color: var(--color-text-tertiary);
+}
+.ts-files-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.ts-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

@@ -1,0 +1,47 @@
+# Local test footage: never commit
+samples/
+
+# Local AI models (downloaded on first use)
+models/
+
+# Rust build output
+target/
+
+# Node / frontend
+node_modules/
+dist/
+.next/
+*.tsbuildinfo
+next-env.d.ts
+.pnpm-store/
+
+# Tauri generated files
+apps/desktop/src-tauri/gen/
+
+.next
+# Secrets and local config
+.env
+.env.*
+*.pem
+*.key
+
+# Claude Code local settings
+.claude/settings.local.json
+# Third-party skills and agents, installed locally (not part of this repo).
+# SOURCES.txt records where each came from, so it is kept.
+.claude/skills/*
+!.claude/skills/SOURCES.txt
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+
+# Third-party binaries (whisper.cpp etc.), downloaded locally
+tools/
+
+# Generated golden-test media
+tests/golden/media/
+
+# Reference videos studied in development (DENKOCUT_REFERENCES_DIR)
+/references/

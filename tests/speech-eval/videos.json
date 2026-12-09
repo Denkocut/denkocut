@@ -1,0 +1,16 @@
+[
+  {"id": "w6bjGDwn4ZY", "kind": "launch", "title": "Vercel: Opening Keynote - Ship 26 NYC", "start": 600, "end": 1020, "subs": "en",
+   "terms": ["Vercel", "Next.js", "v0", "AI SDK", "AI Gateway", "Fluid compute"]},
+  {"id": "n0NlxUyA7FI", "kind": "tutorial", "title": "GitHub: Getting started with GitHub Copilot", "start": 60, "end": 480, "subs": "en-US",
+   "terms": ["GitHub", "GitHub Copilot", "VS Code", "Copilot Chat"]},
+  {"id": "s-rDYbPv6Vo", "kind": "accented talk", "title": "GOTO 2025: Kotlin for Developers (Moskala, Corti)", "start": 300, "end": 720, "subs": "en",
+   "terms": ["Kotlin", "Marcin Moskala", "Nicola Corti", "JetBrains", "GOTO"]},
+  {"id": "M3BM9TB-8yA", "kind": "founder/expert", "title": "JSConf EU: 10 Things I Regret About Node.js (Ryan Dahl)", "start": 120, "end": 540, "subs": "en",
+   "terms": ["Node.js", "Deno", "Ryan Dahl", "V8", "npm", "JSConf"]},
+  {"id": "MrIzFnU0unk", "kind": "podcast", "title": "Syntax: Mourning the Death of Code", "start": 300, "end": 720, "subs": "en", "machine_captions": true,
+   "terms": ["Syntax", "Wes Bos", "Scott Tolinski"]},
+  {"id": "edNysXAk1m4", "kind": "podcast, accent", "title": "Lex Clips: How Pavel Durov learned to program", "start": 180, "end": 600, "subs": "en",
+   "terms": ["Lex Fridman", "Pavel Durov", "Telegram"]},
+  {"id": "1HNUH6j5t4A", "kind": "webinar", "title": "AWS re:Invent 2025: Introducing AI-driven development lifecycle", "start": 300, "end": 720, "subs": "en-eEY6OEpapPo",
+   "terms": ["AWS", "AI-DLC", "re:Invent", "Amazon Q", "Kiro"]}
+]

@@ -1,0 +1,26 @@
+# Where DenkoCut's code reaches outside this computer, and what goes there.
+# `tests/outbound.rs` fails when the code and this list differ. A change to
+# this file is a security change: it decides where people's keys, sign-in and
+# footage may go. Review it as one, whoever sent it.
+#
+# The web view's content security policy (apps/desktop/src-tauri/tauri.conf.json).
+# Its own code reaches only the app itself; everything outside goes through
+# Rust: ai_fetch in lib.rs, cloud.rs, and the engine.
+csp default-src 'self'; connect-src 'self' ipc: http://ipc.localhost asset: http://asset.localhost; img-src 'self' asset: http://asset.localhost data:; media-src 'self' asset: http://asset.localhost; style-src 'self' 'unsafe-inline'; font-src 'self' data:
+#
+# Every internet address written in the code that ships (tests, the dev-only
+# fake engine and comments aren't counted; nor are this computer and the
+# reserved example names: localhost, example.com, .test, .invalid).
+# DenkoCut's own cloud isn't here: its address is set when the app is built
+# (DENKOCUT_CLOUD_URL), and the sign-in only ever goes to that address.
+api.anthropic.com    Claude requests with the person's Anthropic key (ai_fetch)
+openrouter.ai        OpenRouter requests with the person's OpenRouter key (ai_fetch)
+api.deepgram.com     a clip's sound and the person's Deepgram key, only when they choose cloud transcription
+api.assemblyai.com   a clip's sound and the person's AssemblyAI key, only when they choose cloud transcription
+api.elevenlabs.io    a clip's sound and the person's ElevenLabs key, only when they choose cloud transcription
+api.github.com       asks for yt-dlp's and Deno's latest release; nothing of the person's is sent
+github.com           downloads those releases; nothing of the person's is sent
+huggingface.co       downloads speech models; nothing of the person's is sent
+go.crisp.chat        the support chat page, in its own window with no access to the app, only when the person opens it; what they type goes to Crisp
+app.denkocut.com     made-up review links in the browser preview's fake cloud; nothing is sent
+www.youtube.com      the example in the reference-video field; nothing is sent

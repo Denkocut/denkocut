@@ -1,0 +1,38 @@
+[package]
+name = "denkocut-desktop"
+description = "DenkoCut desktop app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[lib]
+name = "denkocut_desktop_lib"
+crate-type = ["rlib"]
+
+[[bin]]
+name = "denkocut-desktop"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+denkocut-engine.workspace = true
+base64.workspace = true
+serde_json.workspace = true
+tauri = { version = "2", features = ["protocol-asset"] }
+tauri-plugin-dialog = "2"
+# Only for its reqwest re-export: AI requests go out from `ai_fetch`. The
+# plugin itself is not registered, so the web view has no HTTP access.
+tauri-plugin-http = "2"
+serde.workspace = true
+keyring = { version = "3", features = ["apple-native", "windows-native"] }
+# The cloud sign-in's PKCE verifier and state (cloud.rs).
+getrandom = "0.3"
+sha2.workspace = true
+# Streams a review copy from disk to storage (cloud.rs); the engine uses it too.
+ureq = { version = "~3.5", default-features = false, features = ["native-tls-no-default"] }

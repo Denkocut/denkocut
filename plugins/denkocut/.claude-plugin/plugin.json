@@ -1,0 +1,6 @@
+{
+  "name": "denkocut",
+  "description": "Edit video by intent with the denkocut command-line tool: cut and clean up takes, place B-roll and music on tracks, split, trim, slip, change speed, add transitions, markers and captions, preview and export. Every change is a reviewable, reversible proposal.",
+  "version": "0.1.0",
+  "license": "Apache-2.0"
+}

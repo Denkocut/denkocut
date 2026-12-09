@@ -1,0 +1,199 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/*
+ * Components use the role tokens (--color-*), never raw colours. The stage,
+ * scopes, colour wheels, thumbnails and caption previews stay dark in both
+ * themes (--stage-*). `.app` sits on <html>, so dialogs and popovers rendered
+ * into <body> get them.
+ */
+
+.app {
+  /* Foreground as an RGB triple, for translucent tints that work on any surface. */
+  --fg: 255, 255, 255;
+
+  --bg: #0e0e10;
+  --ink: #e7e7ea;
+  --ink-2: #c9c9ce;
+  --ink-why: #a9a9b0;
+  --ink-3: #9a9aa2;
+  --ink-4: #8a8a92;
+  --ink-5: #7a7a82;
+  --ink-6: #6b6b72;
+  --ink-7: #55555c;
+  --rail: #0b0b0d;
+  --agent-bg: #111113;
+  --well: #121214;
+  --well-2: #1f1f23;
+  --lane: #1a1a1d;
+  --track-head: #141417;
+  --chip: #2e2e33;
+  /* Timeline clips: video a faint blue, sound a faint purple (three video tones alternate by source clip). */
+  --clip-video-1: oklch(0.285 0.022 252);
+  --clip-video-2: oklch(0.262 0.019 252);
+  --clip-video-3: oklch(0.305 0.024 252);
+  --clip-audio: oklch(0.24 0.018 308);
+  --clip-audio-item: oklch(0.275 0.024 308);
+  --clip-audio-wave: oklch(0.44 0.04 308);
+  --mute-1: #3a3a40;
+  --mute-2: #4a4a50;
+  --mute-3: #5a5a62;
+  --badge-bg: #2b2417;
+  --switch-on: #d4d4d8;
+  --primary-hover: #ffffff;
+  --pop-shadow: rgba(0, 0, 0, 0.55);
+  --scrim: rgba(0, 0, 0, 0.5);
+
+  --color-bg: var(--bg);
+  --color-bg-raised: #1c1c20;
+  --color-bg-rail: var(--rail);
+  --color-bg-agent: var(--agent-bg);
+  --color-bg-well: var(--well);
+  --color-bg-hover: rgba(var(--fg), 0.03);
+  --color-bg-selected: rgba(var(--fg), 0.045);
+  --color-bg-control: rgba(var(--fg), 0.06);
+  --color-bg-control-hover: rgba(var(--fg), 0.1);
+  --color-bg-pressed: rgba(var(--fg), 0.1);
+  --color-bg-field: rgba(var(--fg), 0.04);
+  --color-text-primary: var(--ink);
+  --color-text-secondary: var(--ink-2);
+  --color-text-tertiary: var(--ink-3);
+  --color-text-placeholder: var(--ink-4);
+  --color-text-disabled: var(--ink-6);
+  --color-text-on-solid: var(--bg);
+  --color-hairline: rgba(var(--fg), 0.06);
+  --color-separator: rgba(var(--fg), 0.07);
+  --color-field-border: rgba(var(--fg), 0.1);
+  --color-ring: oklch(1 0 0 / 0.08);
+  --color-ring-strong: oklch(1 0 0 / 0.14);
+  --color-image-outline: oklch(1 0 0 / 0.1);
+  --color-mark: oklch(0.78 0.14 70);
+  --color-mark-wash: oklch(0.78 0.14 70 / 0.14);
+  --color-mark-lit: oklch(0.78 0.14 70 / 0.34);
+  --color-mark-edge: oklch(0.78 0.14 70 / 0.55);
+  --color-done: var(--mute-1);
+  --color-focus: oklch(0.75 0.14 250);
+  --color-selection: oklch(0.75 0.14 250 / 0.3);
+  --color-success: oklch(0.72 0.14 150);
+  /* Paid plans (coral): only on plan and upgrade surfaces, never on the edit,
+     checks or footage. Hue 38 keeps it 18 degrees from the error red and 32 from the amber mark. */
+  --color-plan: oklch(0.76 0.13 38);
+  --color-plan-wash: oklch(0.76 0.13 38 / 0.07);
+  --color-plan-soft: oklch(0.76 0.13 38 / 0.14);
+  --color-plan-text: var(--color-plan);
+  --color-text-on-plan: var(--bg);
+  /* The logo's colours (ui/Logo.tsx): fixed brand colours, not UI states. Deeper on light backgrounds. */
+  --logo-coral: #f79273;
+  --logo-coral-dark: #d9654a;
+  --logo-amber: #f0a646;
+  /* A comment's words in the transcript: a neutral dashed underline, never the amber of a change. */
+  --color-comment: rgba(var(--fg), 0.5);
+  --color-danger: #ff9b9b;
+  --color-danger-wash: rgba(255, 99, 99, 0.12);
+  --shadow-pop: 0 0 0 1px var(--color-ring), 0 14px 36px var(--pop-shadow);
+  --shadow-dialog: 0 0 0 1px var(--color-ring), 0 24px 64px rgba(0, 0, 0, 0.6);
+
+  /* People's avatars are light pastel in both themes, so their initials stay dark. */
+  --color-text-on-avatar: #17181b;
+
+  /* Always dark, in both themes: the video frame and what judges colour. */
+  --stage: #09090a;
+  --stage-ink: #e7e7ea;
+  --stage-ink-3: #9a9aa2;
+
+  /* In rem so the reader's font size still applies. */
+  --font: "Geist Variable", "Geist", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, monospace;
+  --text-dialog-title: 0.9375rem;
+  --text-panel-title: 0.875rem;
+  --text-heading: 0.84375rem;
+  --text-reading: 0.84375rem;
+  --text-body: 0.8125rem;
+  --text-secondary: 0.75rem;
+  --text-numbers: 0.71875rem;
+  --text-rail: 0.6875rem;
+
+  --radius-mark: 3px;
+  --radius-clip: 4px;
+  --radius-control: 6px;
+  --radius-field: 8px;
+  --radius-row: 10px;
+  --radius-card: 12px;
+  --radius-popover: 14px;
+  --radius-dialog: 16px;
+
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --dur-hover: 120ms;
+  --dur-control: 150ms;
+  --dur-popover: 200ms;
+  --dur-dialog: 220ms;
+  --dur-exit: 150ms;
+
+  --topbar-h: 44px;
+  --rail-w: 64px;
+
+  color-scheme: dark;
+}
+
+.app.theme-light {
+  --fg: 0, 0, 0;
+  --bg: #f5f5f3;
+  --ink: #17181b;
+  --ink-2: #3d4047;
+  --ink-why: #4c4f57;
+  --ink-3: #5f626a;
+  --ink-4: #686b73;
+  --ink-5: #7d8087;
+  --ink-6: #8b8e95;
+  --ink-7: #a3a5ab;
+  --rail: #ececea;
+  --agent-bg: #fafaf9;
+  --well: #ededea;
+  --well-2: #e8e8e5;
+  --lane: #e7e7e4;
+  --track-head: #ebebe8;
+  --chip: #dededa;
+  --clip-video-1: oklch(0.865 0.022 252);
+  --clip-video-2: oklch(0.84 0.022 252);
+  --clip-video-3: oklch(0.885 0.02 252);
+  --clip-audio: oklch(0.905 0.018 308);
+  --clip-audio-item: oklch(0.86 0.026 308);
+  --clip-audio-wave: oklch(0.7 0.045 308);
+  --mute-1: #c6c7c3;
+  --mute-2: #b6b7b3;
+  --mute-3: #a6a8a4;
+  --badge-bg: #f7e7bf;
+  --switch-on: #17181b;
+  --primary-hover: #000000;
+  --pop-shadow: rgba(20, 20, 24, 0.16);
+  --scrim: rgba(20, 20, 24, 0.22);
+
+  --color-bg-raised: #ffffff;
+  --color-text-on-solid: #ffffff;
+  --color-ring: oklch(0 0 0 / 0.1);
+  --color-ring-strong: oklch(0 0 0 / 0.2);
+  --color-image-outline: oklch(0 0 0 / 0.12);
+  --color-mark: oklch(0.54 0.15 55);
+  --color-mark-wash: oklch(0.82 0.13 78 / 0.38);
+  --color-mark-lit: oklch(0.82 0.13 78 / 0.62);
+  --color-mark-edge: oklch(0.6 0.15 58 / 0.6);
+  --color-focus: oklch(0.55 0.17 252);
+  --color-selection: oklch(0.62 0.16 252 / 0.2);
+  --color-success: oklch(0.5 0.13 150);
+  /* Lighter than the error red (L 0.54) so a plan never reads as a warning; its words stay in ink. */
+  --color-plan: oklch(0.75 0.12 42);
+  --color-plan-wash: oklch(0.75 0.12 42 / 0.1);
+  --color-plan-soft: oklch(0.75 0.12 42 / 0.24);
+  --color-plan-text: var(--ink);
+  --color-text-on-plan: var(--ink);
+  --logo-coral: #e0714f;
+  --logo-coral-dark: #c9553b;
+  --logo-amber: #e8962e;
+  --color-comment: rgba(var(--fg), 0.5);
+  --color-danger: #c4312b;
+  --color-danger-wash: rgba(196, 49, 43, 0.1);
+  /* Light mode floats things on a soft shadow instead of a white ring. */
+  --shadow-pop: 0 0 0 1px var(--color-ring), 0 12px 32px var(--pop-shadow);
+  --shadow-dialog: 0 0 0 1px var(--color-ring), 0 24px 64px rgba(20, 20, 24, 0.2);
+
+  color-scheme: light;
+}

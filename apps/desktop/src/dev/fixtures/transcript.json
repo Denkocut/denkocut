@@ -1,0 +1,316 @@
+{
+ "media": [
+  {
+   "id": "m1",
+   "language": "en",
+   "words": []
+  },
+  {
+   "id": "m2",
+   "language": "en",
+   "words": [
+    {
+     "end": 0.4,
+     "id": "m2.w0",
+     "kept": true,
+     "start": 0.12,
+     "text": "Welcome"
+    },
+    {
+     "end": 0.64,
+     "id": "m2.w1",
+     "kept": true,
+     "start": 0.4,
+     "text": "to"
+    },
+    {
+     "end": 0.8,
+     "id": "m2.w2",
+     "kept": true,
+     "start": 0.64,
+     "text": "the"
+    },
+    {
+     "end": 1.32,
+     "id": "m2.w3",
+     "kept": true,
+     "start": 0.8,
+     "text": "DenkoCut"
+    },
+    {
+     "end": 1.66,
+     "id": "m2.w4",
+     "kept": true,
+     "start": 1.32,
+     "text": "demo."
+    },
+    {
+     "end": 4.7,
+     "id": "m2.w5",
+     "kept": true,
+     "start": 4.426,
+     "text": "Today"
+    },
+    {
+     "end": 4.9,
+     "id": "m2.w6",
+     "kept": false,
+     "start": 4.7,
+     "text": "we"
+    },
+    {
+     "end": 5.04,
+     "id": "m2.w7",
+     "kept": false,
+     "start": 4.9,
+     "text": "are"
+    },
+    {
+     "end": 5.28,
+     "id": "m2.w8",
+     "kept": false,
+     "start": 5.04,
+     "text": "going"
+    },
+    {
+     "end": 5.56,
+     "id": "m2.w9",
+     "kept": false,
+     "start": 5.28,
+     "text": "to,"
+    },
+    {
+     "end": 5.687,
+     "id": "m2.w10",
+     "kept": true,
+     "start": 5.56,
+     "text": "today"
+    },
+    {
+     "end": 6.62,
+     "id": "m2.w11",
+     "kept": true,
+     "start": 6.34,
+     "text": "we"
+    },
+    {
+     "end": 6.76,
+     "id": "m2.w12",
+     "kept": true,
+     "start": 6.62,
+     "text": "are"
+    },
+    {
+     "end": 6.98,
+     "id": "m2.w13",
+     "kept": true,
+     "start": 6.76,
+     "text": "going"
+    },
+    {
+     "end": 7.2,
+     "id": "m2.w14",
+     "kept": true,
+     "start": 6.98,
+     "text": "to"
+    },
+    {
+     "end": 7.4,
+     "id": "m2.w15",
+     "kept": true,
+     "start": 7.2,
+     "text": "learn"
+    },
+    {
+     "end": 7.64,
+     "id": "m2.w16",
+     "kept": true,
+     "start": 7.4,
+     "text": "how"
+    },
+    {
+     "end": 7.76,
+     "id": "m2.w17",
+     "kept": true,
+     "start": 7.64,
+     "text": "to"
+    },
+    {
+     "end": 7.98,
+     "id": "m2.w18",
+     "kept": true,
+     "start": 7.76,
+     "text": "edit"
+    },
+    {
+     "end": 8.14,
+     "id": "m2.w19",
+     "kept": true,
+     "start": 7.98,
+     "text": "a"
+    },
+    {
+     "end": 8.42,
+     "id": "m2.w20",
+     "kept": true,
+     "start": 8.14,
+     "text": "video"
+    },
+    {
+     "end": 8.72,
+     "id": "m2.w21",
+     "kept": false,
+     "start": 8.42,
+     "text": "just"
+    },
+    {
+     "end": 8.96,
+     "id": "m2.w22",
+     "kept": false,
+     "start": 8.72,
+     "text": "by"
+    },
+    {
+     "end": 9.48,
+     "id": "m2.w23",
+     "kept": false,
+     "start": 8.96,
+     "text": "describing"
+    },
+    {
+     "end": 9.74,
+     "id": "m2.w24",
+     "kept": false,
+     "start": 9.48,
+     "text": "what"
+    },
+    {
+     "end": 9.92,
+     "id": "m2.w25",
+     "kept": false,
+     "start": 9.74,
+     "text": "you"
+    },
+    {
+     "end": 10.28,
+     "id": "m2.w26",
+     "kept": false,
+     "start": 9.92,
+     "text": "want."
+    },
+    {
+     "end": 13.54,
+     "id": "m2.w27",
+     "kept": true,
+     "start": 13.415,
+     "text": "It"
+    },
+    {
+     "end": 13.88,
+     "id": "m2.w28",
+     "kept": true,
+     "start": 13.54,
+     "text": "removes"
+    },
+    {
+     "end": 14.2,
+     "id": "m2.w29",
+     "kept": true,
+     "start": 13.88,
+     "text": "long"
+    },
+    {
+     "end": 14.58,
+     "id": "m2.w30",
+     "kept": true,
+     "start": 14.2,
+     "text": "pauses"
+    },
+    {
+     "end": 14.88,
+     "id": "m2.w31",
+     "kept": true,
+     "start": 14.58,
+     "text": "and"
+    },
+    {
+     "end": 15.24,
+     "id": "m2.w32",
+     "kept": true,
+     "start": 14.88,
+     "text": "repeated"
+    },
+    {
+     "end": 15.56,
+     "id": "m2.w33",
+     "kept": true,
+     "start": 15.24,
+     "text": "takes"
+    },
+    {
+     "end": 16.32,
+     "id": "m2.w34",
+     "kept": true,
+     "start": 15.56,
+     "text": "automatically."
+    },
+    {
+     "end": 19.04,
+     "id": "m2.w35",
+     "kept": true,
+     "start": 18.837,
+     "text": "Thanks"
+    },
+    {
+     "end": 19.28,
+     "id": "m2.w36",
+     "kept": true,
+     "start": 19.04,
+     "text": "for"
+    },
+    {
+     "end": 19.66,
+     "id": "m2.w37",
+     "kept": true,
+     "start": 19.28,
+     "text": "watching,"
+    },
+    {
+     "end": 20.42,
+     "id": "m2.w38",
+     "kept": true,
+     "start": 19.81,
+     "text": "and"
+    },
+    {
+     "end": 20.62,
+     "id": "m2.w39",
+     "kept": true,
+     "start": 20.42,
+     "text": "see"
+    },
+    {
+     "end": 20.78,
+     "id": "m2.w40",
+     "kept": true,
+     "start": 20.62,
+     "text": "you"
+    },
+    {
+     "end": 20.96,
+     "id": "m2.w41",
+     "kept": true,
+     "start": 20.78,
+     "text": "next"
+    },
+    {
+     "end": 21.38,
+     "id": "m2.w42",
+     "kept": true,
+     "start": 20.96,
+     "text": "time."
+    }
+   ]
+  }
+ ]
+}

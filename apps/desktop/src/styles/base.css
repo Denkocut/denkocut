@@ -1,0 +1,182 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/*
+ * Base rules for the whole app. Element resets use :where() so they never
+ * out-rank a component's class (a reset beating `.btn` padding once shipped
+ * invisible fixes). Motion rules here: only transform and opacity move, hover
+ * styling sits behind (hover: hover), and movement is opt-in under
+ * (prefers-reduced-motion: no-preference) in each component's CSS.
+ */
+
+html.app,
+.app body {
+  margin: 0;
+  height: 100%;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  font-family: var(--font);
+  font-size: 100%;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+.app #root {
+  height: 100%;
+}
+
+:where(.app) *,
+:where(.app) *::before,
+:where(.app) *::after {
+  box-sizing: border-box;
+}
+
+:where(.app) button,
+:where(.app) input,
+:where(.app) select,
+:where(.app) textarea {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  margin: 0;
+}
+
+:where(.app) button {
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: start;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(.app) h1,
+:where(.app) h2,
+:where(.app) h3,
+:where(.app) p,
+:where(.app) ul,
+:where(.app) ol {
+  margin: 0;
+}
+
+:where(.app) ul,
+:where(.app) ol {
+  padding: 0;
+  list-style: none;
+}
+
+:where(.app) svg {
+  display: block;
+}
+
+.app :focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.app :focus:not(:focus-visible) {
+  outline: none;
+}
+
+.app ::selection {
+  background: var(--color-selection);
+}
+.app {
+  caret-color: var(--color-focus);
+  accent-color: var(--switch-on);
+}
+
+/* Numbers: Geist Mono with tabular figures, nothing else is monospaced. */
+.mono,
+kbd {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.app {
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.scroll::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+  background: transparent;
+}
+.scroll::-webkit-scrollbar-track,
+.scroll::-webkit-scrollbar-corner {
+  background: transparent;
+}
+.scroll::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.scroll::-webkit-scrollbar-thumb {
+  min-height: 40px;
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  background-color: transparent;
+}
+.scroll:hover::-webkit-scrollbar-thumb,
+.scroll:focus-within::-webkit-scrollbar-thumb {
+  background-color: rgba(var(--fg), 0.14);
+}
+.scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(var(--fg), 0.26);
+}
+.scroll::-webkit-scrollbar-thumb:active {
+  background-color: rgba(var(--fg), 0.34);
+}
+@supports not selector(::-webkit-scrollbar) {
+  .scroll {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  .scroll:hover,
+  .scroll:focus-within {
+    scrollbar-color: rgba(var(--fg), 0.2) transparent;
+  }
+}
+
+/* Switching themes must not fire every colour transition at once. */
+.app.theme-switching *,
+.app.theme-switching *::before,
+.app.theme-switching *::after {
+  transition: none !important;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* While a splitter is dragged, nothing else reacts to the pointer. */
+.app.resizing-x,
+.app.resizing-x * {
+  user-select: none;
+  cursor: col-resize !important;
+}
+.app.resizing-y,
+.app.resizing-y * {
+  user-select: none;
+  cursor: row-resize !important;
+}

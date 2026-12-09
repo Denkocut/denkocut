@@ -1,0 +1,664 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/*
+ * The wheels stay dark in both themes, like the stage, so colour is judged
+ * fairly. Nothing animates but hover tints, the press and the chevrons; wheels,
+ * curves and sliders follow the pointer instantly.
+ */
+
+.app {
+  /* Always dark, both themes: the wheels never lighten. */
+  --co-wheel-core: #2c2c31;
+  --co-wheel-edge: rgba(255, 255, 255, 0.1);
+  --co-puck: #e7e7ea;
+  --co-puck-ring: #0e0e10;
+  /* The temperature and tint tracks run toward their colours; the colour ranges are the ranges themselves. */
+  --co-cool: #5b86c4;
+  --co-warm: #d29a50;
+  --co-green: #5aa972;
+  --co-magenta: #b364a8;
+  --co-curve-red: #e3837d;
+  --co-curve-green: #83c793;
+  --co-curve-blue: #83a6e3;
+}
+.app.theme-light {
+  --co-curve-red: #c4463f;
+  --co-curve-green: #2f8a47;
+  --co-curve-blue: #3b67b8;
+}
+
+/* Positioned, so visually hidden labels stay inside the scroller (they'd stretch the page). */
+.co-body {
+  position: relative;
+  padding: 2px 0 18px;
+}
+.co-note {
+  margin: 8px 18px;
+  font-size: var(--text-body);
+  line-height: 1.55;
+  color: var(--color-text-tertiary);
+  text-wrap: pretty;
+}
+.co-hint {
+  margin: 4px 18px 2px;
+  font-size: var(--text-secondary);
+  line-height: 1.5;
+  color: var(--color-text-tertiary);
+  text-wrap: pretty;
+}
+.co-sub {
+  margin: 10px 18px 2px;
+  font-size: var(--text-secondary);
+  font-weight: 500;
+  color: var(--color-text-tertiary);
+}
+.co-error {
+  margin: 6px 18px 0;
+  font-size: var(--text-secondary);
+  line-height: 1.5;
+  color: var(--color-danger);
+  overflow-wrap: break-word;
+}
+
+/* A fieldset only to make a read-only clip's controls unavailable at once. */
+.co-fields {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.co-fields:disabled .co-sec-body {
+  opacity: 0.45;
+}
+
+.co-target {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 2px 12px 10px;
+  padding: 10px;
+  border-radius: var(--radius-card);
+  background: rgba(var(--fg), 0.035);
+  box-shadow: inset 0 0 0 1px var(--color-hairline);
+}
+.co-target-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.co-target-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-inline-start: 4px;
+}
+.co-target-name {
+  font-size: var(--text-body);
+  font-weight: 500;
+  color: var(--color-text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.co-target-meta {
+  font-size: var(--text-secondary);
+  color: var(--color-text-tertiary);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.co-target-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.co-target-hint {
+  margin: 0;
+  padding-inline: 4px;
+  font-size: var(--text-secondary);
+  line-height: 1.45;
+  color: var(--color-text-tertiary);
+  text-wrap: pretty;
+}
+.co-target .co-error {
+  margin: 0 4px;
+}
+
+.co-notice {
+  margin: 0 12px 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  border-radius: var(--radius-card);
+  background: rgba(var(--fg), 0.03);
+  box-shadow: inset 0 0 0 1px var(--color-hairline);
+}
+.co-notice p {
+  font-size: var(--text-body);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+
+.co-sec {
+  box-shadow: inset 0 1px 0 var(--color-hairline);
+}
+.co-sec-h {
+  margin: 0;
+  font-size: inherit;
+}
+.co-sec-btn {
+  width: 100%;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline: 12px 18px;
+  font-size: var(--text-body);
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  text-align: start;
+  transition-property: color, background-color;
+  transition-duration: var(--dur-hover);
+  transition-timing-function: ease-out;
+}
+@media (hover: hover) {
+  .co-sec-btn:hover {
+    color: var(--color-text-primary);
+    background: var(--color-bg-hover);
+  }
+}
+.co-sec-btn[aria-expanded="true"] {
+  color: var(--color-text-primary);
+}
+.co-sec-btn .chev,
+.co-disc .chev {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--color-text-tertiary);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .co-sec-btn .chev,
+  .co-disc .chev {
+    transition: rotate var(--dur-control) ease-out;
+  }
+}
+.co-sec-btn .chev.open,
+.co-disc .chev.open {
+  rotate: 90deg;
+}
+.co-sec-title {
+  flex: 1;
+}
+.co-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-text-secondary);
+}
+.co-sec-body {
+  padding: 0 0 12px;
+}
+
+.co-disc {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin-top: 2px;
+  padding: 4px 18px 4px 14px;
+  font-size: var(--text-body);
+  color: var(--color-text-secondary);
+  text-align: start;
+  transition: background-color var(--dur-hover) ease-out;
+}
+@media (hover: hover) {
+  .co-disc:hover {
+    background: var(--color-bg-hover);
+  }
+}
+.co-disc-label {
+  flex: 1;
+}
+.co-v {
+  font-size: var(--text-secondary);
+  color: var(--color-text-tertiary);
+}
+
+.co-sec .slider {
+  padding-block: 4px;
+}
+.co-slider .val {
+  font-size: var(--text-numbers);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.co-slider.changed label {
+  color: var(--color-text-primary);
+}
+.co-slider.changed .val {
+  color: var(--color-text-secondary);
+}
+.co-bi input::-webkit-slider-runnable-track {
+  background: linear-gradient(
+    to right,
+    rgba(var(--fg), 0.12) 0 min(50%, var(--p)),
+    var(--color-text-secondary) min(50%, var(--p)) max(50%, var(--p)),
+    rgba(var(--fg), 0.12) max(50%, var(--p)) 100%
+  );
+}
+.co-bi input::-moz-range-progress {
+  background: transparent;
+}
+.co-temp input::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, var(--co-cool), rgba(var(--fg), 0.16) 50%, var(--co-warm));
+}
+.co-tint input::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, var(--co-green), rgba(var(--fg), 0.16) 50%, var(--co-magenta));
+}
+
+.co-looks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 8px;
+  margin: 0;
+  padding: 2px 18px 4px;
+  border: 0;
+  min-width: 0;
+}
+.co-look {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  font-size: var(--text-secondary);
+  color: var(--color-text-tertiary);
+}
+.co-lsw {
+  display: block;
+  height: 30px;
+  border-radius: var(--radius-control);
+  outline: 1px solid var(--color-image-outline);
+  outline-offset: -1px;
+  transition: outline-color var(--dur-hover) ease-out;
+}
+.co-look.on {
+  color: var(--color-text-primary);
+}
+.co-look.on .co-lsw {
+  outline: 1.5px solid var(--color-text-primary);
+  outline-offset: 2px;
+}
+.co-look:has(input:focus-visible) .co-lsw {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.co-look-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  .co-look:not(.on):hover {
+    color: var(--color-text-secondary);
+  }
+}
+.co-look:active .co-lsw {
+  scale: 0.96;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .co-lsw {
+    transition-property: outline-color, scale;
+    transition-duration: var(--dur-hover), var(--dur-control);
+  }
+}
+
+.co-wheels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 4px 18px 0;
+}
+.co-wheel-col {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 0;
+}
+.co-wheel {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  touch-action: none;
+  cursor: crosshair;
+  box-shadow: inset 0 0 0 1px var(--co-wheel-edge);
+  opacity: 0.85;
+  user-select: none;
+}
+.co-wheel.set {
+  opacity: 1;
+}
+.co-wheel:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.co-wcross {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.3)) center / 100% 1px no-repeat,
+    linear-gradient(rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.3)) center / 1px 100% no-repeat;
+  pointer-events: none;
+}
+.co-puck {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border-radius: 50%;
+  background: var(--co-puck);
+  box-shadow:
+    0 0 0 2px var(--co-puck-ring),
+    0 1px 4px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+.co-wl {
+  padding: 4px 0 0;
+}
+.co-wname {
+  font-size: var(--text-secondary);
+  color: var(--color-text-secondary);
+  user-select: none;
+}
+.co-wl .val {
+  font-size: var(--text-numbers);
+  font-variant-numeric: tabular-nums;
+}
+.co-wl input::-webkit-slider-runnable-track {
+  background: linear-gradient(
+    to right,
+    rgba(var(--fg), 0.12) 0 min(50%, var(--p)),
+    var(--color-text-secondary) min(50%, var(--p)) max(50%, var(--p)),
+    rgba(var(--fg), 0.12) max(50%, var(--p)) 100%
+  );
+}
+
+.co-seg {
+  margin: 2px 18px 8px;
+}
+.co-curve-wrap {
+  padding: 0 18px;
+}
+.co-curve {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: var(--radius-field);
+  background: var(--well);
+  box-shadow: inset 0 0 0 1px var(--color-hairline);
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+  --co-line: var(--color-text-primary);
+}
+.co-curve.ch-red {
+  --co-line: var(--co-curve-red);
+}
+.co-curve.ch-green {
+  --co-line: var(--co-curve-green);
+}
+.co-curve.ch-blue {
+  --co-line: var(--co-curve-blue);
+}
+.co-curve svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.co-cgrid {
+  fill: none;
+  stroke: rgba(var(--fg), 0.06);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.co-cbase {
+  fill: none;
+  stroke: rgba(var(--fg), 0.16);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+.co-cpath {
+  fill: none;
+  stroke: var(--co-line);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.co-cpt {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  border-radius: 50%;
+  cursor: grab;
+}
+.co-cpt::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  background: var(--co-line);
+  box-shadow: 0 0 0 2px var(--well);
+}
+.co-cpt:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -4px;
+}
+.co-curve-actions {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0 0 -10px;
+}
+
+.co-ranges {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 4px 18px 2px;
+  border: 0;
+  min-width: 0;
+}
+.co-hsw {
+  position: relative;
+  height: 24px;
+  border-radius: var(--radius-control);
+  opacity: 0.72;
+  box-shadow: inset 0 0 0 1px rgba(var(--fg), 0.08);
+  transition: opacity var(--dur-hover) ease-out;
+}
+.co-hsw.on {
+  opacity: 1;
+  box-shadow:
+    0 0 0 1.5px var(--color-bg),
+    0 0 0 3px var(--color-text-primary);
+}
+.co-hsw:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .co-hsw:not(.on):hover {
+    opacity: 0.92;
+  }
+}
+.co-hsw.reds {
+  background: #b8524c;
+}
+.co-hsw.oranges {
+  background: #b87440;
+}
+.co-hsw.yellows {
+  background: #ab9640;
+}
+.co-hsw.greens {
+  background: #559455;
+}
+.co-hsw.cyans {
+  background: #4a9a9e;
+}
+.co-hsw.blues {
+  background: #4c6fb0;
+}
+.co-hsw.purples {
+  background: #7458a8;
+}
+.co-hsw.magentas {
+  background: #a8509a;
+}
+.co-hdot {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #e7e7ea;
+  box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.5);
+}
+
+.co-select {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 6px 18px 2px;
+  font-size: var(--text-body);
+  color: var(--color-text-secondary);
+}
+.co-lut {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding: 8px 8px 2px 18px;
+  font-size: var(--text-body);
+}
+.co-l {
+  color: var(--color-text-secondary);
+}
+.co-lut-name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-secondary);
+  color: var(--color-text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.co-lut-path {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 18px 4px;
+}
+.co-lut-path .field {
+  align-self: stretch;
+}
+
+.co-match {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 0 4px;
+  box-shadow: inset 0 1px 0 var(--color-hairline);
+}
+.co-match h3 {
+  margin: 0 18px;
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-text-primary);
+}
+.co-match .co-select {
+  padding-top: 2px;
+}
+.co-wide {
+  margin: 4px 18px 0;
+}
+.co-match-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.co-match-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 18px;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-secondary);
+  line-height: 1.45;
+}
+.co-match-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr);
+  gap: 10px;
+  color: var(--color-text-tertiary);
+}
+.co-match-take {
+  color: var(--color-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.co-match-what {
+  text-wrap: pretty;
+}
+.co-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 18px 0;
+}
+.co-proposed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 6px 18px 0;
+  font-size: var(--text-secondary);
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+/* The Color tab's drop, solid: at this size its outline would be too thin to read. */
+.graded-mark {
+  position: absolute;
+  right: 4px;
+  bottom: 3px;
+  stroke: none;
+  color: var(--color-text-secondary);
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.5));
+  pointer-events: none;
+}
+.graded-mark .f {
+  fill-opacity: 1;
+  transition: none;
+}

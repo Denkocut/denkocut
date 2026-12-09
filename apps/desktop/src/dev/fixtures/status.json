@@ -1,0 +1,74 @@
+{
+ "clips": [
+  {
+   "duration": 4.0,
+   "file": "broll.mp4",
+   "fps": 30.0,
+   "id": "m1",
+   "in_edit": false,
+   "kind": "video",
+   "language": "en",
+   "outside_folder": false,
+   "path": "C:\\Videos\\demo\\broll.mp4",
+   "size": "1280x720",
+   "transcribed": true,
+   "warnings": [],
+   "words": 0
+  },
+  {
+   "duration": 23.042,
+   "file": "talking.mp4",
+   "fps": 30.0,
+   "id": "m2",
+   "in_edit": true,
+   "kind": "video",
+   "language": "en",
+   "outside_folder": false,
+   "path": "C:\\Videos\\demo\\talking.mp4",
+   "size": "1280x720",
+   "transcribed": true,
+   "warnings": [],
+   "words": 43
+  }
+ ],
+ "edit": {
+  "applied_proposals": [
+   "p2",
+   "p3",
+   "p1",
+   "p7",
+   "p8",
+   "p9"
+  ],
+  "captions": {
+   "enabled": true,
+   "max_words": 4,
+   "style": "bold"
+  },
+  "clip_order": [
+   "m1",
+   "m2"
+  ],
+  "planned_duration": 11.45,
+  "redo": null,
+  "segments": 6,
+  "undo": "p9"
+ },
+ "name": "media",
+ "pending_proposals": 3,
+ "project": "C:\\Videos\\demo",
+ "targets": [
+  {
+   "fit": "fit",
+   "height": 1080,
+   "name": "16x9",
+   "width": 1920
+  },
+  {
+   "fit": "fill",
+   "height": 1920,
+   "name": "9x16",
+   "width": 1080
+  }
+ ]
+}

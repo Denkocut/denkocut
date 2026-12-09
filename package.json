@@ -1,0 +1,18 @@
+{
+  "name": "denkocut",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "packageManager": "pnpm@10.34.9",
+  "scripts": {
+    "desktop": "pnpm --filter desktop tauri dev",
+    "desktop:build": "pnpm --filter desktop tauri build",
+    "typecheck": "pnpm -r run typecheck",
+    "check": "pnpm check:ts && pnpm check:rust",
+    "check:ts": "pnpm -r run typecheck && pnpm -r run lint && pnpm -r run test",
+    "check:rust": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace"
+  },
+  "devDependencies": {
+    "cross-env": "10.1.0",
+    "esbuild": "0.28.2"
+  }
+}
