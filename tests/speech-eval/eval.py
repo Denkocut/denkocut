@@ -47,7 +47,7 @@ ENGINES = {
     "whisper-turbo+terms": ("whisper", {"DENKOCUT_WHISPER_MODEL": str(MODELS / "ggml-large-v3-turbo-q5_0.bin")}, True),
     "parakeet-v2": ("parakeet-v2", {"DENKOCUT_PARAKEET_MODEL": str(MODELS / "parakeet-tdt-0.6b-v2-int8")}, False),
     "parakeet-v3": ("parakeet-v3", {"DENKOCUT_PARAKEET_MODEL": str(MODELS / "parakeet-tdt-0.6b-v3-int8")}, False),
-    # The same Deepgram request DenkoCut's cloud sends; the key comes from the keychain or DEEPGRAM_API_KEY. Billed per minute.
+    # With your own key, from the keychain or DEEPGRAM_API_KEY. Billed per minute.
     "deepgram-nova3": ("deepgram", {}, False),
     "deepgram-nova3+terms": ("deepgram", {}, True),
 }

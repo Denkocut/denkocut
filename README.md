@@ -21,6 +21,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue"></a>
   <img alt="Windows and macOS" src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS-lightgrey">
+  <a href="https://discord.gg/bJdeXQUuKJ"><img alt="Join the Discord" src="https://img.shields.io/badge/discord-join-5865F2?logo=discord&logoColor=white"></a>
 </p>
 
 <p align="center"><strong>Edit with your favourite AI agent or model</strong></p>
@@ -114,6 +115,10 @@ Other MCP clients run `denkocut mcp`. The [Claude Code plugin](plugins/denkocut)
 ## Cloud
 
 Everything on your computer is free. Paid plans add hosted AI, review links and sharing. Nothing here needs an account.
+
+## Join the Discord
+
+Ask questions, share what you made and tell what to build next: [discord.gg/bJdeXQUuKJ](https://discord.gg/bJdeXQUuKJ).
 
 ## Contributing
 

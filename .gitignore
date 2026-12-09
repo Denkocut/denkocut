@@ -43,5 +43,7 @@ tools/
 # Generated golden-test media
 tests/golden/media/
 
-# Reference videos studied in development (DENKOCUT_REFERENCES_DIR)
+# Reference videos (DENKOCUT_REFERENCES_DIR)
 /references/
+
+__pycache__/

@@ -1727,7 +1727,7 @@ mod tests {
     }
 
     fn denkocut() -> PathBuf {
-        PathBuf::from(r"D:\Web_Design\agentic-video-editor\target\debug\denkocut.exe")
+        PathBuf::from(r"C:\DenkoCut\denkocut.exe")
     }
 
     #[test]
