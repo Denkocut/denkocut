@@ -120,6 +120,12 @@ fn all_renders() -> String {
 #[test]
 fn a_project_without_the_new_features_renders_exactly_as_before() {
     let actual = all_renders();
+    for removed in ["-filter_complex_script", "-filter_script"] {
+        assert!(
+            !actual.lines().any(|l| l == removed),
+            "FFmpeg 8 removed {removed}"
+        );
+    }
     let fixture = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/render-args.txt");
     let expected = fs::read_to_string(&fixture)
         .unwrap_or_default()

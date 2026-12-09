@@ -1,0 +1,136 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# A version tag (v0.1.0) builds the installers into a draft Release; a
+# maintainer checks it and publishes it, and only then do apps update to it.
+# Signing keys come from the `release` environment, which needs approval.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  draft:
+    name: Draft release
+    runs-on: ubuntu-latest
+    outputs:
+      id: ${{ steps.create.outputs.id }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Refuse a build without the update key, or for another version
+        run: |
+          if grep -q REPLACE_WITH_THE_UPDATER_PUBLIC_KEY apps/desktop/src-tauri/tauri.conf.json; then
+            echo "::error::tauri.conf.json still has the updater key placeholder."
+            exit 1
+          fi
+          version="v$(jq -r .version apps/desktop/src-tauri/tauri.conf.json)"
+          if [ "$version" != "$TAG" ]; then
+            echo "::error::The tag is $TAG but tauri.conf.json says $version."
+            exit 1
+          fi
+
+      - id: create
+        name: Create the draft
+        run: |
+          gh release create "$TAG" --repo "$REPO" --draft --verify-tag --title "DenkoCut $TAG" --notes ""
+          echo "id=$(gh api "repos/$REPO/releases" --jq ".[] | select(.tag_name == \"$TAG\") | .id")" >> "$GITHUB_OUTPUT"
+
+      # The app runs FFmpeg 9.1 (GPL) as its own program: its source goes with every release.
+      - name: Attach FFmpeg's source
+        run: |
+          curl -fsSL -o ffmpeg-9.1.tar.xz https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz
+          echo "1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433  ffmpeg-9.1.tar.xz" | sha256sum -c
+          gh release upload "$TAG" ffmpeg-9.1.tar.xz --repo "$REPO"
+
+  build:
+    name: Build (${{ matrix.target }})
+    needs: draft
+    environment: release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+          - os: macos-latest
+            target: aarch64-apple-darwin
+          - os: macos-latest
+            target: x86_64-apple-darwin
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ matrix.target }}
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Bundle FFmpeg, whisper, the CLI and the small models
+        run: node apps/desktop/scripts/bundle-tools.mjs --target ${{ matrix.target }}
+
+      - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # action-v1.0.0
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DENKOCUT_CLOUD_URL: https://cloud.denkocut.com
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        with:
+          projectPath: apps/desktop
+          tauriScript: pnpm tauri
+          args: --target ${{ matrix.target }} --config src-tauri/bundled/tauri.bundled.json
+          releaseId: ${{ needs.draft.outputs.id }}
+          uploadUpdaterJson: true
+          updaterJsonPreferNsis: true
+
+      # For install.ps1: the CLI with the same programs and models as the app, without the app.
+      - name: Attach the Windows CLI and its installer
+        if: matrix.target == 'x86_64-pc-windows-msvc'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          $bundled = "apps/desktop/src-tauri/bundled"
+          $cli = "denkocut-windows-x64"
+          New-Item -ItemType Directory $cli | Out-Null
+          Get-ChildItem "$bundled/bin" | ForEach-Object { Copy-Item $_.FullName (Join-Path $cli ($_.Name -replace "-${{ matrix.target }}", "")) }
+          Copy-Item "$bundled/libs/*" $cli
+          Copy-Item "$bundled/models", "$bundled/licenses" $cli -Recurse
+          Compress-Archive "$cli/*" "$cli.zip"
+          "$((Get-FileHash "$cli.zip" -Algorithm SHA256).Hash.ToLower())  $cli.zip" | Out-File -Encoding ascii "$cli.zip.sha256"
+          gh release upload $env:TAG "$cli.zip" "$cli.zip.sha256" crates/denkocut-cli/install.ps1 --repo $env:REPO

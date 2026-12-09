@@ -47,3 +47,6 @@ tests/golden/media/
 /references/
 
 __pycache__/
+
+# Release builds: what scripts/bundle-tools.mjs puts in the app
+apps/desktop/src-tauri/bundled/

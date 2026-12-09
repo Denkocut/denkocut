@@ -17,7 +17,7 @@ By submitting a contribution, you license it under Apache-2.0. There's nothing t
 | Build tools | [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) ("Desktop development with C++") | `xcode-select --install` |
 | Rust | Stable, from [rustup](https://rustup.rs/) | Stable, from [rustup](https://rustup.rs/) |
 | Node.js and pnpm | Node.js 22+, then `corepack enable` for pnpm 10 | Same |
-| FFmpeg | `winget install Gyan.FFmpeg` | `brew install ffmpeg` |
+| FFmpeg 7 or later | `winget install Gyan.FFmpeg` | `brew install ffmpeg` |
 | whisper.cpp | See below | `brew install whisper-cpp` |
 
 The desktop app also needs [Tauri's prerequisites](https://v2.tauri.app/start/prerequisites/). The CLI needs only Rust and the build tools.
@@ -42,7 +42,7 @@ Each is found under `models/`, or from the environment variable shown. `denkocut
 |---|---|---|
 | Parakeet transcription | `transcription --download parakeet-v2` or `parakeet-v3`, plus sherpa-onnx's `sherpa-onnx-offline` from [its releases](https://github.com/k2-fsa/sherpa-onnx/releases) | `tools/sherpa-onnx/`, `DENKOCUT_SHERPA` |
 | Faces (vertical framing, keeping graphics off the face) | OpenCV Zoo's YuNet | `models/face_detection_yunet_2023mar.onnx`, `DENKOCUT_FACE_MODEL` |
-| Finding footage by what's in it | An 8-bit ONNX export of CLIP ViT-B/32 | `models/clip-vit-b32/`, `DENKOCUT_FIND_MODEL` |
+| Finding footage by what's in it | An 8-bit ONNX export of CLIP ViT-B/32, downloaded by the first `find` search | `models/clip-vit-b32/`, `DENKOCUT_FIND_MODEL` |
 | Graphics behind the speaker | MediaPipe selfie segmentation | `models/selfie-segmentation/model.onnx`, `DENKOCUT_CUTOUT_MODEL` |
 | Reference videos from links | yt-dlp and Deno | `denkocut reference --action setup` |
 

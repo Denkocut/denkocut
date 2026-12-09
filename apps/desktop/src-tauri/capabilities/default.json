@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Permissions for the main window. The web view has no HTTP access of its own: AI requests go out from the Rust side (ai_fetch), which checks each address and attaches the key from the keychain.",
   "windows": ["main"],
-  "permissions": ["core:default", "dialog:default"]
+  "permissions": ["core:default", "dialog:default", "updater:default", "process:allow-restart"]
 }

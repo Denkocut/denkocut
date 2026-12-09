@@ -12,6 +12,8 @@ import { ContextMenuHost } from "../ui/ContextMenu";
 import { toast, ToastRegion } from "../ui/Toast";
 import { installShortcuts } from "./commands";
 import { Dialogs } from "./Dialogs";
+import { UpdateDialog } from "./UpdateDialog";
+import { startUpdates } from "../state/updates";
 import { StartScreen } from "./StartScreen";
 import { Welcome } from "./Welcome";
 import { Workspace } from "./Workspace";
@@ -50,6 +52,7 @@ export function Root() {
     void openStartupFolder();
   }, []);
   useEffect(() => watchProject(), []);
+  useEffect(() => startUpdates(), []);
   // Opening a video from the welcome (the File menu, a startup folder) counts as finishing it.
   useEffect(() => {
     if (project && welcome) {
@@ -79,6 +82,7 @@ export function Root() {
     <>
       {project ? <Workspace /> : welcome ? <Welcome onDone={() => setWelcome(false)} /> : <StartScreen />}
       <Dialogs />
+      <UpdateDialog />
       <ContextMenuHost />
       <TooltipLayer />
       <ToastRegion />

@@ -57,7 +57,7 @@ export const Button = forwardRef<
       onClick={guard(disabled, onClick)}
       {...rest}
     >
-      {icon && <Icon name={icon} />}
+      {rest["aria-busy"] === true ? <span className="spinner sm" aria-hidden="true" /> : icon && <Icon name={icon} />}
       {children}
     </button>
   );

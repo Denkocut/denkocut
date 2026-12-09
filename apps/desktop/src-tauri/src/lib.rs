@@ -697,6 +697,8 @@ pub fn run() {
     use_login_path();
     let started = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .manage(AiRequests::default())
         .manage(agents_cli::CliRuns::default())
         // A Chat here run streams into the page: once it reloads or its

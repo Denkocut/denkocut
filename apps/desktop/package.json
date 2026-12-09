@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint src --max-warnings 0",
     "test": "vitest run",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "release": "node scripts/bundle-tools.mjs && tauri build --config src-tauri/bundled/tauri.bundled.json"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",
@@ -19,6 +20,8 @@
     "@phosphor-icons/react": "2.1.10",
     "@tauri-apps/api": "^2.12.4",
     "@tauri-apps/plugin-dialog": "^2.8.4",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
     "markdown-to-jsx": "9.10.6",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

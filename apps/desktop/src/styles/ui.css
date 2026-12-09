@@ -630,6 +630,9 @@ kbd.key {
   width: 10px;
   height: 10px;
 }
+.btn .spinner {
+  border-color: currentColor;
+}
 
 .panel-head {
   display: flex;

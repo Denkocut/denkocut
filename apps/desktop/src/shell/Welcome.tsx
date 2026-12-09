@@ -2,19 +2,21 @@
 // Every step can be skipped; the study carries on if the person goes on
 // before it ends.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { providerOf, type Runtime } from "../agent/agents";
 import { AgentKindList } from "../agent/NewAgentDialog";
 import { kindOf, type AgentKind } from "../agent/setup";
 import { openDefaultAgentSetup, useAgent } from "../agent/store";
-import { saveWelcomed } from "../lib/prefs";
+import wolfPlug from "../assets/wolf-plug.svg";
+import wolfPlugged from "../assets/wolf-plugged.svg";
+import wolfStudy from "../assets/wolf-study.svg";
+import { saveWelcomed, type DefaultAgent } from "../lib/prefs";
 import { useApp } from "../state/store";
 import { openPreferences, PreferencesText, usePreferencesText } from "../taste/PreferencesDialog";
 import { emptyLink, LeftOutVideos, readySources, SourceList, sourcesProblem, StudyProgress, type Source } from "../taste/StudyParts";
 import { study, toastWhenDone, useStudy } from "../taste/study";
 import { errorText } from "../state/tasks";
 import { Button } from "../ui/Button";
-import { Icon } from "../ui/Icon";
 import { Logo } from "../ui/Logo";
 import { MenuBar } from "../ui/Menu";
 import { TranscriptionSettings } from "./TranscriptionSettings";
@@ -30,14 +32,35 @@ function kindOfRuntime(runtime: string): AgentKind | null {
   return provider ? kindOf(provider) : null;
 }
 
+/** Time to see "Connected" before step 2. */
+const CONNECTED_BEAT_MS = 700;
+
+export function connectedJustNow(before: DefaultAgent | null, after: DefaultAgent | null): boolean {
+  return after !== null && after !== before && kindOfRuntime(after.runtime) !== null;
+}
+
+export function firstStep(studyIdle: boolean, preset: DefaultAgent | null): Step {
+  if (!studyIdle) return "study";
+  return preset && kindOfRuntime(preset.runtime) ? "videos" : "agent";
+}
+
 export function Welcome({ onDone }: { onDone: () => void }) {
-  const [step, setStep] = useState<Step>(() => (useStudy.getState().phase === "idle" ? "agent" : "study"));
+  const [step, setStep] = useState<Step>(() => firstStep(useStudy.getState().phase === "idle", useAgent.getState().defaultAgent));
   const preset = useAgent((s) => s.defaultAgent);
   const connected = preset ? kindOfRuntime(preset.runtime) : null;
   const [sources, setSources] = useState<Source[]>([emptyLink()]);
   const phase = useStudy((s) => s.phase);
   const prefs = usePreferencesText(phase === "done");
   const [saveProblem, setSaveProblem] = useState<string | null>(null);
+  const seen = useRef(preset);
+
+  useEffect(() => {
+    const before = seen.current;
+    seen.current = preset;
+    if (step !== "agent" || !connectedJustNow(before, preset)) return;
+    const timer = window.setTimeout(() => setStep("videos"), CONNECTED_BEAT_MS);
+    return () => window.clearTimeout(timer);
+  }, [preset, step]);
 
   const finish = () => {
     saveWelcomed();
@@ -71,10 +94,16 @@ export function Welcome({ onDone }: { onDone: () => void }) {
         {step === "agent" && (
           <div key="agent" className="start-inner start-enter">
             <Logo height={28} label="DenkoCut" className="start-logo" />
-            <div>
-              <p className="wl-step">Step 1 of 2</p>
-              <h1 className="start-title">Connect your AI agent</h1>
-              <p className="start-lede">It edits your videos with you. First it can study a few you&rsquo;ve made, to learn how you like them edited.</p>
+            <div className="wl-head">
+              <div>
+                <p className="wl-step">Step 1 of 2</p>
+                <h1 className="start-title">Connect your AI agent</h1>
+                <p className="start-lede">It edits your videos with you. First it can study a few you&rsquo;ve made, to learn how you like them edited.</p>
+              </div>
+              <div className={connected ? "wl-wolf is-plugged" : "wl-wolf"} aria-hidden="true">
+                <img src={wolfPlug} alt="" />
+                <img src={wolfPlugged} alt="" />
+              </div>
             </div>
             <AgentKindList connected={connected} onPick={openDefaultAgentSetup} />
             <div className="start-actions">
@@ -90,15 +119,20 @@ export function Welcome({ onDone }: { onDone: () => void }) {
 
         {step === "videos" && (
           <div key="videos" className="start-inner start-enter">
-            <div>
-              <p className="wl-step">Step 2 of 2</p>
-              <h1 className="start-title">Show your agent how you edit</h1>
-              <p className="start-lede">
-                Add YouTube links to videos you&rsquo;ve edited, or choose the files. Your agent studies their pace, cuts, captions and sound, and writes editing preferences it follows on every video.
-              </p>
+            <div className="wl-head">
+              <div>
+                <p className="wl-step">Step 2 of 2</p>
+                <h1 className="start-title">Show your agent how you edit</h1>
+                <p className="start-lede">
+                  Add YouTube links to videos you&rsquo;ve edited, or choose the files. Your agent studies their pace, cuts, captions and sound, and writes editing preferences it follows on every video.
+                </p>
+              </div>
+              <img className="wl-wolf-still" src={wolfStudy} alt="" />
             </div>
-            <SourceList items={sources} onChange={setSources} autoFocus />
-            <TranscriptionSettings open compact />
+            <div className="wl-form">
+              <SourceList items={sources} onChange={setSources} autoFocus />
+              <TranscriptionSettings open compact />
+            </div>
             <div className="start-actions">
               <Button
                 variant="primary"
@@ -118,10 +152,6 @@ export function Welcome({ onDone }: { onDone: () => void }) {
                 Skip for now
               </Button>
             </div>
-            <p className="start-privacy">
-              <Icon name="lock" size={14} />
-              <span>YouTube videos are downloaded to this computer as small copies. Everything is measured here; your agent gets the measurements, the words and a few stills.</span>
-            </p>
           </div>
         )}
 

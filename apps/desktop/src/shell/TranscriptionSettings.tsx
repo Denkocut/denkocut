@@ -41,6 +41,7 @@ export function TranscriptionSettings({ open, compact = false }: { open: boolean
   const session = useCloudSession();
   const [terms, setTerms] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const named = compact ? { "aria-label": "Transcription" } : { "aria-labelledby": "transcription-h" };
 
   useEffect(() => {
     if (!open) return;
@@ -66,8 +67,8 @@ export function TranscriptionSettings({ open, compact = false }: { open: boolean
 
   if (!settings) {
     return (
-      <section className="settings-section" aria-labelledby="transcription-h">
-        <h3 id="transcription-h">Transcription</h3>
+      <section className="settings-section" {...named}>
+        {!compact && <h3 id="transcription-h">Transcription</h3>}
         {error && (
           <p className="field-error" role="alert">
             {error}
@@ -96,8 +97,8 @@ export function TranscriptionSettings({ open, compact = false }: { open: boolean
     }));
 
   return (
-    <section className="settings-section" aria-labelledby="transcription-h">
-      <h3 id="transcription-h">Transcription</h3>
+    <section className="settings-section" {...named}>
+      {!compact && <h3 id="transcription-h">Transcription</h3>}
       <div className="settings-groups">
         <div className="settings-group">
           <SelectField label="Speech engine" options={options} value={settings.engine} onChange={(engine) => void save({ engine })} />

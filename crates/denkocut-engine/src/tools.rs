@@ -183,7 +183,7 @@ impl Tools {
     pub fn find_model(&self) -> Result<&Path> {
         self.find_model.as_deref().ok_or_else(|| Error::ToolMissing {
             tool: "the footage-search model".into(),
-            hint: format!("Put CLIP ViT-B/32 ({} and {}, with vocab.json and merges.txt) in models/{CLIP_DIR}/, or set DENKOCUT_FIND_MODEL to its folder.", crate::find::VISION, crate::find::TEXT),
+            hint: "The first `find --text` or `find --moment` downloads it, or set DENKOCUT_FIND_MODEL to a folder holding CLIP ViT-B/32.".into(),
         })
     }
 
@@ -478,11 +478,7 @@ fn find_clip_model() -> Option<PathBuf> {
         .and_then(|exe| exe.parent().map(|d| d.join(CLIP_DIR)));
     beside_exe
         .into_iter()
-        .chain(
-            search_roots()
-                .into_iter()
-                .map(|r| r.join("models").join(CLIP_DIR)),
-        )
+        .chain(model_dirs().into_iter().map(|d| d.join(CLIP_DIR)))
         .find(|d| has_model(d))
 }
 

@@ -348,13 +348,17 @@ function ShortcutsDialog({ open: isOpen, onClose }: { open: boolean; onClose: ()
 }
 
 const CREDITS: [string, string][] = [
-  ["FFmpeg", "LGPL or GPL, as its own program"],
+  ["FFmpeg", "GPL-3.0, as its own program"],
   ["whisper.cpp and Silero VAD", "MIT"],
   ["sherpa-onnx", "Apache-2.0"],
   ["Parakeet speech models by NVIDIA", "CC-BY-4.0"],
+  ["YuNet face model", "MIT"],
+  ["MediaPipe selfie segmentation", "Apache-2.0"],
+  ["CLIP footage-search model by OpenAI", "MIT"],
   ["yt-dlp", "Unlicense"],
   ["Deno", "MIT"],
-  ["Geist fonts", "OFL-1.1"],
+  ["Geist and Instrument Serif fonts", "OFL-1.1"],
+  ["Phosphor icons", "MIT"],
   ["Lobe Icons (marks belong to their owners)", "MIT"],
 ];
 

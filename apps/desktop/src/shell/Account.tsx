@@ -11,6 +11,7 @@ import type { BrowserSignIn } from "../cloud/types";
 import { useApp } from "../state/store";
 import { errorText } from "../state/tasks";
 import { Avatar } from "../ui/bits";
+import { BrandMark } from "../ui/Brand";
 import { Button } from "../ui/Button";
 import { Dialog, DialogStep } from "../ui/Dialog";
 import { Menu } from "../ui/Menu";
@@ -163,6 +164,7 @@ export function SignInDialog({ open, onClose }: { open: boolean; onClose: () => 
             ) : (
               PROVIDERS.map((p) => (
                 <Button key={p.id} className="sign-in-provider" onClick={() => void browser(p.id)}>
+                  <BrandMark brand={p.id} size={16} />
                   {p.label}
                 </Button>
               ))

@@ -1300,7 +1300,7 @@ fn loudnorm_two_pass(
     for input in &plan.inputs {
         cmd.args(&input.options).arg("-i").arg(&input.path);
     }
-    cmd.arg("-filter_complex_script")
+    cmd.arg("-/filter_complex")
         .arg(&graph_file)
         .args(["-map", "[aout]", "-f", "null", "-"]);
     let out = run_ffmpeg_progress(
@@ -1634,7 +1634,8 @@ pub fn render_job(
         args.push("-i".into());
         args.push(input.path.display().to_string());
     }
-    args.push("-filter_complex_script".into());
+    // FFmpeg 7.0's form; 8.0 removed -filter_complex_script.
+    args.push("-/filter_complex".into());
     args.push(graph_file.display().to_string());
     if !job.audio_only {
         args.extend(["-map", "[vout]"].map(String::from));

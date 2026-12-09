@@ -104,6 +104,40 @@ pub const PARAKEET_V3: SpeechModel = SpeechModel {
     ],
 };
 
+/// CLIP ViT-B/32 (MIT), 8-bit, for `find`.
+pub const FIND_MODEL: SpeechModel = SpeechModel {
+    repo: "Xenova/clip-vit-base-patch32",
+    folder: Some("clip-vit-b32"),
+    files: &[
+        ModelFile {
+            name: "onnx/vision_model_quantized.onnx",
+            bytes: 89_117_001,
+            sha256: "583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9839299",
+        },
+        ModelFile {
+            name: "onnx/text_model_quantized.onnx",
+            bytes: 64_504_507,
+            sha256: "73baab855d406190da9faa498cfedf65f15cf309f4cc7385b7b032e6d08e5c3a",
+        },
+        ModelFile {
+            name: "vocab.json",
+            bytes: 862_328,
+            sha256: "5047b556ce86ccaf6aa22b3ffccfc52d391ea4accdab9c2f2407da5b742d4363",
+        },
+        ModelFile {
+            name: "merges.txt",
+            bytes: 524_619,
+            sha256: "9fd691f7c8039210e0fced15865466c65820d09b63988b0174bfe25de299051a",
+        },
+    ],
+};
+
+impl ModelFile {
+    pub fn local_name(&self) -> &'static str {
+        self.name.rsplit('/').next().unwrap_or(self.name)
+    }
+}
+
 impl SpeechModel {
     /// `None` for a cloud service.
     pub fn for_engine(engine: SpeechEngine) -> Option<&'static SpeechModel> {
@@ -204,7 +238,7 @@ pub fn download(model: &SpeechModel, label: &str, models: &Path, say: &dyn Fn(&s
     let total = model.bytes();
     let mut before: u64 = 0;
     for file in model.files {
-        let dest = dir.join(file.name);
+        let dest = dir.join(file.local_name());
         if fs::metadata(&dest).is_ok_and(|m| m.len() == file.bytes) {
             before += file.bytes;
             continue;
@@ -221,7 +255,7 @@ pub fn download(model: &SpeechModel, label: &str, models: &Path, say: &dyn Fn(&s
             ))
         };
         let want = Want {
-            name: file.name,
+            name: file.local_name(),
             bytes: file.bytes,
             sha256: file.sha256,
         };
@@ -327,7 +361,8 @@ pub fn remove(model: &SpeechModel, models: &Path) -> Result<()> {
             let dir = models.join(folder);
             if dir.is_dir() {
                 for file in model.files {
-                    for name in [file.name.to_string(), format!("{}.part", file.name)] {
+                    let name = file.local_name();
+                    for name in [name.to_string(), format!("{name}.part")] {
                         let path = dir.join(name);
                         if path.is_file() {
                             fs::remove_file(path)?;
@@ -391,6 +426,21 @@ mod tests {
             PARAKEET_V3.path_in(models),
             models.join("parakeet-tdt-0.6b-v3-int8")
         );
+    }
+
+    #[test]
+    fn the_find_model_downloads_to_the_names_find_reads() {
+        let names: Vec<&str> = FIND_MODEL.files.iter().map(ModelFile::local_name).collect();
+        assert_eq!(
+            names,
+            [
+                crate::find::VISION,
+                crate::find::TEXT,
+                "vocab.json",
+                "merges.txt"
+            ]
+        );
+        assert_eq!(FIND_MODEL.bytes(), 155_008_455);
     }
 
     #[test]

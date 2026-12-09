@@ -21,7 +21,8 @@ export function Dialog({
   backLabel,
 }: {
   open: boolean;
-  onClose: () => void;
+  /** Without it the dialog has no close button and Escape leaves it open. */
+  onClose?: () => void;
   title: string;
   description?: ReactNode;
   width?: number;
@@ -58,11 +59,17 @@ export function Dialog({
 
     const onCancel = (event: Event) => {
       event.preventDefault();
-      closeRef.current();
+      closeRef.current?.();
+    };
+    // Chromium closes a dialog on a second Escape even when its cancel was prevented.
+    const onClosed = () => {
+      if (!closeRef.current && dialog.isConnected) dialog.showModal();
     };
     dialog.addEventListener("cancel", onCancel);
+    dialog.addEventListener("close", onClosed);
     return () => {
       dialog.removeEventListener("cancel", onCancel);
+      dialog.removeEventListener("close", onClosed);
       if (dialog.open) {
         dialog.close();
       }
@@ -94,7 +101,7 @@ export function Dialog({
             </p>
           )}
         </div>
-        <Tool label="Close dialog" icon="close" onClick={onClose} />
+        {onClose && <Tool label="Close dialog" icon="close" onClick={onClose} />}
       </div>
       <div className="dialog-body scroll">{children}</div>
       {footer && <div className="dialog-foot">{footer}</div>}

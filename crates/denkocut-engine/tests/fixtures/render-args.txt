@@ -6,7 +6,7 @@ error
 -nostdin
 -i
 <root>/talking.mp4
--filter_complex_script
+-/filter_complex
 <root>/.denkocut/renders/graph-16x9-preview.txt
 -map
 [vout]
@@ -61,7 +61,7 @@ error
 -nostdin
 -i
 <root>/talking.mp4
--filter_complex_script
+-/filter_complex
 <root>/.denkocut/renders/graph-9x16-final.txt
 -map
 [vout]
@@ -132,7 +132,7 @@ error
 10.000
 -i
 <root>/music.mp3
--filter_complex_script
+-/filter_complex
 <root>/.denkocut/renders/graph-16x9-preview.txt
 -map
 [vout]
@@ -216,7 +216,7 @@ error
 10.000
 -i
 <root>/music.mp3
--filter_complex_script
+-/filter_complex
 <root>/.denkocut/renders/graph-9x16-final.txt
 -map
 [vout]

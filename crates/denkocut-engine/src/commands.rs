@@ -1313,7 +1313,7 @@ fn d_find_limit() -> usize {
     8
 }
 
-/// Find footage by what's in it, in the project's own videos and stills, on this computer: --text "a hand pouring coffee" (plain English), or --moment mo3 to search for a moment's brief (the clip its words come from is left out, so it finds B-roll to cut to). Each file is looked through once (a frame every 2 s; `analyze` does it too), then searches are quick. `result.shots[]`, best first: `media`, `file`, `from` and `to` (the shot around the best frame, seconds of the file: what `place --media --from --length` takes), `at` (the best frame), `score` (how well it matches; compare scores within one search, they aren't percentages), `in_edit` (the main video already uses some of it) and `still` (a JPEG of the best frame, to check it). With neither --text nor --moment it only looks through what hasn't been, and says what it looked at.
+/// Find footage by what's in it, in the project's own videos and stills, on this computer: --text "a hand pouring coffee" (plain English), or --moment mo3 to search for a moment's brief (the clip its words come from is left out, so it finds B-roll to cut to). Each file is looked through once (a frame every 2 s; `analyze` does it too), then searches are quick. The first search downloads the model it needs from its publisher on Hugging Face (CLIP ViT-B/32, 155 MB), checks it and keeps it with DenkoCut's models. `result.shots[]`, best first: `media`, `file`, `from` and `to` (the shot around the best frame, seconds of the file: what `place --media --from --length` takes), `at` (the best frame), `score` (how well it matches; compare scores within one search, they aren't percentages), `in_edit` (the main video already uses some of it) and `still` (a JPEG of the best frame, to check it). With neither --text nor --moment it only looks through what hasn't been, and says what it looked at.
 #[derive(Debug, Clone, Args, Deserialize, JsonSchema)]
 pub struct FindCmd {
     /// Project folder.
@@ -1336,7 +1336,6 @@ impl Command for FindCmd {
     const NAME: &'static str = "find";
     fn run(self, ctx: &Ctx) -> Result<Value> {
         let p = Project::open(&self.project)?;
-        let dir = ctx.tools.find_model()?;
         let (query, leave_out) = match (&self.text, &self.moment) {
             (Some(t), None) if !t.trim().is_empty() => (t.trim().to_string(), None),
             (None, Some(id)) => {
@@ -1354,7 +1353,17 @@ impl Command for FindCmd {
         if !(1..=50).contains(&self.limit) {
             return Err(invalid("--limit must be between 1 and 50"));
         }
-        let mut model = crate::find::Model::new(dir);
+        let dir = match ctx.tools.find_model() {
+            Ok(dir) => dir.to_path_buf(),
+            Err(_) => {
+                use crate::speech_models::{download, downloads_dir, FIND_MODEL};
+                let models = downloads_dir()?;
+                let progress = |m: &str| ctx.say(m);
+                download(&FIND_MODEL, "the footage-search model", &models, &progress)?;
+                FIND_MODEL.path_in(&models)
+            }
+        };
+        let mut model = crate::find::Model::new(&dir);
         let wanted = model.embed_text(&query)?;
         let progress = |text: &str| ctx.say(text);
         let edit = p.edit()?;

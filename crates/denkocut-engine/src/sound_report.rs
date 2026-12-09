@@ -23,6 +23,8 @@ const CHANNELS_APART_DB: f64 = 4.0;
 const CHANNELS_ALIKE: f64 = 0.5;
 /// Pauses this long or longer are measured as the room.
 const PAUSE: f64 = 0.6;
+/// FFmpeg's own floor for loudness with nothing to measure (LUFS).
+const SILENCE_LUFS: f64 = -120.7;
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub(crate) struct Loudness {
@@ -71,6 +73,8 @@ pub(crate) fn parse_loudness(log: &str) -> Loudness {
     for line in log.lines() {
         if line.contains("Parsed_ebur128") && line.contains(" t: ") {
             if let (Some(t), Some(m)) = (number_after(line, " t:"), number_after(line, " M:")) {
+                // FFmpeg 9 prints digital silence as nan.
+                let m = if m.is_finite() { m } else { SILENCE_LUFS };
                 // momentary[i] is at i/10 s: a slot FFmpeg skipped takes the value before.
                 let slot = (t * 10.0).round() as usize;
                 while momentary.len() < slot {
@@ -299,6 +303,18 @@ mod tests {
         // A difference as loud as each: unrelated sounds.
         let apart = parse_loudness(&log.replace("-inf", "-16.989700"));
         assert_eq!(apart.channels.map(|c| c.2), Some(0.0));
+    }
+
+    #[test]
+    fn digital_silence_is_the_quietest_room_not_a_missing_one() {
+        let log = "[Parsed_ebur128_0 @ 0x1] t: 0.1 TARGET:-23 LUFS M: -20.0 S:-120.7 I: -20.0 LUFS LRA: 0.0 LU\n\
+[Parsed_ebur128_0 @ 0x1] t: 0.2 TARGET:-23 LUFS M:   nan S:-120.7 I: -20.0 LUFS LRA: 0.0 LU\n\
+[Parsed_ebur128_0 @ 0x1] t: 0.3 TARGET:-23 LUFS M:  -inf S:-120.7 I: -20.0 LUFS LRA: 0.0 LU\n";
+        let loud = parse_loudness(log);
+        assert_eq!(
+            loud.momentary,
+            vec![-20.0, -20.0, SILENCE_LUFS, SILENCE_LUFS]
+        );
     }
 
     #[test]

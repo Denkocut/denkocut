@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { onProgress } from "../../engine";
 import { findShots, type FoundShot } from "../../engine/find";
 import { fileSrc } from "../../lib/bridge";
 import { baseName, clockShort } from "../../lib/format";
@@ -21,6 +22,21 @@ function pictureTrack(): string {
 export function FindShots() {
   const project = useApp((s) => s.project?.path);
   const [search, setSearch] = useState<Search>({ state: "idle" });
+  const [download, setDownload] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (search.state !== "searching") return;
+    let stop: (() => void) | null = null;
+    let live = true;
+    void onProgress((line) => {
+      if (line.startsWith("Downloading")) setDownload(line);
+    }).then((off) => (live ? (stop = off) : off()));
+    return () => {
+      live = false;
+      stop?.();
+      setDownload(null);
+    };
+  }, [search.state]);
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -47,7 +63,7 @@ export function FindShots() {
       <div role="status" className="mfind-status">
         {search.state === "searching" && (
           <span className="mfind-note">
-            <Spinner /> Looking through your footage…
+            <Spinner /> {download ?? "Looking through your footage…"}
           </span>
         )}
         {search.state === "failed" && <span className="mfind-note warn">{search.text}</span>}

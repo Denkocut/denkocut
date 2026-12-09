@@ -103,12 +103,7 @@ export function StartScreen() {
       <main className="start-main">
         <div className="start-inner start-enter">
           <Logo height={28} label="DenkoCut" className="start-logo" />
-          <div>
-            <h1 className="start-title">Start a new video</h1>
-            <p className="start-lede">
-              DenkoCut reads your clips where they are, transcribes them on this computer and suggests a first cut for you to review.
-            </p>
-          </div>
+          <h1 className="start-title">Start a new video</h1>
           <ProjectChoices disabled={busy !== null} />
           {error && (
             <p className="start-error" role="alert">
@@ -181,10 +176,6 @@ export function StartScreen() {
               </ul>
             </section>
           )}
-          <p className="start-privacy">
-            <Icon name="lock" size={14} />
-            <span>Your footage stays on this computer. When you chat, the agent sends the transcript, your messages and, when it needs to see the picture, small stills to the AI you chose.</span>
-          </p>
         </div>
       </main>
     </div>

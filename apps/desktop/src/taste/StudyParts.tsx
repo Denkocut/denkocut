@@ -118,7 +118,7 @@ export function SourceList({ items, onChange, autoFocus = false }: { items: Sour
 
       <section className="ts-option" aria-labelledby="ts-files-h">
         <p id="ts-files-h" className="ts-option-title">
-          Or your video files
+          Video files
         </p>
         {files.length > 0 && (
           <ul className="ts-rows">

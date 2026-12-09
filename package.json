@@ -5,7 +5,7 @@
   "packageManager": "pnpm@10.34.9",
   "scripts": {
     "desktop": "pnpm --filter desktop tauri dev",
-    "desktop:build": "pnpm --filter desktop tauri build",
+    "desktop:build": "pnpm --filter desktop release",
     "typecheck": "pnpm -r run typecheck",
     "check": "pnpm check:ts && pnpm check:rust",
     "check:ts": "pnpm -r run typecheck && pnpm -r run lint && pnpm -r run test",
