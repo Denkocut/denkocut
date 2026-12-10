@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Punch-ins and slow zooms on the main video, made from the transforms and
 //! keyframes it already has, so they need nothing new in the format and
 //! stay with their footage when the edit changes.

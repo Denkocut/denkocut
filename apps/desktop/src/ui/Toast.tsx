@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // The live region exists before any text arrives, so every toast is announced.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";

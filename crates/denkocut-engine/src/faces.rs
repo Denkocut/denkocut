@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Faces in a video, found on this computer: once a second, the faces in the
 //! picture and where they are. Nothing leaves the computer and no image is
 //! kept, only boxes. Cached in `index/faces-<id>-<fingerprint>.json`.

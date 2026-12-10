@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 use serde::Serialize;
 
 /// A stable, machine-readable kind of error, so agents and scripts can act

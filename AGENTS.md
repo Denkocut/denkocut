@@ -26,7 +26,7 @@ Fix the code to pass a check. Lints, `tsconfig` flags and tests stay as strict a
 
 Code is written bare. A comment carries only what the code can't: why a non-obvious approach was chosen, an outside tool's quirk being worked around, an invariant or ordering the code doesn't show, units the names don't give, or why a security check exists. One line where possible.
 
-The deletion test: delete the comment and reread the code as a newcomer. If nothing is lost, it stays deleted. What a change did belongs in the pull request, not the code. Always kept: SPDX headers, a suppression's reason, and the `///` docs on types deriving `JsonSchema` or clap, which are the contract agents read. A doc comment stays directly on the item it describes.
+The deletion test: delete the comment and reread the code as a newcomer. If nothing is lost, it stays deleted. What a change did belongs in the pull request, not the code. Always kept: licence headers, a suppression's reason, and the `///` docs on types deriving `JsonSchema` or clap, which are the contract agents read. A doc comment stays directly on the item it describes.
 
 ## Rust
 
@@ -74,7 +74,7 @@ Use a well-maintained open-source package (recent releases, real users, a clear 
 - **GPL or LGPL programs** such as FFmpeg run beside DenkoCut as separate processes.
 - **No source-available or non-commercial licences**, for code or model weights, in anything that ships. Fonts, icons and assets: OFL, MIT, Apache-2.0 or CC0.
 
-Contributions are accepted under Apache-2.0 and distributed with the rest of DenkoCut ([README](README.md#license)). Every source file starts with its SPDX header: `SPDX-License-Identifier: AGPL-3.0-only` in `crates/`, `apps/` and `tests/`, `Apache-2.0` in `spec/` and `plugins/`.
+Contributions are accepted under Apache-2.0 and distributed with the rest of DenkoCut ([README](README.md#license)). The root `LICENSE` (AGPL-3.0) covers every file without a header of its own, so files in `crates/`, `apps/` and `tests/` have none. Files in `spec/` and `plugins/` start with `SPDX-License-Identifier: Apache-2.0`, and a file mixing licences says so in its header.
 
 ## Where code reaches outside the computer
 

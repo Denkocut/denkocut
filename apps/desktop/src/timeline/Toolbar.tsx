@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { useRef, type KeyboardEvent } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { addMarkerAtPlayhead, addTransitionNear, closeAllGaps, deleteAndCloseGap, deleteSelected, openSpeed, redo, splitAtPlayhead, trackWithGaps, undo } from "../state/edits";

@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { memo, useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { useShallow } from "zustand/react/shallow";

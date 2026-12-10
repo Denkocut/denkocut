@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Each word has its own glyphs, so a component can move every word on its
 //! own. Fonts are drawn as outlines by Vello, never by the operating system's
 //! text renderer, so frames match everywhere.

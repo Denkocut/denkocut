@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { z } from "zod";
 import { run, type Target as Shape } from "../engine";
 

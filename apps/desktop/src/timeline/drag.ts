@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Pointer events (listened for on the window), not HTML5 drag and drop: the
 // desktop window's own file drop owns that, and pointer events give a ghost we
 // control and the same path everywhere. Every pointer move writes styles

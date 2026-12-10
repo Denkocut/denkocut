@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // A comment is pinned to a moment of the source footage, not to an output
 // time, so it stays on the same words however the edit changes around them.
 

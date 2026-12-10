@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Pure: it takes the timeline and the lane under the pointer, never the page.
 
 import type { MediaKindName, TimelineV2, TrackV2 } from "../engine/timeline";

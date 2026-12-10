@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import type { TimelineV2 } from "../engine/timeline";
 
 /** The track headers' width and the gap before the lanes, in px: where time 0 sits. */

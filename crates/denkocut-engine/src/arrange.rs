@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! A layout is written as ordinary transform values (crop, scale, position),
 //! so nothing new goes in the format, every value can be changed by hand
 //! afterwards, and Undo takes the whole layout back as one change.

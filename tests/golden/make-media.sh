@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: AGPL-3.0-only
 # Generates golden test media (no real footage) into tests/golden/media on
 # macOS, as make-media.ps1 does on Windows:
 #   talking.mp4  - a "talking head": test pattern + text-to-speech with long pauses

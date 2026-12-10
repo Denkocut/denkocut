@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // In a plain browser during development a recorded project answers instead
 // of Tauri's invoke. The browser path is removed from production builds.
 

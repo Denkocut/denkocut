@@ -51,7 +51,7 @@ tv
 [v0_4]trim=start=14.5000:end=23.0330,setpts=PTS-STARTPTS[sv4];
 [a0_4]atrim=start=14.5000:end=23.0330,asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.012,afade=t=out:st=8.521:d=0.012[sa4];
 [sv0][sa0][sv1][sa1][sv2][sa2][sv3][sa3][sv4][sa4]concat=n=5:v=1:a=1[vcat][acat];
-[vcat]subtitles=filename=captions-16x9-preview.ass[vout];
+[vcat]subtitles=filename=captions-16x9-preview.ass,setparams=color_primaries=bt709:color_trc=bt709[vout];
 [acat]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[aout]
 === plain 9x16 final=true
 -y
@@ -106,7 +106,7 @@ tv
 [v0_4]trim=start=14.5000:end=23.0330,setpts=PTS-STARTPTS[sv4];
 [a0_4]atrim=start=14.5000:end=23.0330,asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.012,afade=t=out:st=8.521:d=0.012[sa4];
 [sv0][sa0][sv1][sa1][sv2][sa2][sv3][sa3][sv4][sa4]concat=n=5:v=1:a=1[vcat][acat];
-[vcat]subtitles=filename=captions-9x16-final.ass[vout];
+[vcat]subtitles=filename=captions-9x16-final.ass,setparams=color_primaries=bt709:color_trc=bt709[vout];
 [acat]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[aout]
 === full 16x9 final=false
 -y
@@ -188,7 +188,7 @@ anullsrc=r=48000:cl=stereo,atrim=duration=4.000[sa6];
 [x1]null[vcat];
 [2:v:0]scale=in_color_matrix=bt709:in_range=tv:out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,setpts=PTS-STARTPTS+2.600/TB,scale=960:540:force_original_aspect_ratio=decrease,pad=960:540:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,fps=30,format=yuva420p[ov0];
 [vcat][ov0]overlay=eof_action=pass:enable='between(t,2.600,4.600)',format=yuv420p[vo0];
-[vo0]subtitles=filename=captions-16x9-preview.ass[vout];
+[vo0]subtitles=filename=captions-16x9-preview.ass,setparams=color_primaries=bt709:color_trc=bt709[vout];
 [3:a:0]asetpts=PTS-STARTPTS,aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,volume=-18.00dB,adelay=0:all=1[snd0];
 [acat][snd0]amix=inputs=2:normalize=0:duration=first:dropout_transition=0[amix];
 [amix]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[aout]
@@ -272,7 +272,7 @@ anullsrc=r=48000:cl=stereo,atrim=duration=4.000[sa6];
 [x1]null[vcat];
 [2:v:0]scale=in_color_matrix=bt709:in_range=tv:out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,setpts=PTS-STARTPTS+2.600/TB,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,fps=30,format=yuva420p[ov0];
 [vcat][ov0]overlay=eof_action=pass:enable='between(t,2.600,4.600)',format=yuv420p[vo0];
-[vo0]subtitles=filename=captions-9x16-final.ass[vout];
+[vo0]subtitles=filename=captions-9x16-final.ass,setparams=color_primaries=bt709:color_trc=bt709[vout];
 [3:a:0]asetpts=PTS-STARTPTS,aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,volume=-18.00dB,adelay=0:all=1[snd0];
 [acat][snd0]amix=inputs=2:normalize=0:duration=first:dropout_transition=0[amix];
 [amix]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[aout]

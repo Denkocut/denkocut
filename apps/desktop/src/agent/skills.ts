@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // The message an agent gets carries the skill's steps, so every agent
 // follows it the same way, whatever runs it.
 

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! The command-line tool, the MCP server and the desktop app all go through
 //! [`commands`], so people and agents always use exactly the same operations.
 

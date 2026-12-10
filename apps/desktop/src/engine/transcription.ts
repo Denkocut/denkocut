@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // A cloud service is only ever used when the person chose it here.
 
 import { z } from "zod";

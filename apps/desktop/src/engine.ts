@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { z } from "zod";
 import { allowProjectFiles, call, inTauri } from "./lib/bridge";

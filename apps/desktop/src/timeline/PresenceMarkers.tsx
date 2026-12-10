@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Moves write the line's transform directly, so a playhead moving never
 // re-renders the timeline.
 

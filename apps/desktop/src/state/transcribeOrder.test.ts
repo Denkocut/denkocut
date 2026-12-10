@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from "vitest";
 import { ClipSchema, type Clip } from "../engine";
 import { pieces, placed, timeline } from "../timeline/testTimeline";

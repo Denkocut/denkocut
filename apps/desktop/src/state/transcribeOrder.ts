@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // What the edit uses first, so the clip being cut gets its words soonest.
 
 import type { Clip } from "../engine";

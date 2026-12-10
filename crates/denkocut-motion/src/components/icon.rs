@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 use std::sync::Arc;
 
 use vello_cpu::kurbo::{Affine, BezPath, Circle, Point, Shape, Vec2};
@@ -12,8 +10,8 @@ use crate::Error;
 /// Its shapes are on a 256-unit square.
 #[derive(Clone)]
 pub(crate) struct Icon {
-    tint: Arc<BezPath>,
-    outline: Arc<BezPath>,
+    pub(super) tint: Arc<BezPath>,
+    pub(super) outline: Arc<BezPath>,
 }
 
 pub fn icon_names() -> impl Iterator<Item = &'static str> {

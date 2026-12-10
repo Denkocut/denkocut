@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Transcription by a cloud service with the person's own key: Deepgram,
 //! AssemblyAI or ElevenLabs. Only the clip's sound is sent (16 kHz mono
 //! FLAC), only when the person chose the service, and the service bills the

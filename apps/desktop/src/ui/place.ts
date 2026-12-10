@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 export type Side = "bottom-start" | "bottom-end" | "top" | "right-start";
 
 export interface Placement {

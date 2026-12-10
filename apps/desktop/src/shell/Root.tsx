@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { useEffect, useState } from "react";
 import { inTauri } from "../lib/bridge";
 import { loadRecent, loadWelcomed, saveWelcomed } from "../lib/prefs";

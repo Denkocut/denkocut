@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! `.denkocut/agents.json` is part of the project but not of the history,
 //! holds no keys and no times, and writers take the history lock.
 //!

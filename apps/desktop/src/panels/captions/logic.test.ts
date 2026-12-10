@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from "vitest";
 import { activeWord, captionsEndingWithin, charCount, charsPerLine, clampPlace, countNote, cueAt, emphasizedWords, placeKey, settingsFrom, wordTimes } from "./logic";
 

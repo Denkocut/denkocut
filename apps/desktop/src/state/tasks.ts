@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Nothing edits the project locally; every change is an engine command (the
 // same ones the CLI and MCP run), then a refresh.
 

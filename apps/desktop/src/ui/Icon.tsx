@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Parts with class "f" are fills that a selected or pressed state brings up
 // (outline by default, fill when on).
 

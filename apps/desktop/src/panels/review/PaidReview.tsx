@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Nothing here animates beyond hover tints: a comment arriving or being
 // resolved changes the list in place.
 

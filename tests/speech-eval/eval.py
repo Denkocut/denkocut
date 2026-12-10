@@ -1,4 +1,3 @@
-# SPDX-License-Identifier: AGPL-3.0-only
 """Speech-to-text eval: each engine's transcript of real videos, scored
 against the captions their creators uploaded.
 

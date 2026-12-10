@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Saving also restyles this video's graphics with it.
 
 import { useEffect, useRef, useState, type FormEvent } from "react";

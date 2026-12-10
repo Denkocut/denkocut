@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Shortcuts are written once as "Mod+Shift+S" ("Mod" is Ctrl on Windows and ⌘
 // on macOS), then shown the way each system writes them.
 

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // A grade the engine hasn't made a LUT for yet (a Color slider mid-drag, or a
 // change whose LUT is loading): the preview keeps the LUT it has and adds a
 // small correction for the difference, using the engine's own formulas

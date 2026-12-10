@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // The time under the anchor stays put; the timeline applies it when it
 // redraws at the new zoom (Timeline.tsx).
 

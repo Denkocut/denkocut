@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from "vitest";
 import { piece, pieces, timeline } from "../../timeline/testTimeline";
 import { agoText, anchorAt, fixPrompt, groupComments, initial, pickedWords, placeAnchor, timeChip, waitingText, type ReviewComment } from "./comments";

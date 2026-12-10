@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { graphicPreview } from "../../graphics/preview";
 import { baseName, clock } from "../../lib/format";

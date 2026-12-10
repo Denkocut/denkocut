@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! For agents, which can't hear the sound. Each file is measured once (one
 //! FFmpeg pass) and kept in `cache/sound/`.
 

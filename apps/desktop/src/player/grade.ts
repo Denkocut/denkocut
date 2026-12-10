@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // A graded clip is drawn through the same LUT the export uses (the engine's
 // `lut` command), by a WebGL2 canvas (grade-gl.ts) right after its element.
 // The canvas copies the element's inline style every tick, so the player

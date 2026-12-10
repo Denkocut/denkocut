@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Built as React elements (markdown-to-jsx), never as HTML, and raw HTML in a
 // reply stays text. Links show their address instead of opening (a click would
 // take the app's own window to the page), and images show their description,

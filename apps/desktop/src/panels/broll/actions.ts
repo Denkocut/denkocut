@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Placing anything is the person's own change, applied at once, so it goes
 // through change(): no toast, Ctrl+Z.
 
@@ -161,7 +160,7 @@ export function itemOf(m: Moment): string | null {
 
 const GraphicInfo = z
   .object({
-    layout: z.enum(["custom", "stat", "title", "lower", "quote", "phrase", "list", "mark", "flow", "compare", "chart"]).catch("title"),
+    layout: z.enum(["custom", "stat", "title", "lower", "quote", "phrase", "list", "mark", "flow", "compare", "chart", "stage"]).catch("title"),
     main: z.string().nullish(),
     small: z.string().nullish(),
     blend: z.union([z.array(z.string()), z.string()]).nullish(),

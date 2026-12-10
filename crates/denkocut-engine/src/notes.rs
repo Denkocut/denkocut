@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! The notes aren't part of the edit, so the history doesn't refer to them.
 //! Saving keeps the version before as `notes.previous.md`, so nothing
 //! written is lost.

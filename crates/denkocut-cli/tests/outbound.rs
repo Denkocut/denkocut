@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! A change to an internet address in the code that ships, or to the web
 //! view's content security policy, fails this test until
 //! `tests/fixtures/outbound.txt` is changed too, so it is always visible in

@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 use vello_cpu::kurbo::{Point, Rect, Vec2};
 
 use super::{Kit, Reveal};
@@ -19,6 +17,8 @@ pub(crate) struct Phrase {
     bars: Vec<Bar>,
     /// A word under a bar is drawn with it, not with the rest.
     marked: Vec<bool>,
+    /// A soft shade behind each line, so it reads on the shot.
+    shade: bool,
     pub(super) plate: Rect,
 }
 
@@ -83,7 +83,21 @@ impl Phrase {
             _ => kit.height * 0.75,
         };
         let at = Point::new((kit.width - block.width) / 2.0, bottom - block.height);
-        let beats = kit.beats(block.words.len(), beats, 0.12, 0.09, RISE + 0.35);
+        Phrase::set(kit, block, at, marked, beats, 0.12, true)
+    }
+
+    /// `block` with its top left at `at`; its first word comes up `first`
+    /// seconds in, at pace 1, when the voice gives no beat.
+    pub fn set(
+        kit: Kit,
+        block: Block,
+        at: Point,
+        marked: &str,
+        beats: &[f64],
+        first: f64,
+        shade: bool,
+    ) -> Phrase {
+        let beats = kit.beats(block.words.len(), beats, first, 0.09, RISE + 0.35);
         let texts: Vec<String> = block.words.iter().map(|w| w.text.clone()).collect();
         let marked = marked_words(&texts, marked);
         let size = block.size;
@@ -138,6 +152,7 @@ impl Phrase {
             beats,
             bars,
             marked,
+            shade,
             plate,
         }
     }
@@ -153,7 +168,7 @@ impl Phrase {
             ..kit.look.surface
         };
         for (i, line) in self.block.lines.iter().enumerate() {
-            let Some((first, _)) = self.block.line_words(i).next() else {
+            let Some((first, _)) = self.block.line_words(i).next().filter(|_| self.shade) else {
                 continue;
             };
             let p = kit.arrive(t, self.beats[first], 0.5).clamp(0.0, 1.0);

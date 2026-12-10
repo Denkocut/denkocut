@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Gathers what the hosted critic looks at, on this computer, and sends it
 //! with the sign-in the desktop app keeps in the system keychain, so the app,
 //! the command line and MCP all reach it. Stills go only when the person lets

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // A local agent's server is told by this person's saved address.
 
 import { Avatar } from "../ui/bits";

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! One text for every way in: the Claude Code skill, `denkocut --help`, the
 //! MCP server's instructions and the desktop app's built-in agent.
 

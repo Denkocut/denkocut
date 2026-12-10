@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // The engine skips copies it already made, so asking again is cheap.
 
 import { z } from "zod";

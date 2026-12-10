@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Draws one <video> or <img> into a WebGL2 canvas through the same .cube LUT
 // the export applies with FFmpeg's lut3d, interpolated the same way
 // (tetrahedral). The vignette matches the engine's mask exactly (lut.rs

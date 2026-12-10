@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Writes ../src/icons.rs from Phosphor Icons (MIT, licence in
 // LICENSE-phosphor.txt) as installed for the desktop app. Objects and symbols
 // only: no people, no hands, no brands' logos (the B-roll taste's rules).

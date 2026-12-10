@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // The shapes come from Lobe Icons (@lobehub/icons-static-svg 1.102.0, MIT,
 // Copyright (c) 2023 LobeHub; see LICENSE-lobe-icons.txt). The marks are their
 // owners' trademarks. This is the one place they live, so they can be changed

@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { useRef, type RefObject } from "react";
 import type { TrackV2 } from "../engine/timeline";
 import { baseName } from "../lib/format";

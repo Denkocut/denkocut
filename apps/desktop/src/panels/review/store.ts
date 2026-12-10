@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Read again whenever the project's status changes, so a switch or a copy made
 // from the CLI or MCP shows here too. A switch or a copy re-reads everything,
 // because every other command acts on the current version.

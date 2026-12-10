@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Agent chats and agent setups stay on each computer.
 //!
 //! Each version's lines are in the same order on every computer: a computer

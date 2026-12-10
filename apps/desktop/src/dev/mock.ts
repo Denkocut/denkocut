@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Browser preview only (see lib/bridge.ts): answers desktop calls from a
 // recorded copy of the golden test project. Decisions change the recorded
 // state in memory; rendering and transcription are not available here.

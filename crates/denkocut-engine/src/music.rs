@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Cached in `index/music-<id>-<fingerprint>.json`.
 //!
 //! The beats follow the classic method (Ellis 2007, as librosa uses): an

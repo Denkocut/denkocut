@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from "vitest";
 import { piece, pieces, placed, timeline } from "../timeline/testTimeline";
 import { duckLevel, fadeLevel, isStill, leadIn, mixAt, nearItems, rateOf, roomAt, segmentAt, soundAt, srcTime, tailOut } from "./engine";

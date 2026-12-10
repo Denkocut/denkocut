@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 use vello_cpu::kurbo::{Affine, Point, Rect, Vec2};
 
 use super::icon::{icons, Icon};

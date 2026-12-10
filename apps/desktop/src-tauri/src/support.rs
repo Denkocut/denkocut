@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! The page is remote, so Tauri gives it no IPC: no capability lists the
 //! `support` window or a remote URL. It can't reach the engine, the keychain or
 //! the person's files, and nothing goes to Crisp until they open the chat.

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Agents are stored by the engine's `agent` command in .denkocut/agents.json (never keys).
 
 import { z } from "zod";

@@ -1,4 +1,3 @@
-/* SPDX-License-Identifier: AGPL-3.0-only */
 /*
  * Nothing here animates on the editing path: new messages fade in (opacity
  * only), and a key press turns transitions off (Root's .kb).

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! With no engine chosen, the best one installed on this computer is used;
 //! a cloud service is only ever used when chosen.
 

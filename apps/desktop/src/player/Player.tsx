@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // React creates the elements and hands the edit to the player engine; from
 // then on the playback clock drives everything directly, without re-rendering.
 

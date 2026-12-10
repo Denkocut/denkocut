@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Notes on how a video uses its graphics, from the rules for B-roll and
 //! graphics in the editing taste and the B-roll taste (`broll-taste`'s
 //! "What makes graphics look generic"):

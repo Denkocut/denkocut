@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Measured without rendering a file. The engine keeps each result until the
 // mix changes, so asking again after an edit that doesn't touch the sound is
 // quick.

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Dev only (?ui=new&parts), left out of production builds.
 
 import { useEffect, useRef, useState, type ReactNode } from "react";

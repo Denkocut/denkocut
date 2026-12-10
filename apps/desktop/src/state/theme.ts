@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Switching turns every transition off for one frame, so the colours change at
 // once instead of smearing.
 

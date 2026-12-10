@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { memo, useEffect, useId } from "react";
 import { clockShort, plural } from "../../lib/format";
 import { hoverChange, useIsHovered } from "../../state/marks";

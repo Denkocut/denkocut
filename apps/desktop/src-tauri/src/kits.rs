@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! The web view never reads or writes files itself:
 //! - sharing reads only the logo and font file the brand kit on this
 //!   computer names;

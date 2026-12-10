@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! The media is made from FFmpeg test sources, so FFmpeg must be on PATH.
 // Test helpers may unwrap and panic: a failing test is the point.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
@@ -1453,6 +1452,10 @@ fn export_presets_make_a_4x5_video_and_sound_only_and_check_both() {
         (video["width"].as_u64(), video["height"].as_u64()),
         (Some(1080), Some(1350)),
         "{video}"
+    );
+    assert_eq!(
+        colour_tags(files[0]["path"].as_str().unwrap()),
+        "color_range=tv|color_space=bt709|color_transfer=bt709|color_primaries=bt709"
     );
     let sound = ok(&["probe", files[1]["path"].as_str().unwrap()]);
     assert_eq!(sound["has_video"], false, "{sound}");

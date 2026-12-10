@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Text boxes that grow with their text use CSS `field-sizing: content`.
 // Safari's engine has it only from version 26, and on macOS the app runs in
 // that engine (WKWebView), so on older systems those boxes grow by hand

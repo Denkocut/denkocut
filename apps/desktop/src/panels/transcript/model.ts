@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // A two-hour transcript has ~20,000 words and a clean-up can hold hundreds
 // of ranges, so every lookup here sweeps sorted lists once instead of
 // testing each word against each range.

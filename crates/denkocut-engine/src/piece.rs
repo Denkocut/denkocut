@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Main-video settings are kept against stretches of source footage
 //! (`Edit::attrs`), keyframes and freezes against source moments, so they
 //! move with their words.

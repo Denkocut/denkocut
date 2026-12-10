@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Browser preview only (see lib/bridge.ts). The model lists are illustrative
 // entries in each service's format, not its real catalogue. In the preview,
 // Ollama is "running" and nothing else on this computer is.

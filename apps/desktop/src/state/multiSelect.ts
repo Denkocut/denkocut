@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // The first pick stays `selected` (the Inspector and every other tool work on
 // it alone); the rest are `selectedMore`.
 

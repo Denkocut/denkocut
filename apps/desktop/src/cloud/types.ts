@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Rules every implementation keeps:
 // - `project` is the project's cloud key (see `cloudProject` in index.ts),
 //   never a path on this computer.

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // A build with DenkoCut cloud (DENKOCUT_CLOUD_URL, see src-tauri/src/cloud.rs)
 // uses `httpCloud`. Without one, `noCloud` answers and nothing goes out over
 // the network. In the browser preview (dev only),

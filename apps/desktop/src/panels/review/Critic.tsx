@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Without the cloud, signed out or on Free it isn't drawn: the locked card and
 // the sign-in line above it already say so. Nothing moves: a review arriving
 // replaces the line in place.

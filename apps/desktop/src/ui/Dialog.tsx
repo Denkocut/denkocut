@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // The native <dialog>: showModal() makes the rest of the app inert and handles
 // Escape.
 

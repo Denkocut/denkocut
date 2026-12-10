@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Each file's size and SHA-256 are fixed here, and a file is only put in
 //! place once both match. A stopped download leaves a `.part` file that the
 //! next one resumes.

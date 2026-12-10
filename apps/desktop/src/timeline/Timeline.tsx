@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Nothing here edits the project locally.
 //
 // Performance: the timeline renders once per engine change. Dragging,

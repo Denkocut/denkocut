@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Picture and sound are joined separately, so a cut's sound can start
 //! before its picture (a J cut) or carry on after it (an L cut). A dissolve,
 //! wipe, push or sound crossfade borrows half its length from the footage

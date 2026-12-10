@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Dev only: Dialogs.tsx renders it only under import.meta.env.DEV.
 
 import { useState } from "react";

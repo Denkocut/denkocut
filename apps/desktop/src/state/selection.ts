@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Pure functions: they take the timeline and never read the store, so every
 // part of the app finds the selected clip the same way.
 

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! FFmpeg filters baked into the treated sound (voice.rs), so the preview
 //! and the export hear the same.
 //!

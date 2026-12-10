@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! One Markdown file beside the brand kit, used in every project and read
 //! fresh every time, since the person can edit it by hand.
 //!

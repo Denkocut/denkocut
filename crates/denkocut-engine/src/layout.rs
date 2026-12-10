@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! A placed clip is stored against a moment of the main video's source
 //! footage, never an output time, so it moves with its words when earlier
 //! parts are cut or brought back.

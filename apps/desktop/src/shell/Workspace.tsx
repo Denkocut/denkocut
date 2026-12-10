@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // The splitters write sizes straight to the grid while dragging (no React
 // re-render per pointer move) and save the size once the drag ends.
 

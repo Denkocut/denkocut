@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Notes on the main video's cuts that read as mistakes on screen, for
 //! footage without speech (where a cut follows the picture, not words):
 //!

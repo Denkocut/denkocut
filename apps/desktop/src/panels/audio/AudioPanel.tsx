@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Voices has a row per clip that speaks (a recording, since its mic and
 // room are the same in every piece of it).
 

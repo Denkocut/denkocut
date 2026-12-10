@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! `match`: what should match is judged where it matters: brightness on the
 //! face when both takes have one (`faces`), else the frame; balance on
 //! near-neutral pixels (walls, shirts, paper) when both have enough, so a red

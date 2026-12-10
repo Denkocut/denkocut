@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Footage is always referenced where it is, never copied.
 
 import { open } from "@tauri-apps/plugin-dialog";

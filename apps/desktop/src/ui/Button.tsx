@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // A control that can't be used right now stays focusable (aria-disabled) and its
 // tooltip says why; it never scales on press.
 

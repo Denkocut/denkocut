@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from "vitest";
 import { aiHighlight, cellFor, groupOf, PLAN_CARD, PLAN_FEATURES, PLAN_FOR, PLAN_GROUPS, recommended } from "./planFeatures";
 import { PLANS } from "./rules";

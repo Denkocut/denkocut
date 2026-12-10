@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // It edits through the engine's own commands, the same ones (names,
 // descriptions, inputs) the MCP server gives Claude Code and Codex, with the
 // agent guide as its instructions.

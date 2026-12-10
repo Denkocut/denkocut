@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! The checks read the frames' display lists, so they see exactly what's
 //! drawn.
 

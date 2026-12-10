@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! `cargo run -p denkocut-motion --example stills -- <folder> [w h]`.
 //! FFmpeg lays a still over a picture:
 //! `ffmpeg -i shot.png -i file.png -filter_complex overlay out.png`.

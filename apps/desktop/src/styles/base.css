@@ -1,4 +1,3 @@
-/* SPDX-License-Identifier: AGPL-3.0-only */
 /*
  * Base rules for the whole app. Element resets use :where() so they never
  * out-rank a component's class (a reset beating `.btn` padding once shipped

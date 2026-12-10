@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 type Headers = Record<string, string | string[] | undefined>;
 
 /**

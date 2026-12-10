@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // On every tick of the playback clock, outside React, writes each clip's
 // transform as CSS (transform.ts). It writes only transform, clip-path,
 // filter, mix-blend-mode and the fill crop (shape.ts); the player engine keeps

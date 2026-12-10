@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // The playing caption is marked by the playback clock straight on the page,
 // so playing never re-renders the list. Rows off screen skip layout and
 // paint, so thousands of captions stay fast.

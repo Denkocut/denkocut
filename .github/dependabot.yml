@@ -1,4 +1,3 @@
-# SPDX-License-Identifier: AGPL-3.0-only
 # Security updates for Rust and npm packages come from the repository's
 # Dependabot security updates setting and need no entry here.
 version: 2

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // The sign-in token never reaches this side (cloud.rs).
 // A workspace invite waiting for the person opens once on its own after
 // signing in, and stays in the menu until it's answered: joining only ever

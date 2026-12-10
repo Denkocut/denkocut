@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import claudeLines from "./cli-fixtures/claude.jsonl?raw";
 import codexLines from "./cli-fixtures/codex.jsonl?raw";

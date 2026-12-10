@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Paying happens on the payment provider's own page in the browser; the cloud
 // changes the account when the payment arrives, so this page reads everything
 // again whenever the window comes back into focus.

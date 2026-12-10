@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // While playing, the last scopes stay, since the store's playhead only moves
 // when playback stops.
 

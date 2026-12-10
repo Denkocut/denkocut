@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! The kit lives in DENKOCUT_CONFIG_DIR here, so the real settings folder is
 //! never touched. No media or FFmpeg needed.
 // Test helpers may unwrap and panic: a failing test is the point.

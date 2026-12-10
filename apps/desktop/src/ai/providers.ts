@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Every service is reached through the official Anthropic SDK: the others
 // through their Anthropic-compatible endpoints.
 

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // It alone follows the playhead, so moving it (arrow keys, clicks, the end of
 // playback) re-renders only this line, never the tracks. During playback the
 // clock moves it directly, with no render at all.

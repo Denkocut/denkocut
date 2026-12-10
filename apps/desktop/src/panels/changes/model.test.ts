@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from "vitest";
 import { pieces, placed, timeline } from "../../timeline/testTimeline";
 import { buildRows, ChangeProposalSchema, countText, doneText, footprint, jumpTarget, nextWaiting, pastTense, quoteOf, shownChanges, sourceToOutput, type ChangeProposal } from "./model";

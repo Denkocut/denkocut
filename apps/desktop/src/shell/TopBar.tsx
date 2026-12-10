@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { openNewAgent, useAgent } from "../agent/store";
 import { PresenceAvatars } from "../cloud/PresenceAvatars";
 import { useApp } from "../state/store";

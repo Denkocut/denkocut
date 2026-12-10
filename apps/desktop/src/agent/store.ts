@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // A run lives here, not in a component, so it carries on while the agent
 // column is hidden, and several agents can run at once.
 

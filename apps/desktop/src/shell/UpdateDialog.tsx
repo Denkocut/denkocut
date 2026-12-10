@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Prose } from "../ui/Prose";

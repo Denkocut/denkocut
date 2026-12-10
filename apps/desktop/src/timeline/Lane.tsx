@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { useMemo, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import type { PlacedItem, TimelineV2, TrackV2 } from "../engine/timeline";
 import { baseName, timecode } from "../lib/format";

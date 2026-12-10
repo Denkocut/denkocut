@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! The clip is an FFmpeg tone, so FFmpeg must be on PATH; the test is skipped
 //! when the speech check (whisper-vad-speech-segments and Silero VAD) isn't on
 //! this computer.

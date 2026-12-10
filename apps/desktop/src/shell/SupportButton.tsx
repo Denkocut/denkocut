@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { invoke } from "@tauri-apps/api/core";
 import { useRef, useState } from "react";
 import { canUse, useCloudSession } from "../cloud";

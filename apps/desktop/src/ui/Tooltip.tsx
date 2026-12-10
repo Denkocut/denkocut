@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Drawn by writing to one element, so hovering never re-renders React. The
 // tooltip is visual only: the control's own name and aria-keyshortcuts carry
 // the same words for assistive technology.

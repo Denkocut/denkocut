@@ -1,4 +1,3 @@
-# SPDX-License-Identifier: AGPL-3.0-only
 # Installs the denkocut CLI with FFmpeg and whisper for this Windows user, no admin needed:
 #   iwr -useb https://github.com/denkocut/denkocut/releases/latest/download/install.ps1 | iex
 # Run through iex, so it throws rather than exits: exit would close the person's window.

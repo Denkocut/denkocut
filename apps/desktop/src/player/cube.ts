@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // The same table FFmpeg's lut3d reads for the export. Only 3D tables are
 // read: a 1D table (LUT_1D_SIZE) is refused, as the engine never writes one.
 

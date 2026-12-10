@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from "vitest";
 import { inTreeOrder, isMissingCommand, metaText, nameProblem, nextTryName, VersionsSchema, type Version } from "./model";
 

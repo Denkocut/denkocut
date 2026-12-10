@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // ?parts (dev only) shows every shared part instead.
 // If the app's code fails to load (in development, Vite rebuilding its
 // dependency cache mid-load does this), reload once; if it fails again,

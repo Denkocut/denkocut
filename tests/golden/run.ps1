@@ -1,4 +1,3 @@
-# SPDX-License-Identifier: AGPL-3.0-only
 # End-to-end golden test: generated media -> init -> analyze -> apply -> export -> checks
 # (cut points on the frame grid, captions on their words, duration, loudness, black and frozen frames),
 # then joins, picture tools, a grade and a graphic, each on its own version.

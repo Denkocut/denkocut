@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // An agent in your own terminal has no composer: the column shows what it did
 // instead. The changes agents propose are reviewed in Changes, not here.
 

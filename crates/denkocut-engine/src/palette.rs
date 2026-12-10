@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! The accent sits opposite the video's colour cast, so it stands out from
 //! the picture; footage with no cast gets amber, the highlighter's colour.
 //!

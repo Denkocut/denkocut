@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Who else is on the video, from the cloud's live feed. Two speeds, so a
 // teammate's moving playhead never re-renders React: `usePeople` changes
 // only when someone arrives, leaves or opens another tab (the top bar's

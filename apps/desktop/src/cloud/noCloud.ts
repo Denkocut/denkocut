@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Nothing here ever goes out over the network.
 
 import { can } from "./rules";

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Keys go straight to the system keychain and are never read back. Opened for
 // an agent (`dialog.agent`), it reconnects that agent instead of adding one.
 // Opened from the welcome or Settings (`dialog.setup`), it connects the agent

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Keys are never seen here: only whether one is saved.
 
 import { DEFAULT_BASE, hostOf, isThisComputer, isUnencrypted, normalizeBase, PROVIDERS, type AiSettings, type ProviderId } from "../ai/providers";

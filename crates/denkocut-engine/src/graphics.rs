@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! The engine draws a graphic's frames itself when an export needs them or
 //! `graphic-render` asks: a `.mov` with transparency that export lays over
 //! the picture. Small pictures of the same frames (`graphic-preview`) are
@@ -30,8 +29,9 @@ use crate::project::Project;
 use crate::tools::Tools;
 use crate::util::{command, last_lines, round3, temp_beside};
 
-pub const LAYOUTS: [&str; 10] = [
+pub const LAYOUTS: [&str; 11] = [
     "stat", "title", "lower", "quote", "phrase", "list", "mark", "flow", "compare", "chart",
+    "stage",
 ];
 pub const BLENDS: [&str; 4] = ["grade", "drift", "grain", "behind"];
 pub const STYLES: [&str; 5] = ["editorial", "punchy", "clean", "brand", "video"];
@@ -80,6 +80,7 @@ impl Graphic {
             "flow" => "flow",
             "compare" => "before and after",
             "chart" => "chart",
+            "stage" => "stage",
             _ => "graphic",
         };
         if self.main.is_empty() {
@@ -594,6 +595,12 @@ pub fn drawn(
             title: small,
             beats: Vec::new(),
         },
+        "stage" => Scene::Stage {
+            headline: main,
+            marked: small,
+            art: g.icons.first().cloned().unwrap_or_default(),
+            beats: Vec::new(),
+        },
         // As if its picture filled the frame, until it's placed (`as_placed`).
         "mark" => Scene::Mark {
             area: g.area.unwrap_or_default(),
@@ -816,6 +823,24 @@ fn timed(p: &Project, edit: &Edit, segs: &[TimelineSegment], r: &Resolved, scene
                 beats,
             }
         }
+        Scene::Stage {
+            headline,
+            marked,
+            art,
+            ..
+        } => {
+            let units: Vec<Vec<String>> = headline
+                .split_whitespace()
+                .map(|w| vec![w.to_string()])
+                .collect();
+            let beats = beats_of(&units, &said(), r.out_start, r.out_end, 0.15);
+            Scene::Stage {
+                headline,
+                marked,
+                art,
+                beats,
+            }
+        }
         Scene::Chart { bars, title, .. } => {
             let units: Vec<Vec<String>> = bars
                 .iter()
@@ -844,6 +869,13 @@ pub(crate) fn place_for(
     fit: &str,
     usual: (f64, f64, f64, f64),
 ) -> Place {
+    if r.placed
+        .graphic
+        .as_ref()
+        .is_some_and(|g| g.layout == "stage")
+    {
+        return stage_side(p, edit, segs, r, (width, height), fit);
+    }
     let Some((g, mut faces, captions)) = around(p, edit, segs, shown, r, (width, height), fit)
     else {
         return Place::Usual;
@@ -864,6 +896,40 @@ pub(crate) fn place_for(
         faces = faces.iter().map(|f| room.moves(f)).collect();
     }
     spot_for(&g.layout, usual, &faces, &captions, tall, behind)
+}
+
+/// A stage's headline goes on the side away from the speaker: where their
+/// face is once their piece's own move (its transform) has played, most of
+/// the way through.
+fn stage_side(
+    p: &Project,
+    edit: &Edit,
+    segs: &[TimelineSegment],
+    r: &Resolved,
+    frame: (u32, u32),
+    fit: &str,
+) -> Place {
+    let at = r.out_start + 0.7 * (r.out_end - r.out_start);
+    let Some(s) = segs.iter().find(|s| at >= s.out_start && at < s.out_end) else {
+        return Place::Usual;
+    };
+    let (Ok(item), Some(face)) = (
+        p.media(&s.media_id),
+        crate::faces::cached(p, &s.media_id).and_then(|f| f.main_face(s.src_start, s.src_end)),
+    ) else {
+        return Place::Usual;
+    };
+    let (Some(w), Some(h)) = (item.info.width, item.info.height) else {
+        return Place::Usual;
+    };
+    let face = crate::faces::in_frame(&face, (w, h), frame, fit);
+    let t = crate::piece::transform_at(&crate::piece::piece_effects(edit, s), at - s.out_start);
+    let x = 0.5 + (face.x + face.w / 2.0 - 0.5) * t.scale / 100.0 + t.x / 100.0;
+    if x < 0.5 {
+        Place::Right
+    } else {
+        Place::Usual
+    }
 }
 
 type Around = (Graphic, Vec<crate::faces::Face>, Vec<(f64, f64)>);
@@ -1549,11 +1615,18 @@ fn placed_with_cut(
             let plate = renderer.plate(&usual).ok()?;
             room_at(p, edit, segs, shown, r, frame, fit, plate)
         };
+    let stage = r
+        .placed
+        .graphic
+        .as_ref()
+        .is_some_and(|g| g.layout == "stage");
+    // A stage fills the frame: without the speaker cut out, it would hide them.
     let is_behind = |r: &Resolved| {
-        r.placed
-            .graphic
-            .as_ref()
-            .is_some_and(|g| g.blend.iter().any(|b| b == "behind"))
+        stage
+            || r.placed
+                .graphic
+                .as_ref()
+                .is_some_and(|g| g.blend.iter().any(|b| b == "behind"))
     };
     let mut placed = as_placed(
         renderer,
@@ -1570,14 +1643,15 @@ fn placed_with_cut(
         let room = room(renderer, r, &placed);
         return (placed, None, None, room);
     }
-    let Some(cut) =
+    let Some(mut cut) =
         crate::cutout::Cut::plan(p, edit, segs, r, placed.fps, placed.frames(), frame, fit)
     else {
         return (placed, None, None, None);
     };
+    cut.outline = stage;
     placed.cut = Some(cut.key());
     match hidden_share(tools, &placed, &cut) {
-        Ok(hidden) if hidden > MOST_HIDDEN => {
+        Ok(hidden) if hidden > MOST_HIDDEN && !stage => {
             let mut front = r.clone();
             if let Some(g) = &mut front.placed.graphic {
                 g.blend.retain(|b| b != "behind");
@@ -1764,12 +1838,26 @@ pub fn preview(tools: &Tools, p: &Project, a: &PreviewArgs) -> Result<Value> {
     let scale = long as f64 / d.width.max(d.height) as f64;
     let (width, height) = d.size_at(scale);
     let key = render_key(&d);
-    let stem = previews_dir(p).join(format!("{key}-{width}x{height}"));
+    // The graphic's own key comes first: `clear_old_previews` keeps by it.
+    let cut = match (&a.item, a.still) {
+        (Some(id), false) => played_cut(tools, p, &edit, id, &g, &style.look, &name, size),
+        _ => None,
+    };
+    let stem = match &cut {
+        Some((d, _)) => {
+            let cut_key: String = render_key(d).chars().take(8).collect();
+            previews_dir(p).join(format!("{key}-{cut_key}-{width}x{height}"))
+        }
+        None => previews_dir(p).join(format!("{key}-{width}x{height}")),
+    };
     let frames = if a.still {
         vec![still_png(p, &d, scale, None)?]
     } else {
         if !stem.is_dir() {
-            draw_previews(&d, scale, &stem)?;
+            match &cut {
+                Some((d, cut)) => draw_previews(d, scale, &stem, Some((tools, cut)))?,
+                None => draw_previews(&d, scale, &stem, None)?,
+            }
             clear_old_previews(p, &edit, &proposals, &key);
         }
         (0..d.frames())
@@ -1946,7 +2034,20 @@ fn over_frame(
             let shot = crate::scopes::shot_of(p, edit, &pic.media_id, time, true)?;
             (shot, Some(pic.transform.clone()))
         }
-        None => (crate::scopes::shot_at(p, edit, at, true)?, None),
+        None => {
+            let segs = crate::render::segments(p, edit);
+            let moved = segs
+                .iter()
+                .find(|s| at >= s.out_start && at < s.out_end)
+                .map(|s| {
+                    crate::piece::transform_at(
+                        &crate::piece::piece_effects(edit, s),
+                        at - s.out_start,
+                    )
+                })
+                .filter(|t| *t != crate::model::Transform::default());
+            (crate::scopes::shot_at(p, edit, at, true)?, moved)
+        }
     };
     let grade = shot.grade.clone().unwrap_or_default();
     let recipe = format!(
@@ -1976,7 +2077,9 @@ fn over_frame(
     };
     let under = match &moved {
         Some(t) => format!(
-            "[0:v]{grade}{framed},setsar=1,scale=iw*{k:.4}:ih*{k:.4}[pic];color=c=black:s={w}x{h}[ground];[ground][pic]overlay=x=(W-w)/2+{x:.4}*W:y=(H-h)/2+{y:.4}*H[bg]",
+            // The black ground is made from the frame itself, so it has the
+            // frame's timestamp: a separate colour source can be drawn alone.
+            "[0:v]{grade}{framed},setsar=1,split[a][b];[b]drawbox=c=black:t=fill[ground];[a]scale=iw*{k:.4}:ih*{k:.4}[pic];[ground][pic]overlay=x=(W-w)/2+{x:.4}*W:y=(H-h)/2+{y:.4}*H[bg]",
             k = t.scale / 100.0,
             x = t.x / 100.0,
             y = t.y / 100.0
@@ -2017,12 +2120,68 @@ fn over_frame(
 
 /// Made in a folder of its own and renamed when complete, so a failed or
 /// interrupted drawing leaves nothing.
-fn draw_previews(d: &denkocut_motion::Graphic, scale: f64, dir: &Path) -> Result<()> {
+/// The graphic as it plays and its cut, when the speaker stands in front of
+/// it in this shape.
+#[allow(clippy::too_many_arguments)]
+fn played_cut(
+    tools: &Tools,
+    p: &Project,
+    edit: &Edit,
+    id: &str,
+    g: &Graphic,
+    look: &Look,
+    name: &str,
+    size: (u32, u32),
+) -> Option<(denkocut_motion::Graphic, crate::cutout::Cut)> {
+    if g.layout != "stage" && !g.blend.iter().any(|b| b == "behind") {
+        return None;
+    }
+    let segs = crate::render::segments(p, edit);
+    let (shown, _) = layout::resolve(edit, &segs);
+    let r = shown.iter().find(|r| r.placed.id == id)?;
+    let d = drawn(g, look, size, fps(p, edit), Place::Usual)?;
+    let (frame, fit) = framing(p, name, size);
+    let mut renderer = denkocut_motion::Renderer::new();
+    let (d, cut, _, _) = placed_with_cut(
+        tools,
+        &mut renderer,
+        p,
+        edit,
+        &segs,
+        &shown,
+        r,
+        d,
+        frame,
+        &fit,
+    );
+    Some((d, cut?))
+}
+
+fn draw_previews(
+    d: &denkocut_motion::Graphic,
+    scale: f64,
+    dir: &Path,
+    cut: Option<(&Tools, &crate::cutout::Cut)>,
+) -> Result<()> {
+    let masks = cut.map(|(tools, c)| c.masks(tools)).transpose()?;
     let partial = temp_beside(dir, "partial");
     fs::create_dir_all(&partial)?;
     let mut i = 0;
     let drawn = denkocut_motion::Renderer::new().render(d, scale, |f| {
-        fs::write(partial.join(format!("{i:04}.png")), f.png()?)?;
+        let png = match (cut, &masks) {
+            (Some((_, cut)), Some(masks)) => {
+                let mut rgba = f.rgba.clone();
+                cut.apply(masks, i, (f.width, f.height), &mut rgba);
+                denkocut_motion::Frame {
+                    width: f.width,
+                    height: f.height,
+                    rgba,
+                }
+                .png()?
+            }
+            _ => f.png()?,
+        };
+        fs::write(partial.join(format!("{i:04}.png")), png)?;
         i += 1;
         Ok::<(), io::Error>(())
     });
@@ -2502,16 +2661,21 @@ fn check_parts(layout: &str, main: &str, small: &str, icons: &[String]) -> Resul
                 )));
             }
         }
-        "phrase" => {
-            let words: Vec<String> = main.split_whitespace().map(String::from).collect();
-            for group in small.split(',').map(str::trim).filter(|g| !g.is_empty()) {
-                if !denkocut_motion::marked_words(&words, group).contains(&true) {
+        "stage" => {
+            let known: Vec<&str> = denkocut_motion::art_names().collect();
+            match icons {
+                [art] if known.contains(&art.as_str()) => {}
+                _ => {
                     return Err(invalid(format!(
-                        "--small marks words of the phrase (comma-separated runs of them): \"{group}\" isn't in \"{main}\""
-                    )));
+                        "a stage shows one illustration, named in --icon: {}",
+                        known.join(", ")
+                    )))
                 }
             }
+            check_marked(main, small)?;
+            return Ok(());
         }
+        "phrase" => check_marked(main, small)?,
         _ => {}
     }
     if icons.is_empty() {
@@ -2538,6 +2702,19 @@ fn check_parts(layout: &str, main: &str, small: &str, icons: &[String]) -> Resul
             "there's no icon called \"{bad}\"; the icons are: {}",
             known.join(", ")
         )));
+    }
+    Ok(())
+}
+
+/// `small` marks runs of `main`'s words with the highlighter.
+fn check_marked(main: &str, small: &str) -> Result<()> {
+    let words: Vec<String> = main.split_whitespace().map(String::from).collect();
+    for group in small.split(',').map(str::trim).filter(|g| !g.is_empty()) {
+        if !denkocut_motion::marked_words(&words, group).contains(&true) {
+            return Err(invalid(format!(
+                "--small marks words of --main (comma-separated runs of them): \"{group}\" isn't in \"{main}\""
+            )));
+        }
     }
     Ok(())
 }
@@ -2864,6 +3041,19 @@ mod tests {
             area: None,
             icons: Vec::new(),
         }
+    }
+
+    #[test]
+    fn a_stage_needs_one_illustration_and_marks_its_own_words() {
+        let ok = |small: &str, icons: &[&str]| {
+            let icons: Vec<String> = icons.iter().map(|x| x.to_string()).collect();
+            check_parts("stage", "Reviews sell for you", small, &icons)
+        };
+        assert!(ok("sell for you", &["reviews"]).is_ok());
+        assert!(ok("", &[]).is_err(), "no illustration");
+        assert!(ok("", &["reviews", "chat"]).is_err(), "two");
+        assert!(ok("", &["laptop"]).is_err(), "an icon, not an illustration");
+        assert!(ok("buy now", &["reviews"]).is_err(), "not its words");
     }
 
     #[test]

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Captions are placed on the *output* timeline, so they always match the cut.
 
 use serde::{Deserialize, Serialize};

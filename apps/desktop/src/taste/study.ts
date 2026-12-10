@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // The run lives here, not in a screen, so it carries on while the person starts
 // editing.
 

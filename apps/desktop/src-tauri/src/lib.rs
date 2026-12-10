@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Each AI service's key lives in the operating system's keychain, and AI
 //! requests go out from here with the key attached (`ai_fetch`), so the web
 //! view never sees a key.

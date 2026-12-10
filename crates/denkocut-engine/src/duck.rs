@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Sound that dips under speech. Speech comes from the transcript, not from
 //! listening to the sound, so the dip follows the words through every cut,
 //! and the app's preview hears exactly what the export does. Pauses shorter

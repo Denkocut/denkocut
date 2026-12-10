@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! On the left, so the speaker stays in view.
 
 use vello_cpu::kurbo::{Point, Rect, Vec2};

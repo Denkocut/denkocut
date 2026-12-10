@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Every entry is an action that can also be reached another way (a button, a
 // key, a ⋯ menu), so the menu is a shortcut, never the only path.
 

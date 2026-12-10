@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // The bands never take the pointer, so clips under them still select, drag
 // and trim. Which band is under the pointer is worked out from the lane's own
 // pointer moves, and only a band whose lit state flips re-renders.

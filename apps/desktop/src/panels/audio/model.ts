@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { z } from "zod";
 import type { Clip } from "../../engine";
 import type { MixFlag } from "../../engine/mix";

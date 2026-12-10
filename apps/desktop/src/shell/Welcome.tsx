@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Every step can be skipped; the study carries on if the person goes on
 // before it ends.
 

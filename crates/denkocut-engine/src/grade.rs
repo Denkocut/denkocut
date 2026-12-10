@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! The grade: how a piece of the main video or a placed picture is
 //! coloured. It is kept like every other look of a piece, against
 //! stretches of source footage (`PieceLook::grade`), or on a placed item

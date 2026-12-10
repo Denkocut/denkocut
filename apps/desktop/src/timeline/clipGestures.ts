@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Gestures write styles straight to the clip while the pointer moves and run
 // one engine command on release.
 

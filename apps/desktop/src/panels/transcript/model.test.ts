@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from "vitest";
 import type { MediaWords, Proposal, Status } from "../../engine";
 import { piece, placed, timeline } from "../../timeline/testTimeline";

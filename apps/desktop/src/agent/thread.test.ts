@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { describe, expect, it } from "vitest";
 import { buildFeed, buildThread, changesLine, conversationTitle, dayLabel, duration, refusalReply, stepsLabel, type ConvEntry, type ProposalStatus } from "./thread";
 

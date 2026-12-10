@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! The projects are empty (`init --new`), so these tests need no FFmpeg.
 // Test helpers may unwrap and panic: a failing test is the point.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]

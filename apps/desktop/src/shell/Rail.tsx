@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // The indicator travels between tabs; the panel itself changes instantly.
 
 import { useRef, type KeyboardEvent } from "react";

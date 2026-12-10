@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // 16:9 fits the whole picture (black bars beside a portrait clip); the others
 // fill the frame, cropped on the speaker's face as the engine crops it
 // (render.rs `face_crop`). Until the person picks one, it follows the footage.

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! The transform: the picture (already scaled to the frame) has its crop
 //! blanked, gets a 2-pixel border, and `perspective` sends its four
 //! corners where the position, size and turn put them; the border keeps

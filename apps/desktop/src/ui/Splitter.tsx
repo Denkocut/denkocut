@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // While dragging, onLive gets every value so the caller can write it
 // straight to the page without re-rendering React; onCommit gets the value
 // once the drag or key press is done.

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // No stars, no nagging, no prices.
 
 import { seePlans } from "../cloud";

@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 use serde_json::{json, Value};
 
 use crate::edit;

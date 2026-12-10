@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import type { ReactNode } from "react";
 import { BrandMark, type BrandName } from "./Brand";
 import { RobotGlyph } from "./Icon";

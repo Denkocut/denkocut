@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Pins follow their words through edits. Nothing here animates or re-renders
 // during playback.
 

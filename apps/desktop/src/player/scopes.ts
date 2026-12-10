@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Asked for once the playhead rests (a short wait, so scrubbing doesn't queue
 // a job per frame) and again after the edit changes; while playing, the last
 // ones stay.

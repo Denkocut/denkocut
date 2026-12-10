@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Search order for each program:
 //! 1. its `DENKOCUT_*` environment variable
 //! 2. next to the running executable (how release builds bundle them), and

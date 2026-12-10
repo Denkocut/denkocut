@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import type { ChatEntry } from "../agent";
 import { areaInSentence, type ActivityEvent, type Area } from "./agents";
 

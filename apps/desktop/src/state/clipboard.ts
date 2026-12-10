@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // What's copied is a reference to a stretch of a file, never footage.
 
 import { place } from "../engine/timeline";

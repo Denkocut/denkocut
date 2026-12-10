@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { useEffect, useState, type FormEvent } from "react";
 import { onProgress } from "../../engine";
 import { findShots, type FoundShot } from "../../engine/find";

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Each element plays through its own gain into one master gain, then a
 // limiter, so the preview plays at the export's loudness: a clip turned up
 // plays louder than its file, which an element's volume (at most 1) can't.

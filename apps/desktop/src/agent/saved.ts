@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Saved by the engine's `conversation` command (never keys). Entries the app
 // doesn't know (from a newer app) are skipped.
 

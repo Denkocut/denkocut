@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Components only ever ask a look for a role, so every graphic in a video
 //! shares one system.
 
@@ -52,6 +51,35 @@ impl Color {
 
     pub(crate) fn opacity(self) -> f64 {
         self.a as f64 / 255.0
+    }
+
+    /// `t` of the way to `other`, alpha included.
+    pub(crate) fn mix(self, other: Color, t: f64) -> Color {
+        let t = t.clamp(0.0, 1.0);
+        let c = |a: u8, b: u8| (a as f64 + (b as f64 - a as f64) * t).round() as u8;
+        Color::rgba(
+            c(self.r, other.r),
+            c(self.g, other.g),
+            c(self.b, other.b),
+            c(self.a, other.a),
+        )
+    }
+
+    pub(crate) fn opaque(self) -> Color {
+        Color { a: 255, ..self }
+    }
+
+    /// Relative luminance, 0 to 1, ignoring alpha.
+    pub(crate) fn luminance(self) -> f64 {
+        let lin = |v: u8| {
+            let v = v as f64 / 255.0;
+            if v <= 0.04045 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * lin(self.r) + 0.7152 * lin(self.g) + 0.0722 * lin(self.b)
     }
 }
 

@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 use std::sync::Arc;
 
 use vello_cpu::kurbo::{Affine, Point, Rect, RoundedRect, Shape, Vec2};

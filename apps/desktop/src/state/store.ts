@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Two kinds of state live here: what the engine says, never edited locally
 // (every change is an engine command, then a refresh), and this window's view.
 // Playback time is deliberately not here (see playback.ts).

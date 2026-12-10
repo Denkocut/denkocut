@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 export type Format = "mp4" | "mov" | "mp3" | "wav";
 export type Codec = "h264" | "h265" | "prores";
 export type Quality = "high" | "balanced" | "small";

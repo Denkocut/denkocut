@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { describe, expect, it } from "vitest";
 import { readySources, sourcesProblem, type Source } from "./StudyParts";
 import { linkProblem, splitLinks, studyPrompt } from "./study";

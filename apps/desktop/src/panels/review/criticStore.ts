@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Read again whenever the project's status changes so a check run by an
 // agent, the CLI or MCP shows here too. A check renders a preview and sends it
 // to DenkoCut's cloud; it can take a few minutes, so it runs beside editing,

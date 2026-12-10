@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { useApp } from "../state/store";
 import { MediaPanel } from "../panels/media/MediaPanel";
 import { TranscriptPanel } from "../panels/transcript/TranscriptPanel";

@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import type { CloudSession, Feature, Plan } from "./types";
 
 /** Each plan includes everything in the plans before it. */

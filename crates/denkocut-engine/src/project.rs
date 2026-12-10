@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Files are written to a temporary name beside them and renamed, so a
 //! crash never leaves a half-written file.
 

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Media is generated with FFmpeg test sources, so FFmpeg must be on PATH.
 // Test helpers may unwrap and panic: a failing test is the point.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]

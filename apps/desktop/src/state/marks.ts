@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // The hovered id lives outside React, so moving the pointer re-renders only
 // what subscribes.
 

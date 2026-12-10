@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { waveBars } from "./geometry";
 

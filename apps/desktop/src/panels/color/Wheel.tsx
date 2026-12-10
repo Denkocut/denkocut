@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // The wheel stays dark in both themes, like the stage, so colour is judged
 // fairly. One change runs when the puck is let go.
 

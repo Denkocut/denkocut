@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Updates carry security fixes, so none can be put off: only a failed download
 // lets the app open without one.
 

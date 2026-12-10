@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Reads the project (and a user's LUT file, to check it), writes nothing.
 
 use std::path::{Path, PathBuf};

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! The graphic's frames lose their alpha wherever the person is, found with
 //! MediaPipe's selfie segmentation (Apache-2.0) run with tract. Nothing
 //! leaves the computer and no mask is kept.
@@ -35,6 +34,8 @@ pub(crate) struct Cut {
     /// For each frame of the graphic, where its picture comes from; `None`
     /// where the graphic isn't shown or nothing plays under it.
     frames: Vec<Option<Shown>>,
+    /// A white outline round the person and a soft shadow behind them.
+    pub outline: bool,
 }
 
 /// Frames read in one go from one piece of the main video.
@@ -252,6 +253,7 @@ impl Cut {
             frame: (w, h),
             runs,
             frames: out,
+            outline: false,
         })
     }
 
@@ -277,12 +279,13 @@ impl Cut {
             frame: self.frame,
             runs,
             frames,
+            outline: self.outline,
         }
     }
 
     /// Names the footage and framing, for the graphic's render key.
     pub(crate) fn key(&self) -> String {
-        let mut text = format!("{RECIPE}\n{:?}\n", self.frame);
+        let mut text = format!("{RECIPE}\n{:?} {}\n", self.frame, self.outline);
         for r in &self.runs {
             text.push_str(&format!(
                 "{} {:.4} {:.6} {} {:?}\n",
@@ -320,9 +323,27 @@ impl Cut {
         let Some(mask) = found.get(shown.k.min(found.len().saturating_sub(1))) else {
             return;
         };
+        // Bits the model finds away from the person (a speck, a patch of a
+        // dark sofa) would each get an outline of their own: only the person,
+        // the largest shape, is kept.
+        let kept;
+        let mask = if self.outline {
+            kept = largest(&spread(&spread(mask, u8::min), u8::max));
+            &kept
+        } else {
+            mask
+        };
         let (w, h) = self.frame;
         let (sx, sy) = (w / gw as f64, h / gh as f64);
         let [x0, y0, x1, y1] = run.area;
+        // The outline's width and the shadow's reach, in fractions of the
+        // mask: pixels at 1080 lines, through the picture's size on screen.
+        let f = &shown.at;
+        let shown_k = f.k * f.scale / 100.0;
+        let across = |px: f64| px * h / 1080.0 / (f.picture.0 * shown_k * (x1 - x0)).max(1.0);
+        let down = |px: f64| px * h / 1080.0 / (f.picture.1 * shown_k * (y1 - y0)).max(1.0);
+        let (rim_x, rim_y) = (across(7.0), down(7.0));
+        let (drop_x, drop_y) = (across(18.0), down(24.0));
         for (n, px) in rgba.as_chunks_mut::<4>().0.iter_mut().enumerate() {
             if px[3] == 0 {
                 continue;
@@ -333,11 +354,132 @@ impl Cut {
             );
             let (u, v) = shown.at.source((w, h), (gx * sx, gy * sy));
             let (mx, my) = ((u - x0) / (x1 - x0), (v - y0) / (y1 - y0));
-            let person = sample(mask, mx, my);
+            // An outlined person is either there or not: where the model is
+            // half sure (dark clothes against a dark sofa), the shot and the
+            // outline would show as haze.
+            let firm = |p: f32| {
+                if self.outline {
+                    ((p - 0.5) * 6.0 + 0.5).clamp(0.0, 1.0)
+                } else {
+                    p
+                }
+            };
+            let person = firm(sample(mask, mx, my));
+            // Not past the picture's edges: where the shot ends, the person is
+            // cut by the frame, not outlined.
+            let inside = (0.0..=1.0).contains(&mx) && (0.0..=1.0).contains(&my);
+            if self.outline && inside && person < 1.0 {
+                let shadow = [
+                    (-0.5, -0.5),
+                    (0.5, -0.5),
+                    (-0.5, 0.5),
+                    (0.5, 0.5),
+                    (0.0, 0.0),
+                ]
+                .iter()
+                .map(|(a, b)| sample(mask, mx - drop_x * (1.0 + a), my - drop_y * (1.0 + b)))
+                .sum::<f32>()
+                    / 5.0;
+                let rim = RING
+                    .iter()
+                    .map(|(a, b)| sample(mask, mx + rim_x * a, my + rim_y * b))
+                    .fold(0.0f32, f32::max);
+                let rim = firm(rim);
+                for c in &mut px[..3] {
+                    let dark = *c as f32 * (1.0 - 0.35 * shadow);
+                    *c = (dark + (255.0 - dark) * rim).round() as u8;
+                }
+            }
             px[3] = (px[3] as f32 * (1.0 - person)).round() as u8;
         }
     }
 }
+
+/// Each point of a `SIDE`-square mask takes the `pick` of its 5 by 5
+/// neighbours (min: thinner, max: thicker).
+fn spread(mask: &[u8], pick: fn(u8, u8) -> u8) -> Vec<u8> {
+    let near = |i: usize, d: isize| (i as isize + d).clamp(0, SIDE as isize - 1) as usize;
+    let mut rows = vec![0u8; mask.len()];
+    for y in 0..SIDE {
+        for x in 0..SIDE {
+            rows[y * SIDE + x] = (-2..=2)
+                .map(|d| mask[y * SIDE + near(x, d)])
+                .reduce(pick)
+                .unwrap_or(0);
+        }
+    }
+    let mut out = vec![0u8; mask.len()];
+    for y in 0..SIDE {
+        for x in 0..SIDE {
+            out[y * SIDE + x] = (-2..=2)
+                .map(|d| rows[near(y, d) * SIDE + x])
+                .reduce(pick)
+                .unwrap_or(0);
+        }
+    }
+    out
+}
+
+/// A `SIDE`-square mask with only its largest shape (points over half
+/// sure, joined side to side) and the soft edge round it.
+fn largest(mask: &[u8]) -> Vec<u8> {
+    let mut shape = vec![0usize; mask.len()];
+    let mut sizes = vec![0usize];
+    for start in 0..mask.len() {
+        if mask[start] < 128 || shape[start] != 0 {
+            continue;
+        }
+        let id = sizes.len();
+        let mut stack = vec![start];
+        shape[start] = id;
+        let mut size = 0;
+        while let Some(i) = stack.pop() {
+            size += 1;
+            let (x, y) = (i % SIDE, i / SIDE);
+            let near = [
+                (x > 0).then(|| i - 1),
+                (x + 1 < SIDE).then(|| i + 1),
+                (y > 0).then(|| i - SIDE),
+                (y + 1 < SIDE).then(|| i + SIDE),
+            ];
+            for j in near.into_iter().flatten() {
+                if mask[j] >= 128 && shape[j] == 0 {
+                    shape[j] = id;
+                    stack.push(j);
+                }
+            }
+        }
+        sizes.push(size);
+    }
+    let Some(keep) = (1..sizes.len()).max_by_key(|&i| sizes[i]) else {
+        return mask.to_vec();
+    };
+    // Its soft edge stays: points under half sure are kept where they
+    // touch it.
+    let grown = spread(
+        &shape
+            .iter()
+            .map(|&s| if s == keep { 255 } else { 0 })
+            .collect::<Vec<u8>>(),
+        u8::max,
+    );
+    mask.iter()
+        .zip(&shape)
+        .zip(&grown)
+        .map(|((&m, &s), &g)| if s == keep || (s == 0 && g > 0) { m } else { 0 })
+        .collect()
+}
+
+const RING: [(f64, f64); 8] = [
+    (1.0, 0.0),
+    (0.707, 0.707),
+    (0.0, 1.0),
+    (-0.707, 0.707),
+    (-1.0, 0.0),
+    (-0.707, -0.707),
+    (0.0, -1.0),
+    (0.707, -0.707),
+];
 
 /// The person found in each frame of each run: `SIDE` square, 0 to 255.
 pub(crate) struct Masks {
@@ -526,5 +668,31 @@ mod tests {
         assert_eq!(sample(&mask, 1.2, 0.5), 0.0);
         let edge = sample(&mask, 0.5, 0.5);
         assert!(edge > 0.0 && edge < 1.0, "{edge}");
+    }
+
+    #[test]
+    fn an_outlined_person_loses_specks_but_keeps_their_shape() {
+        let mut mask = vec![0u8; SIDE * SIDE];
+        for y in 100..200 {
+            for x in 100..180 {
+                mask[y * SIDE + x] = 255;
+            }
+        }
+        mask[20 * SIDE + 20] = 255;
+        let opened = spread(&spread(&mask, u8::min), u8::max);
+        assert_eq!(opened[20 * SIDE + 20], 0, "a speck goes");
+        assert_eq!(opened, {
+            let mut m = mask.clone();
+            m[20 * SIDE + 20] = 0;
+            m
+        });
+        // A patch apart from the person, too big to be a speck, goes too.
+        let mut patch = opened.clone();
+        for y in 20..40 {
+            for x in 20..40 {
+                patch[y * SIDE + x] = 200;
+            }
+        }
+        assert_eq!(largest(&patch), opened);
     }
 }

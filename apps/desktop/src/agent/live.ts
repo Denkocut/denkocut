@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Changes on every token, so it lives outside the store: only the paragraph
 // that shows it re-renders, at most once a frame.
 

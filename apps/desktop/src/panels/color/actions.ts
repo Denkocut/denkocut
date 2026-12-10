@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // A control shows its value while it's dragged (the draft) and runs one
 // command when it's let go.
 

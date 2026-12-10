@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Skills the person writes: their own way of doing a job ("my weekly show",
 //! "a product teaser"), as a plain `SKILL.md` that any agent can read and
 //! follow, whichever tool runs it. Each lives in a folder of its own named

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Tests only (agents_cli.rs): stands in for `claude` or `codex`.
 // FAKE_CLI_HANG waits forever so Stop has something to kill. With
 // FAKE_CLI_SESSION set it acts as a kept Claude Code session instead.

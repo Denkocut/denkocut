@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // The underline is a neutral ink so it never reads as the amber highlighter,
 // which is for changes. A double-click opens the comment, because a single
 // click still selects words.

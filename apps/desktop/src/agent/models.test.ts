@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { describe, expect, it } from "vitest";
 import { defaultSettings } from "../ai/providers";
 import { sessionAgent, type Runtime } from "./agents";

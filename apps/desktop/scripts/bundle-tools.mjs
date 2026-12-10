@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// SPDX-License-Identifier: AGPL-3.0-only
 // Puts the programs and small models the app ships with in src-tauri/bundled/,
 // with the Tauri config a release build merges in:
 //   node scripts/bundle-tools.mjs [--target <rust target triple>]

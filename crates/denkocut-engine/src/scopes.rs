@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Scopes: a waveform, an RGB parade and a vectorscope of one frame, as
 //! pictures FFmpeg draws, and the numbers behind them, measured here from a
 //! small RGB copy of the same frame, so agents can grade from numbers.

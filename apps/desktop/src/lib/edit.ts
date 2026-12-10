@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import type { Proposal } from "../engine";
 
 /** The engine's summary without its trailing "(8.8 s)": the delta is shown separately. */

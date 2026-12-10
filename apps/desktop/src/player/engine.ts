@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Plays the edit from the files themselves (preview copies when they exist),
 // with no render. Everything here writes to elements directly; React only
 // creates them. The exact result is still the FFmpeg render.

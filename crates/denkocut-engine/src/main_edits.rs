@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 use crate::edit::{gap_before, is_removed, MIN_SEGMENT};
 use crate::error::{conflict, invalid, not_found, Result};
 use crate::model::{Edit, Insert, MediaItem, MediaKind, SourcePoint, TimeRange, TimelineSegment};

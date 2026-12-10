@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from "vitest";
 import { doneText, evenSize, exportArgs, exportPath, fileNames, sizeProblem, sizeText, summary, summaryLines, tilesOf, type Preset } from "./plan";
 

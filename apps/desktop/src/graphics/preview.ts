@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Frames are drawn small, exactly as export draws them. The engine draws one
 // at a time here, in the order asked, so callers ask for the one wanted
 // soonest first.

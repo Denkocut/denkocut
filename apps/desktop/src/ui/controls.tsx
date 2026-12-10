@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Native elements wherever one exists.
 
 import { forwardRef, useId, type ChangeEvent, type InputHTMLAttributes, type ReactNode } from "react";

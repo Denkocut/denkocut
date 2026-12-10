@@ -1,8 +1,8 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Every component shares one motion language: a plate settles in, words rise into place from behind their line's edge one
 //! after another, the whole graphic drifts very slightly while it holds,
 //! and it leaves quicker than it came.
 
+mod art;
 mod chart;
 mod compare;
 mod flow;
@@ -12,6 +12,7 @@ mod lower;
 mod mark;
 mod phrase;
 mod quote;
+mod stage;
 mod stat;
 mod title;
 
@@ -24,6 +25,7 @@ use crate::ease::{progress, Ease};
 use crate::look::{Color, Look, Type};
 use crate::text::{Align, Block, Fonts, Style};
 use crate::{Error, Graphic, Place};
+pub use art::art_names;
 use chart::Chart;
 pub use chart::{chart_value, Bar};
 pub use icon::icon_names;
@@ -134,6 +136,22 @@ pub enum Scene {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         beats: Vec<f64>,
     },
+    /// A set that fills the frame for the speaker to stand in front of (the
+    /// engine cuts them out of the shot): a headline, its words to mark
+    /// with the highlighter, and an illustration, on the side away from
+    /// the speaker, with a disc of the accent where they stand.
+    Stage {
+        headline: String,
+        /// As a key phrase's.
+        #[serde(default)]
+        marked: String,
+        /// An illustration's name (`art_names`).
+        art: String,
+        /// When each word of the headline comes up, in seconds from the
+        /// start; none: one after another.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        beats: Vec<f64>,
+    },
 }
 
 /// Its text is laid out once, so each frame only places things.
@@ -154,6 +172,7 @@ enum Part {
     Flow(flow::Flow),
     Compare(compare::Compare),
     Chart(chart::Chart),
+    Stage(stage::Stage),
 }
 
 impl Component {
@@ -237,6 +256,20 @@ impl Component {
             Scene::Chart { bars, title, beats } => {
                 Part::Chart(chart::Chart::new(kit.clone(), bars, title, beats, fonts)?)
             }
+            Scene::Stage {
+                headline,
+                marked,
+                art,
+                beats,
+            } => Part::Stage(stage::Stage::new(
+                kit.clone(),
+                headline,
+                marked,
+                art,
+                beats,
+                g.place,
+                fonts,
+            )?),
         };
         Ok(Component {
             part,
@@ -257,6 +290,7 @@ impl Component {
             Part::Flow(c) => c.plate,
             Part::Compare(c) => c.plate,
             Part::Chart(c) => c.plate,
+            Part::Stage(c) => c.plate,
         }
     }
 
@@ -272,6 +306,7 @@ impl Component {
             Part::Flow(c) => c.draw(t),
             Part::Compare(c) => c.draw(t),
             Part::Chart(c) => c.draw(t, fonts),
+            Part::Stage(c) => c.draw(t),
         };
         let kit = &self.kit;
         match (self.place, &self.part) {

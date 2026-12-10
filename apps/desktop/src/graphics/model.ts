@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // engine/timeline.ts keeps graphic fields loose; they're parsed here so a
 // malformed item is skipped instead of breaking anything.
 
@@ -8,7 +7,7 @@ import { baseName } from "../lib/format";
 
 /** "custom" is an HTML graphic from older versions, kept in the project but never drawn. */
 export const GraphicInfoSchema = z.object({
-  layout: z.enum(["stat", "title", "lower", "quote", "phrase", "list", "mark", "flow", "compare", "chart", "custom"]).catch("title"),
+  layout: z.enum(["stat", "title", "lower", "quote", "phrase", "list", "mark", "flow", "compare", "chart", "stage", "custom"]).catch("title"),
   main: z.string().catch(""),
   small: z.string().nullish().transform((v) => v ?? ""),
   seconds: z.number().positive().catch(4),
@@ -32,9 +31,10 @@ export interface PlacedGraphic {
   graphic: GraphicInfo;
   /**
    * What its frames hang on besides its content and the style: a key
-   * phrase's words, a list's points, a flow's steps, a before and after's
+   * phrase's or a stage's words, a list's points, a flow's steps, a before and after's
    * sides and a chart's bars come up as they're said, so the main video
-   * under it; a mark sits on its picture, so where that picture is.
+   * under it (and for a stage, how that video moves); a mark sits on its
+   * picture, so where that picture is.
    */
   drawnOver: unknown;
 }
@@ -42,13 +42,15 @@ export interface PlacedGraphic {
 function drawnOver(timeline: TimelineV2, graphic: GraphicInfo, outStart: number, outEnd: number): unknown {
   // From its own start, so it's the same after an edit before it moves it.
   const ms = (t: number) => Math.round(t * 1000) / 1000;
-  if (["phrase", "list", "flow", "compare", "chart"].includes(graphic.layout)) {
+  if (["phrase", "list", "flow", "compare", "chart", "stage"].includes(graphic.layout)) {
     return timeline.segments
       .filter((s) => s.out_end > outStart && s.out_start < outEnd)
       .map((s) => {
         const from = Math.max(s.out_start, outStart);
         const to = Math.min(s.out_end, outEnd);
-        return [s.media_id, ms(from - outStart), ms(to - outStart), ms(s.src_start + (from - s.out_start) * s.speed), s.speed];
+        const piece = [s.media_id, ms(from - outStart), ms(to - outStart), ms(s.src_start + (from - s.out_start) * s.speed), s.speed];
+        // The speaker is cut out in front of a stage, wherever the piece's own move puts them.
+        return graphic.layout === "stage" ? [...piece, s.transform ?? null, s.keyframes ?? null] : piece;
       });
   }
   if (graphic.layout === "mark") {

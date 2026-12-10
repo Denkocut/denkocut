@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Stills let an agent see a silent clip with no transcript, otherwise
 //! invisible to it. They stay in `.denkocut/cache/shots/`; whether DenkoCut
 //! sends them to an agent's AI service is the project's `agents_see_stills`.

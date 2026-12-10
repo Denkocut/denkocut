@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // The menu bar, the keyboard and the Keyboard shortcuts dialog all read this
 // table, so they can never disagree.
 

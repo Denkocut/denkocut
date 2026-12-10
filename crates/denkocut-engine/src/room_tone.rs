@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Laid under the holes an edit leaves, so the background never drops out
 //! to digital silence, which on earbuds sounds like a fault.
 //!

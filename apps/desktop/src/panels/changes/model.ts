@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { z } from "zod";
 import type { MediaWords } from "../../engine";
 import type { TimelineV2 } from "../../engine/timeline";

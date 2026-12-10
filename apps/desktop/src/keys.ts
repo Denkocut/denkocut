@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // AI service keys live in the operating system's keychain, one entry per
 // service, and stay on the Rust side: the web view can save or remove a key
 // and ask whether one exists, but never read it back. Requests get the key

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! The session token lives in the system keychain with the address it was
 //! issued by, and is only ever sent back there. The web view never sees it.
 //!

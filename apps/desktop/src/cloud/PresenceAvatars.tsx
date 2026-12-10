@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { TAB_LABELS } from "../shell/tabs";
 import { Avatar } from "../ui/bits";
 import { usePeople, usePresenceFeed } from "./presence";

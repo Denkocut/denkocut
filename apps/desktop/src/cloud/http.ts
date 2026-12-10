@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Every call goes through the Rust side (src-tauri/src/cloud.rs), which attaches
 // the session token from the system keychain; this side never sees it.
 

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // `sound` runs beside the task queue so a long first measure never holds up
 // editing.
 

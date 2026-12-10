@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! 540p H.264 with a keyframe every half second, so seeking anywhere is
 //! quick. A proxy is named after its file's fingerprint, so a changed file
 //! gets a new one.
@@ -212,7 +211,10 @@ fn make(tools: &Tools, source: &Path, target: &Path, replace: bool) -> Result<()
             "-map",
             "0:a:0?",
             "-vf",
-            "scale=w=-2:h='min(540,ih)',format=yuv420p",
+            &format!(
+                "scale=w=-2:h='min(540,ih)',format=yuv420p,{}",
+                crate::render::REC709_FRAMES
+            ),
             "-c:v",
             "libx264",
             "-preset",

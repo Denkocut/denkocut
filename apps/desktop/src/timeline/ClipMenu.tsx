@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Every choice is one engine command applied at once (Ctrl+Z undoes).
 
 import { useEffect, useMemo, useState } from "react";

@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { BOX_COLOR, BOX_TEXT_COLOR, type CaptionSettings, type CaptionStyle } from "../../engine/timeline";
 import type { Target } from "../../engine";
 

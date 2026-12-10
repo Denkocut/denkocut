@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Dev only: an in-memory DenkoCut cloud for the browser preview (see index.ts).
 // Production builds never import it.
 

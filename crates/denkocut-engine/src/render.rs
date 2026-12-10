@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Sound on other tracks is mixed under the main audio before loudness is
 //! measured, so the measurement matches what ships. Segment boundaries are
 //! snapped to the frame grid so picture and sound always stay in sync.
@@ -1023,6 +1022,10 @@ pub(crate) const REC709_TAGS: [&str; 8] = [
     "tv",
 ];
 
+/// The same, on the frames: since FFmpeg 8 the encoder takes these two from
+/// the frames and ignores the options above.
+pub(crate) const REC709_FRAMES: &str = "setparams=color_primaries=bt709:color_trc=bt709";
+
 /// From [vcat] to [vout]: V1 blacked out when hidden, the pictures on other
 /// tracks laid over from the lowest track up (higher ones end up on top),
 /// then the captions burned in.
@@ -1099,10 +1102,13 @@ fn picture_layers(layers: &Layers, spec: &GraphSpec, scale: &str, plan: &mut Pla
             } else {
                 ""
             };
-            plan.graph
-                .push_str(&format!("[{video}]subtitles=filename={f}{fonts}[vout];\n"))
+            plan.graph.push_str(&format!(
+                "[{video}]subtitles=filename={f}{fonts},{REC709_FRAMES}[vout];\n"
+            ))
         }
-        None => plan.graph.push_str(&format!("[{video}]null[vout];\n")),
+        None => plan
+            .graph
+            .push_str(&format!("[{video}]{REC709_FRAMES}[vout];\n")),
     }
 }
 
@@ -2295,7 +2301,7 @@ mod tests {
                 "xfade=transition=fade:duration=0.6000",
                 "[vcat]drawbox=x=0:y=0:w=iw:h=ih:color=black:t=fill[vhid]",
                 "overlay=eof_action=pass",
-                "subtitles=filename=captions-16x9-preview.ass[vout]",
+                "subtitles=filename=captions-16x9-preview.ass,setparams=color_primaries=bt709:color_trc=bt709[vout]",
                 "[acat]volume=0[amut]",
                 "afade=t=in:st=0:d=0.500,afade=t=out:st=1.100:d=0.400,volume=-18.00dB",
                 "amix=inputs=3",
@@ -2309,7 +2315,10 @@ mod tests {
         // Plain cuts concatenate picture and sound together.
         positions(
             &plans[2],
-            &["concat=n=4:v=1:a=1[vcat][acat]", "[vcat]null[vout]"],
+            &[
+                "concat=n=4:v=1:a=1[vcat][acat]",
+                "[vcat]setparams=color_primaries=bt709:color_trc=bt709[vout]",
+            ],
         );
         assert!(plans[2].contains("crop=960:540"), "fill crops");
         // Mono is folded down before the loudness filter, so it still reaches

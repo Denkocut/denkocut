@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { open as openPicker } from "@tauri-apps/plugin-dialog";
 import { inTauri } from "../lib/bridge";

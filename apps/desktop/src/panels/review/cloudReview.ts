@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // The Review tab, the timeline's pins and the transcript's marks all read this
 // one copy. It's read while any of them is on screen and the plan includes
 // comments, and again whenever the cloud says something changed.

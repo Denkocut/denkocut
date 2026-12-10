@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { homeDir, videoDir } from "@tauri-apps/api/path";
 import { inTauri } from "./bridge";
 import { joinPath } from "./format";

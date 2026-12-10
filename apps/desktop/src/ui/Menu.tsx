@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Menus follow the ARIA menu and menubar patterns. They're opened many times a
 // day, so they appear instantly and only fade on the way out.
 

@@ -37,7 +37,7 @@
   <a href="#use-it-from-an-agent" title="LM Studio, on your computer"><img alt="LM Studio" src=".github/agents/lm-studio.svg" width="36"></a>
 </p>
 
-<img alt="The DenkoCut editor: a transcript with cut words marked, the video, a chat with the agent and the timeline." src=".github/assets/editor.webp">
+<img alt="The DenkoCut editor on a talking-head take: the transcript with cut words marked, a figure from the speech on screen with captions, the agent's reply to a brief, and the timeline." src=".github/assets/hero.webp">
 
 <br>
 
@@ -54,6 +54,24 @@
 - **One engine for people and agents:** the app, the CLI and MCP.
 - **Local by default.** No uploads, no telemetry.
 - **Plain JSON projects** you can diff and script.
+
+## See it at work
+
+**Every change has a reason.** The agent's edits land in Changes, each with the words it took out, why, and an Undo.
+
+<img alt="The Changes panel with a false start open: the struck words, the agent's reason and Undo, beside a coding screencast and the agent's summary." src=".github/assets/changes.webp">
+
+**B-roll on the right words.** Screen recordings and graphics go on the track above, timed to what you say. A title can be built round you, with you cut out in front of it.
+
+<img alt="A designed opening title: the headline with its key words highlighted, an illustrated video player, and the speaker cut out in front with a white outline, beside the B-roll panel and the agent's reply." src=".github/assets/broll.webp">
+
+**Colour from the scopes.** The agent grades from measurements of the face and the frame, and the scopes show what changed.
+
+<img alt="The Color panel with exposure, contrast and temperature set, the scopes showing skin tone against the skin line, and the agent's activity." src=".github/assets/color.webp">
+
+**Vertical, with captions people read on mute.** 9:16 follows the face; captions sit under it with the spoken word picked out.
+
+<img alt="A 9:16 preview with upper-case captions under the speaker's face, the spoken word in yellow, and the caption settings beside it." src=".github/assets/vertical.webp">
 
 ## What it does
 

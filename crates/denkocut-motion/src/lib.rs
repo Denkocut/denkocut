@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Every frame is a pure function of its time, so the preview, the export
 //! and the checks all see the same pixels. This crate never touches a project.
 
@@ -21,13 +20,13 @@ use vello_cpu::peniko::ImageAlphaType;
 use vello_cpu::{Pixmap, RenderContext, Resources};
 
 pub use checks::Check;
-pub use components::{chart_value, icon_names, marked_words, Bar, Scene};
+pub use components::{art_names, chart_value, icon_names, marked_words, Bar, Scene};
 pub use look::{Color, Look, Motion, Pairing, Type, LOOKS};
 pub use text::font_family;
 
 /// Bump it when the same [`Graphic`] would draw differently, so frames
 /// cached by an older version are drawn again.
-pub const RENDERER: u32 = 3;
+pub const RENDERER: u32 = 4;
 
 use components::Component;
 
@@ -67,10 +66,11 @@ pub struct Graphic {
 pub enum Place {
     /// Where its component puts it: a stat, a list or a lower third on the
     /// left, a title or a quote on a centred card, a key phrase across the
-    /// lower middle, a mark on its box.
+    /// lower middle, a mark on its box, a stage's headline on the left.
     #[default]
     Usual,
-    /// A stat, a list or a lower third on the right instead.
+    /// A stat, a list or a lower third on the right instead; a stage's
+    /// headline and illustration on the right, the speaker on the left.
     Right,
     /// Over a backdrop that fills the frame, so nothing behind it shows.
     /// The engine no longer chooses it: it hides the speaker.
@@ -472,6 +472,45 @@ mod tests {
         assert!(first.rgba[3] < 40, "fades in: {}", first.rgba[3]);
     }
 
+    #[test]
+    fn a_stage_fills_the_frame_and_keeps_to_the_side_away_from_the_speaker() {
+        let mut r = Renderer::new();
+        let (w, h) = (960u32, 540u32);
+        let mut g = stat("editorial", (w, h));
+        g.scene = Scene::Stage {
+            headline: "Reviews sell while you sleep".into(),
+            marked: "sell".into(),
+            art: "growth".into(),
+            beats: Vec::new(),
+        };
+        assert_eq!(ink(&r.frame(&g, 0.0, 1.0).unwrap()), None, "starts clear");
+        let full = r.frame(&g, 1.8, 1.0).unwrap();
+        assert!(full.rgba.as_chunks::<4>().0.iter().all(|p| p[3] == 255));
+        // Its headline's light ink: where it is, the speaker isn't.
+        let light_x = |f: &Frame| {
+            let lit: Vec<u32> = f
+                .rgba
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .enumerate()
+                .filter(|(i, p)| (*i as u32 / w) < h / 5 && p[0] > 200 && p[1] > 200)
+                .map(|(i, _)| i as u32 % w)
+                .collect();
+            lit.iter().sum::<u32>() as f64 / lit.len().max(1) as f64
+        };
+        assert!(light_x(&full) < w as f64 / 2.0);
+        g.place = Place::Right;
+        assert!(light_x(&r.frame(&g, 1.8, 1.0).unwrap()) > w as f64 / 2.0);
+        g.scene = Scene::Stage {
+            headline: "Hi".into(),
+            marked: String::new(),
+            art: "person".into(),
+            beats: Vec::new(),
+        };
+        assert!(r.frame(&g, 1.0, 1.0).is_err(), "no such illustration");
+    }
+
     /// Drawn small: the checks read the display lists at the graphic's own
     /// size.
     fn checked(r: &mut Renderer, g: &Graphic) -> Vec<Check> {
@@ -577,6 +616,18 @@ mod tests {
                 ],
                 title: "Monthly viewers".into(),
                 beats: vec![0.3, 0.9, 1.6],
+            },
+            Scene::Stage {
+                headline: "Video is the biggest social proof".into(),
+                marked: "social proof".into(),
+                art: "video".into(),
+                beats: vec![0.2, 0.4, 0.6, 0.8, 1.0, 1.2],
+            },
+            Scene::Stage {
+                headline: "Reviews sell while you sleep".into(),
+                marked: String::new(),
+                art: "reviews".into(),
+                beats: Vec::new(),
             },
         ];
         let mut r = Renderer::new();

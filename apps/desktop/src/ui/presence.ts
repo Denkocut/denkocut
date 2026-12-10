@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // The exit never holds up the next action: reopening during an exit cancels it
 // at once.
 

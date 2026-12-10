@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Timelines for tests, built the way the engine's JSON arrives (through the
 // same schema), so the defaults match the app's.
 

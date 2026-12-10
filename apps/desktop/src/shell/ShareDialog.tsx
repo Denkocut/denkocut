@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Only a review copy of the finished video is ever uploaded, never footage.
 // Every change goes to the cloud at once (a switch applies when it flips);
 // a failed one goes back to what it was and says why.

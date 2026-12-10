@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Exports are local and free, so there's no price to show.
 
 import { useEffect, useId, useRef, useState } from "react";

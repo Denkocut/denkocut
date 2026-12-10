@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { aiFetch } from "../lib/bridge";

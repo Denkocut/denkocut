@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Media is generated with FFmpeg (it must be on PATH); the transcript is
 //! written by hand, so whisper isn't needed.
 // Test helpers may unwrap and panic: a failing test is the point.

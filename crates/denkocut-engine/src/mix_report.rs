@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! What the finished mix measures like, for agents, which can't hear it:
 //! the voice, the bed and the mix, each metered every 0.1 s while the
 //! loudness is measured (render.rs).

@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 use crate::edit;
 use crate::error::{conflict, invalid, not_found, Result};
 use crate::layout;

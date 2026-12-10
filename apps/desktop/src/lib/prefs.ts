@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Never keys, never project content. Storage can be unavailable, so every
 // read and write is guarded.
 

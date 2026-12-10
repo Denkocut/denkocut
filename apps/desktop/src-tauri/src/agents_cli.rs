@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! The spawned agent gets DenkoCut's tools and nothing else. Its only MCP
 //! server is `denkocut --as agent:<slug> mcp`, and every built-in tool that
 //! could run a command, read or write a file, or reach the web is switched

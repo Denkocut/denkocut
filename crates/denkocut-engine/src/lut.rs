@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! One LUT drives both the live preview (WebGL) and the export (FFmpeg's
 //! `lut3d`), so what you see is what you export. It holds the whole tonal
 //! and colour transform, correction before look, in this order: the

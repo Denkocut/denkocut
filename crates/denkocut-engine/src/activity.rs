@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! A revision is a line number of the history (non-empty lines, from 1),
 //! so it only grows. Lines at or before `--since` aren't parsed unless the
 //! project has versions (format 3), so a long history stays cheap to follow.

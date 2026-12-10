@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Every value is a pure function of the time inside the graphic: no clock
 //! and no randomness, so frame N always looks the same.
 

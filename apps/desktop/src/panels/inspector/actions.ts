@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // A slider shows its value while it's dragged (the draft, and the player's
 // preview of it) and runs one command when it's let go.
 

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // On this computer shared kits are the ordinary brand kit and preferences,
 // which the engine and every agent already read. Files are read and written
 // by the Rust side (src-tauri/src/kits.rs), never here.

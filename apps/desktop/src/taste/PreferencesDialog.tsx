@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Every agent follows the preferences before DenkoCut's own editing guidance.
 
 import { useEffect, useState } from "react";

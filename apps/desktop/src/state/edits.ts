@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Each runs one engine command as the person's own edit (see change() in
 // tasks.ts); the timeline is read back from the engine afterwards.
 

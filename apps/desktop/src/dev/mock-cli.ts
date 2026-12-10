@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Browser preview only (see lib/bridge.ts): stands in for the Chat here runner
 // (src-tauri/src/agents_cli.rs), in each CLI's recorded format
 // (agent/cli-fixtures/).

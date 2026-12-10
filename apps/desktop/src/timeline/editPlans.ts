@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Pure, so the rules are tested here and state/edits.ts and state/clipboard.ts
 // only run what these return.
 

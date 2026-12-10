@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Below 40 px tall the symbol uses its small cut: thicker blades, no rivet hole.
 
 type Paths = { viewBox: string; top: string; bottom: string; play: string; word?: string };

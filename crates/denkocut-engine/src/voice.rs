@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! The treated sound of a whole clip is used in place of the clip's own sound
 //! by renders and by its preview copy (proxy.rs), so the preview hears what
 //! the export does. The footage itself is never changed.

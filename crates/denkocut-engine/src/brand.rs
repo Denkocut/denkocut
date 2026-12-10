@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! The personal brand kit, kept on this computer for every project, never
 //! inside one. Files are referenced where they are, never copied.
 

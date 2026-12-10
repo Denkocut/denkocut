@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Every change here is the person's own, applied at once (`--apply`).
 
 import { useEffect, useMemo, useState } from "react";

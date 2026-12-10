@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Numbers use a real minus sign.
 
 const MINUS = "−";

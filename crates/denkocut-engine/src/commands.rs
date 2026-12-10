@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Every engine command, defined once: a `denkocut <command>` subcommand, an
 //! MCP tool and a desktop-app call with exactly the same inputs.
 
@@ -7798,6 +7797,7 @@ pub enum GraphicLayout {
     Flow,
     Compare,
     Chart,
+    Stage,
 }
 
 impl GraphicLayout {
@@ -7813,11 +7813,12 @@ impl GraphicLayout {
             GraphicLayout::Flow => "flow",
             GraphicLayout::Compare => "compare",
             GraphicLayout::Chart => "chart",
+            GraphicLayout::Stage => "stage",
         }
     }
 }
 
-/// Put a graphic on a video track over the main video (V2 by default), or change one (--item): a stat, title, lower third, quote, key phrase or list (--layout) with its main and small text; an illustration: a flow (steps joined by arrows), a before and after (compare) or a bar chart, with icons (--icon) on titles, lists, flows and before and afters; or a mark: the highlighter over a box of a picture the person placed (--on, --box). A key phrase's words, a list's points, a flow's steps, the after of a before and after and a chart's bars come up as the voice says them while it's on screen (matched to the transcript, so they follow cuts): start it just before the first is said. It starts on a B-roll moment's first kept word (--moment) or at an output time (--at) and stays with that moment when the edit changes. The engine draws it in the project's graphics style: export draws every graphic it needs, and `graphic-render` draws one now to check it; `timeline` shows each graphic's render as "ready" or "missing". Blend with the shot: grade (the shot's colour grade), drift (a slow, slight move, like a handheld camera), grain (the shot's grain, or a light one). It keeps off the speaker's face in each format (from `faces`): a stat or lower third sits on the left, or the right when the face is on the left; a list or chart sits on the left too, or the right; a title, quote, flow or before and after sits on a centred card; a key phrase sits across the lower middle, above the captions; a mark stays on its picture; one that would still cover the face fills the frame instead (`timeline`'s `render.place`: usual, right or full). --over-face true lets it sit over the face, only when the person asks. Placing it yourself in the app applies at once ("Placed by you"); an agent's graphic waits for review.
+/// Put a graphic on a video track over the main video (V2 by default), or change one (--item): a stat, title, lower third, quote, key phrase or list (--layout) with its main and small text; an illustration: a flow (steps joined by arrows), a before and after (compare) or a bar chart, with icons (--icon) on titles, lists, flows and before and afters; or a mark: the highlighter over a box of a picture the person placed (--on, --box). A key phrase's words, a list's points, a flow's steps, the after of a before and after and a chart's bars come up as the voice says them while it's on screen (matched to the transcript, so they follow cuts): start it just before the first is said. It starts on a B-roll moment's first kept word (--moment) or at an output time (--at) and stays with that moment when the edit changes. The engine draws it in the project's graphics style: export draws every graphic it needs, and `graphic-render` draws one now to check it; `timeline` shows each graphic's render as "ready" or "missing". Blend with the shot: grade (the shot's colour grade), drift (a slow, slight move, like a handheld camera), grain (the shot's grain, or a light one). It keeps off the speaker's face in each format (from `faces`): a stat or lower third sits on the left, or the right when the face is on the left; a list or chart sits on the left too, or the right; a title, quote, flow or before and after sits on a centred card; a key phrase sits across the lower middle, above the captions; a stage fills the frame with its headline and illustration on the side away from the speaker, who is always cut out to stand in front of it (needs the person cut-out model; move their piece to the other side with `transform --key` first when they're centred); a mark stays on its picture; one that would still cover the face fills the frame instead (`timeline`'s `render.place`: usual, right or full). --over-face true lets it sit over the face, only when the person asks. Placing it yourself in the app applies at once ("Placed by you"); an agent's graphic waits for review.
 #[derive(Debug, Clone, Args, Deserialize, JsonSchema)]
 pub struct GraphicCmd {
     /// Project folder.
@@ -7830,19 +7831,19 @@ pub struct GraphicCmd {
     #[arg(long, allow_hyphen_values = true)]
     #[serde(default)]
     pub at: Option<f64>,
-    /// "stat", "title", "lower" (a lower third), "quote", "phrase" (a key phrase of a few words, on the picture with no card), "list" (2 to 6 points, numbered or with icons), "flow" (how something works: 2 to 4 steps joined by arrows), "compare" (a before and an after, an arrow between), "chart" (2 to 6 bars on one scale from zero; the last is the answer, in the accent) or "mark" (the highlighter over a box of one of the person's own pictures: --on and --box, no text). Defaults to title; --item keeps its own.
+    /// "stat", "title", "lower" (a lower third), "quote", "phrase" (a key phrase of a few words, on the picture with no card), "list" (2 to 6 points, numbered or with icons), "flow" (how something works: 2 to 4 steps joined by arrows), "compare" (a before and an after, an arrow between), "chart" (2 to 6 bars on one scale from zero; the last is the answer, in the accent), "stage" (a designed set that fills the frame for the speaker to stand in front of: a headline of a few words, with --small's words marked, and an illustration named in --icon) or "mark" (the highlighter over a box of one of the person's own pictures: --on and --box, no text). Defaults to title; --item keeps its own.
     #[arg(long, value_enum)]
     #[serde(default)]
     pub layout: Option<GraphicLayout>,
-    /// The main text (up to 200 characters, needed): a stat's number, written as it should end (it counts up to it: 40%, $1.2M, 10,000 users), a title, a lower third's name, a quote's words, a key phrase's words, a list's points or a flow's steps (separated by semicolons: "Write the brief; Review once; Approve"), a before and after's two sides ("3 days in the editor; 10 minutes") or a chart's bars, each "label: value" with the value a number as it should show ("2024: 31k; 2025: 85k").
+    /// The main text (up to 200 characters, needed): a stat's number, written as it should end (it counts up to it: 40%, $1.2M, 10,000 users), a title, a lower third's name, a quote's words, a key phrase's or a stage's headline, a list's points or a flow's steps (separated by semicolons: "Write the brief; Review once; Approve"), a before and after's two sides ("3 days in the editor; 10 minutes") or a chart's bars, each "label: value" with the value a number as it should show ("2024: 31k; 2025: 85k").
     #[arg(long)]
     #[serde(default)]
     pub main: Option<String>,
-    /// The small text (up to 300 characters): a stat's label, a title's kicker (above it), a lower third's role, who said a quote, the words of a key phrase to mark with the highlighter (comma-separated runs of its words: "guessing, what works"), a list's, flow's or chart's title, or a before and after's two labels ("Then; Now"; left out: Before and After).
+    /// The small text (up to 300 characters): a stat's label, a title's kicker (above it), a lower third's role, who said a quote, the words of a key phrase or a stage's headline to mark with the highlighter (comma-separated runs of its words: "guessing, what works"), a list's, flow's or chart's title, or a before and after's two labels ("Then; Now"; left out: Before and After).
     #[arg(long)]
     #[serde(default)]
     pub small: Option<String>,
-    /// Icons by name: a title's one, or one for each of a list's points, a flow's steps or a before and after's two sides, separated by semicolons (or one for all), e.g. "folder; text; film"; "none" clears them. Objects and symbols, never people: laptop, desktop, phone, server, database, cloud, code, terminal, document, folder, video, microphone, mail, chat, clock, money, growth, check, cross, lock, idea, rocket and more (an unknown name's error lists them all).
+    /// Icons by name: a title's one, or one for each of a list's points, a flow's steps or a before and after's two sides, separated by semicolons (or one for all), e.g. "folder; text; film"; "none" clears them. Objects and symbols, never people: laptop, desktop, phone, server, database, cloud, code, terminal, document, folder, video, microphone, mail, chat, clock, money, growth, check, cross, lock, idea, rocket and more (an unknown name's error lists them all). A stage's one illustration: video (a player with stars and reactions), reviews (cards of five-star reviews), growth (a dashboard whose bars climb), chat (a conversation with a reaction) or browser (a web page with a button pressed).
     #[arg(long)]
     #[serde(default)]
     pub icon: Option<String>,
@@ -7911,9 +7912,8 @@ impl Command for GraphicCmd {
             icon: self.icon.clone(),
         };
         let (op, what) = crate::graphics::place_op(&p, &edit, &segs, &args)?;
-        // Behind the speaker is drawn with the person cut-out model.
         let behind = |b: &str| b.split(',').any(|x| x.trim() == "behind");
-        if self.blend.as_deref().is_some_and(behind) {
+        if self.blend.as_deref().is_some_and(behind) || self.layout == Some(GraphicLayout::Stage) {
             ctx.tools.cutout_model()?;
         }
         // A video's first graphic, with no look chosen: one is proposed first.
@@ -8028,7 +8028,7 @@ pub struct GraphicPreviewCmd {
     #[arg(long, alias = "id")]
     #[serde(default, alias = "id")]
     pub item: Option<String>,
-    /// Or one not placed yet: "stat", "title" (the default), "lower", "quote", "phrase", "list", "flow", "compare" or "chart" (a mark is looked at with --item, on its picture).
+    /// Or one not placed yet: "stat", "title" (the default), "lower", "quote", "phrase", "list", "flow", "compare", "chart" or "stage" (drawn without the speaker, who is cut out once it's placed; a mark is looked at with --item, on its picture).
     #[arg(long, value_enum)]
     #[serde(default)]
     pub layout: Option<GraphicLayout>,

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! stdout carries protocol messages only; progress and logs go to stderr.
 
 use std::collections::HashMap;

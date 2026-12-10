@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Kept outside React: the Color panel writes it on every pointer move and the
 // preview reads it without re-rendering anything. It holds only what's
 // changing, in two forms:

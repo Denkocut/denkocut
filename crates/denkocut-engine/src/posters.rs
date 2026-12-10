@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Kept in `.denkocut/cache/posters/`, named after the file's fingerprint,
 //! so a changed file gets a new one.
 

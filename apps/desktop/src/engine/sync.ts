@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Syncs run beside the task queue so editing goes on. The version being edited
 // is held only while someone works in this window, so an app left open doesn't
 // keep others out. Footage moves in a run of its own (`--footage`), so a long

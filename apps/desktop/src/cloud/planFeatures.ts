@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Only what's built is listed; prices and credits come from the cloud. Rows the
 // app can already lock read their plan from FIRST_PLAN in rules.ts, so the table
 // and the locked cards can't disagree.

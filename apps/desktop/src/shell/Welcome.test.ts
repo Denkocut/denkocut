@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { describe, expect, it } from "vitest";
 import type { DefaultAgent } from "../lib/prefs";
 import { connectedJustNow, firstStep } from "./Welcome";

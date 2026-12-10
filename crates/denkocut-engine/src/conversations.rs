@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Conversations aren't edit content, so their times are wall-clock times.
 //! Entries with a field named like a key or token are refused, so no key is
 //! ever written to the project.

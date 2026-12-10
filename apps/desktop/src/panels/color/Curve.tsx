@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // A drag shows on screen and in the preview while it moves; one change runs
 // when it's let go.
 

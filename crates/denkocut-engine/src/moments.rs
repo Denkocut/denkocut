@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! B-roll moments: stretches of the transcript marked as places for a
 //! graphic or one of your own clips, each with a short brief of what to
 //! show.

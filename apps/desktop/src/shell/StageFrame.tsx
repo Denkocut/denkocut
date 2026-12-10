@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // The timecode is written straight to the page while playing, so playback
 // never re-renders this component.
 

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // The nine side-panel tabs, in rail order.
 
 import type { Tab } from "../state/prefs";

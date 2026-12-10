@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Whisper's word timings come from its DTW token alignment (much more
 //! accurate than its segment timestamps, which drift late around pauses).
 //! Each token's DTW time marks roughly where it ends. Parakeet times every

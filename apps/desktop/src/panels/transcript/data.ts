@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Every edit is one engine command applied at once (`--apply`), so it lands in
 // Changes as "Cut by you" and Ctrl+Z undoes it; nothing is edited locally.
 

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Reference videos: the person's own videos, studied so their agent
 //! can write their editing preferences (preferences.rs). They're kept in one
 //! DenkoCut project of their own on this computer, outside any video's

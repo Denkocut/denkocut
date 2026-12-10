@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Outside React so the pick is kept after the Transcript tab closes.
 
 import { useSyncExternalStore } from "react";

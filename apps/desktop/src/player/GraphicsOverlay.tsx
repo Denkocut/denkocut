@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // React only creates the layers. The playback clock tells them the time and
 // they draw straight to the page, at most once per frame of the edit, the
 // newest frame winning when loading falls behind.

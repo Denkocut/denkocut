@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Turns the JSON lines Claude Code or Codex prints (src-tauri/src/agents_cli.rs)
 // into the same conversation entries the built-in agent makes. Every line is
 // validated before use; anything unknown is skipped. Only DenkoCut's own tools

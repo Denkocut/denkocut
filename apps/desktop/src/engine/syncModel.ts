@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-
 import { z } from "zod";
 
 const HoldSchema = z.object({ version: z.string(), user: z.object({ name: z.string() }), until: z.number() });

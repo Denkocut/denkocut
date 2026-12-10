@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // The export (FFmpeg) is the exact result; this follows it closely.
 
 /** Percent of the frame, degrees, percent. */

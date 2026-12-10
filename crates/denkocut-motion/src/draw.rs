@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Components say what goes where at a time and never touch the rasteriser.
 //! The same list is painted, read by the checks and compared between two
 //! times to see how fast things move, for motion blur.

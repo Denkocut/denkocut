@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Every video and still is looked at once, on this computer, a frame every
 //! `EVERY` seconds, and each frame is turned into a CLIP embedding (OpenAI's
 //! CLIP ViT-B/32, MIT licence, an 8-bit ONNX build run with tract).

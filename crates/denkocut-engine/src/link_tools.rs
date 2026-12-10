@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! The programs that download YouTube links (references.rs): yt-dlp, and
 //! Deno, which runs YouTube's player script for it with no file or network
 //! access. DenkoCut doesn't ship them, because yt-dlp has to keep up with

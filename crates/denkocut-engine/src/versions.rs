@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Every line of `history.jsonl` belongs to a version: its `version` field,
 //! or "main" when it has none. A `fork` line starts a version as a copy of
 //! another one as it stood at that line. A version's history is its

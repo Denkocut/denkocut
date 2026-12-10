@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Which change is selected lives here so the panel, the timeline's bands and
 // the transport agree. Every decision is an engine command, then a refresh;
 // nothing is decided locally.

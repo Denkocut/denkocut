@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Claude Code and Codex report which models this person can use and their
 // default (nothing is spent). A list is kept for the session; one that failed
 // is read again next time.

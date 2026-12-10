@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Never keys or project content. Storage can be missing, so every read is
 // checked and every value falls back to the design's default.
 

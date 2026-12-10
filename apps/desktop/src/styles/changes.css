@@ -1,4 +1,3 @@
-/* SPDX-License-Identifier: AGPL-3.0-only */
 /*
  * Moving between rows changes instantly (it happens many times a minute), and
  * `.kb` turns transitions off for keyboard decisions. The bands never

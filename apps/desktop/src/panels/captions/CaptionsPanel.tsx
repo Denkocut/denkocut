@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Captions are made from the transcript's words, so fixing a word there fixes
 // its caption until you type a caption yourself.
 

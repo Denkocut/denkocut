@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! A project that uses none of the phase 3 features (J and L cuts, sound
 //! crossfades, gaps, inserts, the new transition kinds, versions) renders
 //! with exactly the FFmpeg arguments and filter graph it had before them.

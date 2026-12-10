@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Every command's name, description and input schema is a contract agents
 //! rely on, so this test fails when any of them changes: a change to the
 //! contract is always on purpose and visible in review.

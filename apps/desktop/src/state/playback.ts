@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // Runs outside React: one requestAnimationFrame loop advances the time while
 // playing and tells its listeners (the player, the timeline's playhead, the
 // timecode), which write straight to the page. The store's `playhead` is only

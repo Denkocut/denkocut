@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from "vitest";
 import { TimelineV2Schema } from "../engine/timeline";
 import { placed as placedItem } from "../timeline/testTimeline";
@@ -111,6 +110,24 @@ describe("placedGraphics", () => {
     expect(over(timeline([[0, 5, 0], [5.5, 12.5, 5]])).phrase).not.toBe(whole);
     // Half a second cut before it: it starts half a second sooner, over the same words.
     expect(over(timeline([[0, 1, 0], [1.5, 12.5, 1]], 3.5)).phrase).toBe(whole);
+  });
+
+  it("redraws a stage when the speaker's piece moves under it, and a key phrase only for its words", () => {
+    const withStage = (keyframes: { at: number; values: { x: number } }[] | null) => {
+      const t = timeline([[0, 12, 0]]);
+      const stage = item("stage", 0, 4, { kind: "graphic", graphic: { layout: "stage", main: "Reviews sell", seconds: 4 } });
+      return over(
+        TimelineV2Schema.parse({
+          ...t,
+          segments: [{ ...t.segments[0]!, keyframes }],
+          tracks: [{ ...t.tracks[0]!, items: [...t.tracks[0]!.items, stage] }, ...t.tracks.slice(1)],
+        }),
+      );
+    };
+    const still = withStage(null);
+    const moved = withStage([{ at: 0.4, values: { x: 21 } }]);
+    expect(moved.stage).not.toBe(still.stage);
+    expect(moved.phrase).toBe(still.phrase);
   });
 
   it("redraws a mark when its picture moves, and keeps every layout's content", () => {

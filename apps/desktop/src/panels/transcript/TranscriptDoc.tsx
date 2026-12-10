@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // It has to stay fast for a two-hour transcript, so:
 // - paragraphs re-render only when what they show changes (`sig`), and the
 //   ones off screen skip layout (content-visibility);

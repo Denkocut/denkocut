@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 // React renders the box from the settings; the playback clock writes the
 // caption's words and the lit word straight to the page, so playing never
 // re-renders anything here. While dragging, the caption follows the pointer by

@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: AGPL-3.0-only
 //! Sources (the curves and constants as published by each maker, checked
 //! against their reference values in the tests):
 //! - Rec. 709 OETF: ITU-R BT.709-6.
