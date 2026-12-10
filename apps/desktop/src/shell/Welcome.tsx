@@ -9,6 +9,7 @@ import { openDefaultAgentSetup, useAgent } from "../agent/store";
 import wolfPlug from "../assets/wolf-plug.svg";
 import wolfPlugged from "../assets/wolf-plugged.svg";
 import wolfStudy from "../assets/wolf-study.svg";
+import { ensureSpeechModel } from "../engine/transcription";
 import { saveWelcomed, type DefaultAgent } from "../lib/prefs";
 import { useApp } from "../state/store";
 import { openPreferences, PreferencesText, usePreferencesText } from "../taste/PreferencesDialog";
@@ -63,6 +64,8 @@ export function Welcome({ onDone }: { onDone: () => void }) {
 
   const finish = () => {
     saveWelcomed();
+    // So the model is ready by the time the first folder opens.
+    void ensureSpeechModel();
     onDone();
   };
   const inBackground = () => {

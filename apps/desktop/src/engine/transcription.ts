@@ -80,6 +80,31 @@ export async function downloadModel(engine: SpeechEngine, total: number): Promis
   }
 }
 
+function downloadsDone(): Promise<void> {
+  if (!useTranscription.getState().downloading) return Promise.resolve();
+  return new Promise((resolve) => {
+    const stop = useTranscription.subscribe((s) => {
+      if (s.downloading) return;
+      stop();
+      resolve();
+    });
+  });
+}
+
+/** Null when transcribing can go ahead; otherwise why the model still isn't here. */
+export async function ensureSpeechModel(): Promise<string | null> {
+  await downloadsDone();
+  const settings = await getTranscription().catch(() => null);
+  const engine = settings?.engines.find((e) => e.id === settings.engine);
+  if (!engine?.model || engine.model.found) return null;
+  await downloadModel(engine.id, engine.model.bytes);
+  // downloadModel returns at once when another caller's download is running.
+  await downloadsDone();
+  const failed = useTranscription.getState().failed;
+  if (failed?.engine !== engine.id) return null;
+  return failed.stopped ? `The ${engine.name} download was stopped at ${failed.stopped}. Try again to carry on.` : `Couldn't download ${engine.name}: ${failed.error}`;
+}
+
 /** What's downloaded stays, and the next download carries on. */
 export async function stopDownload(): Promise<void> {
   useTranscription.setState((s) => (s.downloading ? { downloading: { ...s.downloading, stopping: true } } : s));

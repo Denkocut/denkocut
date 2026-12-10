@@ -43,7 +43,7 @@ jobs:
       - id: create
         name: Create the draft
         run: |
-          # Listing releases straight after creating one can miss it, and tauri-action skips the upload on an empty id.
+          # The id comes from the create call: listing releases straight after can miss the new one.
           id=$(gh api -X POST "repos/$REPO/releases" -f tag_name="$TAG" -f name="DenkoCut $TAG" -F draft=true --jq .id)
           if [ -z "$id" ]; then
             echo "::error::GitHub returned no release id."

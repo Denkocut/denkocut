@@ -210,6 +210,12 @@ span.chip.sel {
 .tr-wait {
   padding-top: 2px;
 }
+.tr-download {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-inline: 18px;
+}
 .btn.tr-engine {
   max-width: 160px;
   padding-inline-end: 8px; /* 2px less on the caret's side */

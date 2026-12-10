@@ -370,17 +370,13 @@ fn codex_signed_in(status: Option<(Option<i32>, String)>) -> Option<bool> {
 fn detect(runtime: Runtime) -> Detection {
     let name = runtime.name();
     let Some(program) = locate(runtime) else {
-        let how = match runtime {
-            Runtime::Claude => "Install it from code.claude.com, then try again.",
-            Runtime::Codex => "Install it with npm install -g @openai/codex, then try again.",
-        };
         return Detection {
             found: false,
             version: None,
             signed_in: None,
             ready: false,
             path: None,
-            message: format!("{name} isn't on this computer. {how}"),
+            message: format!("{name} isn't on this computer."),
         };
     };
     let timeout = Duration::from_secs(15);

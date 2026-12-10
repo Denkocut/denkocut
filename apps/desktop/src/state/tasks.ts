@@ -2,7 +2,7 @@
 // same ones the CLI and MCP run), then a refresh.
 
 import { getStatus, onProgress, runInBackground, type Status, type Target } from "../engine";
-import { getTranscription } from "../engine/transcription";
+import { ensureSpeechModel, getTranscription, useTranscription } from "../engine/transcription";
 import { lookThrough } from "../engine/find";
 import { measureMix } from "../engine/mix";
 import { findFaces, makeProxies } from "../engine/proxy";
@@ -109,8 +109,17 @@ async function ensureTranscripts(): Promise<void> {
   if (wanted.length === 0) return;
   for (const c of wanted) asked.add(c.id);
   const settings = await getTranscription().catch(() => null);
-  const engine = settings?.engines.find((e) => e.id === settings.engine);
-  if (!engine || engine.cloud || !engine.ready || asked !== transcribeAsked) return;
+  let engine = settings?.engines.find((e) => e.id === settings.engine);
+  if (!engine || engine.cloud || asked !== transcribeAsked) return;
+  if (engine.model && !engine.model.found) {
+    transcribing = true;
+    // On failure the Transcript panel's Transcribe tries again and says why.
+    const problem = await ensureSpeechModel().finally(() => (transcribing = false));
+    const after = useTranscription.getState().settings;
+    engine = after?.engines.find((e) => e.id === after.engine);
+    if (problem || !engine) return;
+  }
+  if (!engine.ready || asked !== transcribeAsked) return;
   const stale = () => asked !== transcribeAsked || useApp.getState().project?.path !== project.path;
   transcribing = true;
   coming = wanted.map((c) => c.id);

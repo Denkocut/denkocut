@@ -18,8 +18,9 @@ openrouter.ai        OpenRouter requests with the person's OpenRouter key (ai_fe
 api.deepgram.com     a clip's sound and the person's Deepgram key, only when they choose cloud transcription
 api.assemblyai.com   a clip's sound and the person's AssemblyAI key, only when they choose cloud transcription
 api.elevenlabs.io    a clip's sound and the person's ElevenLabs key, only when they choose cloud transcription
-api.github.com       asks for yt-dlp's and Deno's latest release; nothing of the person's is sent
-github.com           downloads those releases, and the app's updates (the updater in tauri.conf.json: latest.json, then the update it names), and install.ps1's CLI zip; nothing of the person's is sent
+api.github.com       asks for yt-dlp's and Deno's latest release, and serves the app's update files that latest.json names; nothing of the person's is sent
+github.com           downloads those releases, the updater's latest.json (tauri.conf.json), and install.ps1's CLI zip; nothing of the person's is sent
+claude.ai            Claude Code's install commands, shown for the person to copy when it's missing; the app itself sends nothing there
 huggingface.co       downloads speech models and the footage-search model; nothing of the person's is sent
 go.crisp.chat        the support chat page, in its own window with no access to the app, only when the person opens it; what they type goes to Crisp
 app.denkocut.com     made-up review links in the browser preview's fake cloud; nothing is sent

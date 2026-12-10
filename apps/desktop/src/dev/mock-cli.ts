@@ -31,8 +31,7 @@ export async function mockCliDetect(runtime: Runtime): Promise<unknown> {
   await new Promise((r) => window.setTimeout(r, 400));
   const name = NAMES[runtime];
   if (mode() === "missing") {
-    const how = runtime === "claude" ? "Install it from code.claude.com, then try again." : "Install it with npm install -g @openai/codex, then try again.";
-    return { found: false, version: null, signed_in: null, ready: false, path: null, message: `${name} isn't on this computer. ${how}` };
+    return { found: false, version: null, signed_in: null, ready: false, path: null, message: `${name} isn't on this computer.` };
   }
   const version = runtime === "claude" ? "2.1.332 (Claude Code)" : "codex-cli 0.155.1";
   const path = runtime === "claude" ? "C:\\Users\\you\\.local\\bin\\claude.exe" : "C:\\Users\\you\\AppData\\Roaming\\npm\\codex.cmd";

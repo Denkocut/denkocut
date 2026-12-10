@@ -9,7 +9,7 @@ import { runCliAgent, stopCliAgent } from "../agent/cli";
 import type { ConvEntry } from "../agent/thread";
 import { agentForStudy, connectionFor, useAgent } from "../agent/store";
 import { onBackgroundProgress, runInBackground } from "../engine";
-import { downloadModel, getTranscription, stopDownload, useTranscription } from "../engine/transcription";
+import { ensureSpeechModel, stopDownload, useTranscription } from "../engine/transcription";
 import { call, inTauri } from "../lib/bridge";
 import { errorText } from "../state/tasks";
 import { toast } from "../ui/Toast";
@@ -155,7 +155,8 @@ async function studyAfter(previous: Promise<void> | null, sources: string[]): Pr
   }
 
   // The videos are transcribed with the person's speech engine: its model first, if it isn't downloaded yet.
-  const missingModel = await speechModel();
+  // A cloud service with no key isn't stopped here: the videos are measured without their words, and each says so.
+  const missingModel = await ensureSpeechModel();
   if (over()) return;
   if (missingModel) {
     useStudy.setState({ phase: "failed", problem: missingModel });
@@ -204,20 +205,6 @@ async function studyAfter(previous: Promise<void> | null, sources: string[]): Pr
     return;
   }
   await write(agent, referencesProject, results);
-}
-
-/**
- * A cloud service with no key isn't stopped here: the videos are measured
- * without their words, and each says so.
- */
-async function speechModel(): Promise<string | null> {
-  const settings = await getTranscription().catch(() => null);
-  const engine = settings?.engines.find((e) => e.id === settings.engine);
-  if (!engine?.model || engine.model.found) return null;
-  await downloadModel(engine.id, engine.model.bytes);
-  const failed = useTranscription.getState().failed;
-  if (failed?.engine !== engine.id) return null;
-  return failed.stopped ? `The ${engine.name} download was stopped at ${failed.stopped}. Try again to carry on.` : `Couldn't download ${engine.name}: ${failed.error}`;
 }
 
 async function linkTools(): Promise<string | null> {

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { z } from "zod";
 import { getProposals, getWords, run, type MediaWords, type Proposal, type Status } from "../../engine";
 import type { Change } from "../../engine/timeline";
+import { ensureSpeechModel } from "../../engine/transcription";
 import { clip as shorten } from "../../lib/format";
 import { change, errorText, refresh, task, TRANSCRIBING } from "../../state/tasks";
 
@@ -62,6 +63,9 @@ export function bringBack(range: { media: string; from: number; to: number }, qu
 
 /** Throws so the panel can show why it failed. */
 export async function transcribe(project: string): Promise<void> {
+  // Outside the task queue, so editing goes on during a first download.
+  const problem = await ensureSpeechModel();
+  if (problem) throw new Error(problem);
   await task(
     TRANSCRIBING,
     async () => {

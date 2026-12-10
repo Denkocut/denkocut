@@ -134,6 +134,37 @@ export function TranscriptionSettings({ open, compact = false }: { open: boolean
   );
 }
 
+const engineName = (id: SpeechEngine) => useTranscription.getState().settings?.engines.find((e) => e.id === id)?.name ?? id;
+
+export function ModelDownload() {
+  const downloading = useTranscription((s) => s.downloading);
+  if (!downloading) return null;
+  const doneOf = `${Math.floor(downloading.done / 1e6)} of ${Math.ceil(downloading.total / 1e6)} MB`;
+  return (
+    <div className="settings-download">
+      <div className="settings-download-line">
+        <span role="status">
+          Downloading {engineName(downloading.engine)}: {doneOf}
+        </span>
+        <Button variant="ghost" disabled={downloading.stopping ? "Stopping…" : false} onClick={() => void stopDownload()}>
+          Stop
+        </Button>
+      </div>
+      <div
+        className="settings-meter"
+        role="progressbar"
+        aria-label={`Downloading ${engineName(downloading.engine)}`}
+        aria-valuemin={0}
+        aria-valuemax={downloading.total}
+        aria-valuenow={downloading.done}
+        aria-valuetext={doneOf}
+      >
+        <span style={{ transform: `scaleX(${Math.min(1, downloading.done / downloading.total)})` }} />
+      </div>
+    </div>
+  );
+}
+
 /**
  * Any download that's running shows here, whichever engine is chosen. Focus
  * moves to the next button when the one pressed goes away.
@@ -151,35 +182,11 @@ function Model({ engine, removable = true }: { engine: Transcription["engines"][
   }, [downloading?.engine, model?.found]);
 
   if (!model && !downloading) return null;
-  const name = (id: SpeechEngine) => useTranscription.getState().settings?.engines.find((e) => e.id === id)?.name ?? id;
   const here = downloading?.engine === engine.id;
-  const doneOf = downloading && `${Math.floor(downloading.done / 1e6)} of ${Math.ceil(downloading.total / 1e6)} MB`;
 
   return (
     <div className="settings-model" ref={box}>
-      {downloading && doneOf && (
-        <div className="settings-download">
-          <div className="settings-download-line">
-            <span role="status">
-              Downloading {name(downloading.engine)}: {doneOf}
-            </span>
-            <Button variant="ghost" disabled={downloading.stopping ? "Stopping…" : false} onClick={() => void stopDownload()}>
-              Stop
-            </Button>
-          </div>
-          <div
-            className="settings-meter"
-            role="progressbar"
-            aria-label={`Downloading ${name(downloading.engine)}`}
-            aria-valuemin={0}
-            aria-valuemax={downloading.total}
-            aria-valuenow={downloading.done}
-            aria-valuetext={doneOf}
-          >
-            <span style={{ transform: `scaleX(${Math.min(1, downloading.done / downloading.total)})` }} />
-          </div>
-        </div>
-      )}
+      <ModelDownload />
       {model && !here && model.found && !removable && (
         <div className="ag-key-saved">
           <Icon name="check" size={14} />
@@ -221,7 +228,7 @@ function Model({ engine, removable = true }: { engine: Transcription["engines"][
               </p>
             ))}
           <div>
-            <Button disabled={downloading ? `Wait for the ${name(downloading.engine)} download to finish.` : false} onClick={() => void downloadModel(engine.id, model.bytes)}>
+            <Button disabled={downloading ? `Wait for the ${engineName(downloading.engine)} download to finish.` : false} onClick={() => void downloadModel(engine.id, model.bytes)}>
               {failed?.engine !== engine.id ? `Download (${mb(model.bytes)})` : failed.stopped ? "Resume download" : "Download again"}
             </Button>
           </div>

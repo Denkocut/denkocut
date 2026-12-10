@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getTranscription, useTranscription } from "../../engine/transcription";
-import { TranscriptionSettings } from "../../shell/TranscriptionSettings";
+import { ModelDownload, TranscriptionSettings } from "../../shell/TranscriptionSettings";
 import { plural } from "../../lib/format";
 import { importMedia } from "../../state/project";
 import { useApp } from "../../state/store";
@@ -70,6 +70,7 @@ export function TranscriptPanel() {
   const progress = useApp((s) => s.progress);
   const { data, error, reload } = useTranscriptData(project?.path ?? null, status);
   const [failed, setFailed] = useState<string | null>(null);
+  const downloading = useTranscription((st) => st.downloading);
 
   const doc = useMemo(() => (status && data ? buildDoc(status, data.media, data.proposals, timeline) : null), [status, data, timeline]);
 
@@ -96,6 +97,13 @@ export function TranscriptPanel() {
     body = <EmptyState title="No speech found" text="Cut these clips on the timeline, or use them as B-roll." />;
   } else if (speaking.length === 0) {
     body = <EmptyState title="Nothing to transcribe" text="Add video or audio with speech, and what was said shows here to read and edit." action={<Button onClick={() => void importMedia()}>Add media</Button>} />;
+  } else if (downloading && untranscribed.length > 0 && !doc?.wordCount) {
+    body = (
+      <div className="tr-wait tr-download">
+        <ModelDownload />
+        <p className="field-hint">Transcribing starts when it&rsquo;s downloaded.</p>
+      </div>
+    );
   } else if (transcribing && !doc?.wordCount) {
     body = (
       <div className="tr-wait" aria-busy="true">

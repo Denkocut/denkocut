@@ -20,6 +20,7 @@ import { ChoiceChips, Field, Segmented, SelectField } from "../ui/controls";
 import { Dialog, DialogStep } from "../ui/Dialog";
 import { BrandMark, type BrandName } from "../ui/Brand";
 import { Icon, type IconName } from "../ui/Icon";
+import { onMac } from "../ui/keys";
 import { AREA_HINT, AREA_LABEL, AREAS, checkName, cliFlag, providerOf, suggestedName, terminalCommand, type Agent, type Area, type Runtime } from "./agents";
 import { detectCliAgent, type CliDetection } from "./cli";
 import { KIND_PROVIDER, LOCAL_APPS, localAddress, OPENROUTER_AUTO, openRouterModel, serviceAddress, kindOf, type AgentKind, type LocalAppId } from "./setup";
@@ -106,10 +107,12 @@ const CLAUDE_CHOICES = CLAUDE_MODELS.filter((m) => m.id.endsWith("-5-5"));
 
 const AREA_OPTIONS = AREAS.map((a) => ({ value: a, label: AREA_LABEL[a] }));
 
-/** When the runner found nothing and said nothing. */
-const INSTALL: Record<"claude" | "codex", string> = {
-  claude: "Claude Code isn’t on this computer. Install it with npm install -g @anthropic-ai/claude-code, sign in, then try again.",
-  codex: "Codex isn’t on this computer. Install it with npm install -g @openai/codex, sign in, then try again.",
+const SHELL = onMac ? "Terminal" : "PowerShell";
+
+// From code.claude.com/docs/en/setup: the Claude app's download doesn't install a claude command.
+const INSTALL: Record<"claude" | "codex", { command: string; signIn: string }> = {
+  claude: { command: onMac ? "curl -fsSL https://claude.ai/install.sh | bash" : "irm https://claude.ai/install.ps1 | iex", signIn: "claude" },
+  codex: { command: "npm install -g @openai/codex", signIn: "codex login" },
 };
 
 function runtimeOf(kind: AgentKind, via: Via): Runtime {
@@ -748,13 +751,20 @@ export function NewAgentDialog() {
             </Status>
           ) : (
             <Status tone="warn">
-              <span>{detect.result.message || INSTALL[kind === "codex" ? "codex" : "claude"]}</span>
-              <button type="button" className="linkbtn" onClick={() => runDetect(kind === "codex" ? "codex" : "claude")}>
+              {detect.result.found ? (
+                <span>{detect.result.message}</span>
+              ) : (
+                <span>
+                  {who} isn&rsquo;t on this computer. Run this in {SHELL} to install it, then run <code className="ag-inline-code">{INSTALL[cli].signIn}</code> to sign in, and try again.
+                </span>
+              )}
+              <button type="button" className="linkbtn" onClick={() => runDetect(cli)}>
                 Try again
               </button>
             </Status>
           ))}
       </div>
+      {detect.status === "done" && !detect.result.found && <CommandBox command={INSTALL[cli].command} />}
     </>
   );
 
