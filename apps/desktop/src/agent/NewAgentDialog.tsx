@@ -22,7 +22,7 @@ import { BrandMark, type BrandName } from "../ui/Brand";
 import { Icon, type IconName } from "../ui/Icon";
 import { onMac } from "../ui/keys";
 import { AREA_HINT, AREA_LABEL, AREAS, checkName, cliFlag, providerOf, suggestedName, terminalCommand, type Agent, type Area, type Runtime } from "./agents";
-import { detectCliAgent, type CliDetection } from "./cli";
+import { detectCliAgent, INSTALL, type CliDetection } from "./cli";
 import { KIND_PROVIDER, LOCAL_APPS, localAddress, OPENROUTER_AUTO, openRouterModel, serviceAddress, kindOf, type AgentKind, type LocalAppId } from "./setup";
 import { agentBySlug, agentError, chooseConnection, chooseDefaultAgent, closeNewAgent, createAgent, currentConversation, loadKeys, updateAgent, useAgent } from "./store";
 
@@ -109,11 +109,6 @@ const AREA_OPTIONS = AREAS.map((a) => ({ value: a, label: AREA_LABEL[a] }));
 
 const SHELL = onMac ? "Terminal" : "PowerShell";
 
-// From code.claude.com/docs/en/setup: the Claude app's download doesn't install a claude command.
-const INSTALL: Record<"claude" | "codex", { command: string; signIn: string }> = {
-  claude: { command: onMac ? "curl -fsSL https://claude.ai/install.sh | bash" : "irm https://claude.ai/install.ps1 | iex", signIn: "claude" },
-  codex: { command: "npm install -g @openai/codex", signIn: "codex login" },
-};
 
 function runtimeOf(kind: AgentKind, via: Via): Runtime {
   if (kind === "claude") return via === "here" ? "claude-chat" : via === "terminal" ? "claude-terminal" : via === "denkocut" ? "denkocut" : "anthropic";

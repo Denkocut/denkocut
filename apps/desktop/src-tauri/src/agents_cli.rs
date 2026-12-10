@@ -199,7 +199,18 @@ fn locate_in(runtime: Runtime, path_var: Option<&OsStr>, home: Option<&Path>) ->
             })
             .unwrap_or_default(),
         ),
-        Runtime::Codex => ("codex", Vec::new()),
+        // Where OpenAI's own installers put it.
+        Runtime::Codex => (
+            "codex",
+            home.map(|h| {
+                if cfg!(windows) {
+                    vec![h.join("AppData/Local/Programs/OpenAI/Codex/bin/codex.exe")]
+                } else {
+                    vec![h.join(".local").join("bin").join("codex")]
+                }
+            })
+            .unwrap_or_default(),
+        ),
     };
     // A GUI app on macOS gets a short PATH, so Homebrew's folders are tried too.
     let brew: Vec<PathBuf> = if cfg!(target_os = "macos") {
@@ -2091,6 +2102,24 @@ Make the cold open shorter"
         assert_eq!(found.path, script_only.join(format!("node{EXE}")));
         assert_eq!(found.lead.len(), 1);
         assert_eq!(Path::new(&found.lead[0]), script.as_path());
+    }
+
+    #[test]
+    fn codex_is_found_where_its_own_installer_puts_it_before_path_knows() {
+        let home =
+            std::env::temp_dir().join(format!("denkocut-cli-codex-home-{}", std::process::id()));
+        let bin = if cfg!(windows) {
+            home.join("AppData/Local/Programs/OpenAI/Codex/bin")
+        } else {
+            home.join(".local/bin")
+        };
+        std::fs::create_dir_all(&bin).unwrap();
+        let binary = bin.join(format!("codex{EXE}"));
+        std::fs::write(&binary, "").unwrap();
+        let found = locate_in(Runtime::Codex, None, Some(&home)).unwrap();
+        assert_eq!(found.path, binary);
+        assert!(found.lead.is_empty());
+        std::fs::remove_dir_all(&home).unwrap();
     }
 
     fn fake() -> Option<Program> {

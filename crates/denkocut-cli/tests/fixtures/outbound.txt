@@ -21,6 +21,7 @@ api.elevenlabs.io    a clip's sound and the person's ElevenLabs key, only when t
 api.github.com       asks for yt-dlp's and Deno's latest release and, for install.ps1, the app's installer; serves the app's update files that latest.json names; nothing of the person's is sent
 github.com           downloads those releases, the updater's latest.json (tauri.conf.json), and install.ps1's app installer and CLI zip; nothing of the person's is sent
 claude.ai            Claude Code's install commands, shown for the person to copy when it's missing; the app itself sends nothing there
+chatgpt.com          Codex's install commands, the same way; the app itself sends nothing there
 huggingface.co       downloads speech models and the footage-search model; nothing of the person's is sent
 go.crisp.chat        the support chat page, in its own window with no access to the app, only when the person opens it; what they type goes to Crisp
 app.denkocut.com     made-up review links in the browser preview's fake cloud; nothing is sent

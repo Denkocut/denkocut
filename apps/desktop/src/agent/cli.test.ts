@@ -208,6 +208,7 @@ describe("proposalIdsIn", () => {
 describe("exitMessage", () => {
   it("names the fix for the usual failures", () => {
     expect(exitMessage("claude", 1, "error: unknown option '--permission-prompts'", null)).toContain("claude update");
+    expect(exitMessage("codex", 1, "error: unexpected argument '--foo'", null)).toContain("chatgpt.com/codex/install");
     expect(exitMessage("claude", 1, "Invalid API key · Please run /login", null)).toContain("isn't signed in");
     expect(exitMessage("codex", 1, "", "You've hit your usage limit.")).toContain("usage limit");
     expect(exitMessage("codex", null, "", null)).toBe("Codex stopped unexpectedly.");

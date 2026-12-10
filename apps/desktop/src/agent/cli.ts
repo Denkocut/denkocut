@@ -7,6 +7,7 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { z } from "zod";
 import { inTauri } from "../lib/bridge";
+import { onMac } from "../ui/keys";
 import type { AgentMode } from "../lib/prefs";
 import type { Agent, Area } from "./agents";
 import type { ConvEntry } from "./thread";
@@ -326,11 +327,18 @@ class RunState {
   }
 }
 
+// From code.claude.com/docs/en/setup and github.com/openai/codex: the Claude app's download doesn't install a
+// claude command, and OpenAI's own installers need no Node, unlike npm's.
+export const INSTALL: Record<CliRuntime, { command: string; signIn: string }> = {
+  claude: { command: onMac ? "curl -fsSL https://claude.ai/install.sh | bash" : "irm https://claude.ai/install.ps1 | iex", signIn: "claude" },
+  codex: { command: onMac ? "curl -fsSL https://chatgpt.com/codex/install.sh | sh" : "irm https://chatgpt.com/codex/install.ps1 | iex", signIn: "codex login" },
+};
+
 export function exitMessage(runtime: CliRuntime, code: number | null, stderr: string, lastError: string | null): string {
   const name = NAMES[runtime];
   const text = `${stderr}\n${lastError ?? ""}`;
   if (/unknown option|unexpected argument|unrecognized|wasn't expected/i.test(text)) {
-    const update = runtime === "claude" ? "claude update" : "npm install -g @openai/codex";
+    const update = runtime === "claude" ? "claude update" : INSTALL.codex.command;
     return `This version of ${name} doesn't know an option Chat here needs. Run ${update} in a terminal, then try again.`;
   }
   if (/not logged in|log in|login|sign in|authenticat|unauthori[sz]ed|401/i.test(text)) {
