@@ -3,6 +3,8 @@
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-for-dark.png">
     <img alt="DenkoCut" src=".github/assets/logo-for-light.png" width="300">
   </picture>
+  &nbsp;
+  <img alt="" src=".github/assets/wolf-wave.svg" width="104">
 </p>
 
 <p align="center">
@@ -37,7 +39,7 @@
   <a href="#use-it-from-an-agent" title="LM Studio, on your computer"><img alt="LM Studio" src=".github/agents/lm-studio.svg" width="36"></a>
 </p>
 
-<img alt="The DenkoCut editor on a talking-head take: the transcript with cut words marked, a figure from the speech on screen with captions, the agent's reply to a brief, and the timeline." src=".github/assets/hero.webp">
+<img alt="The DenkoCut editor on a talking-head take: the transcript with cut words marked, the speaker cut out in front of a designed set with the $97,000 figure from his speech and captions, the agent's reply to a brief, and the timeline." src=".github/assets/hero.webp">
 
 <br>
 
