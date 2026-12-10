@@ -88,6 +88,16 @@
 | **Sound** | Voice clean-up, levels, room tone, loudness for social |
 | **Export** | 16:9, 9:16, square, 4K, ProRes, MP3, WAV; vertical follows the face |
 
+## Install
+
+**Windows**: the app and the CLI, in PowerShell:
+
+```powershell
+irm https://denkocut.com/install.ps1 | iex
+```
+
+**macOS**: download the `.dmg` from [the latest release](https://github.com/denkocut/denkocut/releases/latest).
+
 ## Build from source
 
 Needs Rust, Node.js 22+, pnpm, FFmpeg and whisper.cpp ([setup](CONTRIBUTING.md#set-up)).
@@ -146,4 +156,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Coding agents start at [AGENTS.md](AGENT
 
 ## License
 
-[AGPL-3.0](LICENSE), except `spec/` and `plugins/` (Apache-2.0). Contributions are accepted under Apache-2.0
+[AGPL-3.0](LICENSE), except `spec/` and `plugins/` (Apache-2.0). Contributions are accepted under Apache-2.0.
