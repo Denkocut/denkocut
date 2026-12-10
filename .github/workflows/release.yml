@@ -43,8 +43,13 @@ jobs:
       - id: create
         name: Create the draft
         run: |
-          gh release create "$TAG" --repo "$REPO" --draft --verify-tag --title "DenkoCut $TAG" --notes ""
-          echo "id=$(gh api "repos/$REPO/releases" --jq ".[] | select(.tag_name == \"$TAG\") | .id")" >> "$GITHUB_OUTPUT"
+          # Listing releases straight after creating one can miss it, and tauri-action skips the upload on an empty id.
+          id=$(gh api -X POST "repos/$REPO/releases" -f tag_name="$TAG" -f name="DenkoCut $TAG" -F draft=true --jq .id)
+          if [ -z "$id" ]; then
+            echo "::error::GitHub returned no release id."
+            exit 1
+          fi
+          echo "id=$id" >> "$GITHUB_OUTPUT"
 
       # The app runs FFmpeg 9.1 (GPL) as its own program: its source goes with every release.
       - name: Attach FFmpeg's source
@@ -69,6 +74,16 @@ jobs:
             target: x86_64-apple-darwin
     runs-on: ${{ matrix.os }}
     steps:
+      - name: Refuse to build without a release to upload to
+        shell: bash
+        env:
+          RELEASE_ID: ${{ needs.draft.outputs.id }}
+        run: |
+          if [ -z "$RELEASE_ID" ]; then
+            echo "::error::The draft job passed no release id."
+            exit 1
+          fi
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
