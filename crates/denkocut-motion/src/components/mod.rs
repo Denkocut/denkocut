@@ -354,10 +354,49 @@ impl Component {
                 out.extend(items);
                 out
             }
+            (Place::Behind { .. }, _) => {
+                // Dimmed, the room keeps the words readable even over a bright window.
+                let shown = kit.enter(t, 0.0, 0.5).clamp(0.0, 1.0) * (1.0 - kit.exit(t));
+                let dim = Color {
+                    a: 255,
+                    ..kit.look.surface
+                };
+                let (w, h) = (kit.width, kit.height);
+                let mut out = vec![Item::Plate {
+                    rect: Rect::new(0.0, 0.0, w, h),
+                    radius: 0.0,
+                    color: dim.fade(ROOM_DIM * shown),
+                }];
+                // A lens-like falloff at the edges draws the eye to the speaker and the words.
+                let reach = 0.22 * w.max(h);
+                for edge in [
+                    Rect::new(-reach, -reach, 0.0, h + reach),
+                    Rect::new(w, -reach, w + reach, h + reach),
+                    Rect::new(-reach, -reach, w + reach, 0.0),
+                    Rect::new(-reach, h, w + reach, h + reach),
+                ] {
+                    out.push(Item::Shadow {
+                        rect: edge,
+                        radius: 0.0,
+                        blur: reach * 0.5,
+                        color: Color {
+                            r: 0,
+                            g: 0,
+                            b: 0,
+                            a: 255,
+                        }
+                        .fade(0.55 * shown),
+                    });
+                }
+                out.extend(items);
+                out
+            }
             _ => items,
         }
     }
 }
+
+pub(crate) const ROOM_DIM: f64 = 0.62;
 
 /// How long a graphic takes to leave at a look's pace: about half as long
 /// as an entrance, and never more than a quarter of the graphic.

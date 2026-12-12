@@ -882,6 +882,9 @@ pub(crate) fn place_for(
     };
     let tall = height > width;
     let behind = g.blend.iter().any(|b| b == "behind");
+    if behind && g.layout == "phrase" {
+        return phrase_behind(&faces);
+    }
     if behind {
         // Behind the speaker, the whole person hides it, not just the face:
         // head and hair above it, shoulders and body down to the frame's edge.
@@ -896,6 +899,27 @@ pub(crate) fn place_for(
         faces = faces.iter().map(|f| room.moves(f)).collect();
     }
     spot_for(&g.layout, usual, &faces, &captions, tall, behind)
+}
+
+fn phrase_behind(faces: &[crate::faces::Face]) -> Place {
+    let thousandths = |v: f64| (v.clamp(0.0, 1.0) * 1000.0).round() as i32;
+    match faces
+        .iter()
+        .max_by(|a, b| (a.w * a.h).total_cmp(&(b.w * b.h)))
+    {
+        Some(f) => Place::Behind {
+            x: thousandths(f.x),
+            y: thousandths(f.y),
+            w: thousandths(f.w),
+            h: thousandths(f.h),
+        },
+        None => Place::Behind {
+            x: 450,
+            y: 250,
+            w: 100,
+            h: 180,
+        },
+    }
 }
 
 /// A stage's headline goes on the side away from the speaker: where their
@@ -1575,10 +1599,16 @@ fn hidden_share(
     let masks = only.masks(tools)?;
     let mut rgba = frame.rgba.clone();
     only.apply(&masks, i, (frame.width, frame.height), &mut rgba);
+    // Only the words count: the dimmed room around them is fainter than this.
+    let least = match d.place {
+        Place::Behind { .. } => 230,
+        _ => 0,
+    };
     let alpha = |px: &[u8]| {
         px.as_chunks::<4>()
             .0
             .iter()
+            .filter(|p| p[3] > least || least == 0)
             .map(|p| p[3] as f64)
             .sum::<f64>()
     };
@@ -3210,6 +3240,28 @@ mod tests {
             assert_ne!(base, other);
         }
         assert!(drawn(&g("custom", ""), &t, (1920, 1080), 30, Place::Usual).is_none());
+    }
+
+    #[test]
+    fn a_phrase_behind_the_speaker_is_set_around_the_largest_face() {
+        let face = |x: f64, y: f64, w: f64, h: f64| crate::faces::Face {
+            x,
+            y,
+            w,
+            h,
+            score: 0.9,
+        };
+        let faces = [face(0.1, 0.1, 0.05, 0.08), face(0.509, 0.208, 0.135, 0.32)];
+        assert_eq!(
+            phrase_behind(&faces),
+            Place::Behind {
+                x: 509,
+                y: 208,
+                w: 135,
+                h: 320
+            }
+        );
+        assert!(matches!(phrase_behind(&[]), Place::Behind { .. }));
     }
 
     #[test]

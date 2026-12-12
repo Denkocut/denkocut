@@ -8,6 +8,8 @@ use crate::Place;
 
 /// How long a word takes to come up, at pace 1.
 const RISE: f64 = 0.38;
+/// Past this size a short word stops reading as a line and becomes a shape.
+const BEHIND_MOST: f64 = 330.0;
 
 pub(crate) struct Phrase {
     kit: Kit,
@@ -19,6 +21,7 @@ pub(crate) struct Phrase {
     marked: Vec<bool>,
     /// A soft shade behind each line, so it reads on the shot.
     shade: bool,
+    backing: Color,
     pub(super) plate: Rect,
 }
 
@@ -66,6 +69,9 @@ impl Phrase {
         place: Place,
         fonts: &mut Fonts,
     ) -> Phrase {
+        if let Place::Behind { x, y, w, h } = place {
+            return Phrase::behind(kit, phrase, marked, beats, [x, y, w, h], fonts);
+        }
         let u = kit.u;
         let room = if kit.portrait() {
             kit.width * 0.84
@@ -84,6 +90,134 @@ impl Phrase {
         };
         let at = Point::new((kit.width - block.width) / 2.0, bottom - block.height);
         Phrase::set(kit, block, at, marked, beats, 0.12, true)
+    }
+
+    /// Never a spot that covers a marked word, when any spot keeps it clear.
+    fn behind(
+        kit: Kit,
+        phrase: &str,
+        marked: &str,
+        beats: &[f64],
+        face: [i32; 4],
+        fonts: &mut Fonts,
+    ) -> Phrase {
+        let phrase = phrase.trim();
+        let (w, h) = (kit.width, kit.height);
+        let [fx, fy, fw, fh] = face.map(|v| v as f64 / 1000.0);
+        let (fx, fy, fw, fh) = (fx * w, fy * h, fw * w, fh * h);
+        let person = [
+            Rect::new(fx - 0.2 * fw, fy - 0.5 * fh, fx + 1.2 * fw, fy + 1.0 * fh),
+            Rect::new(fx - 1.3 * fw, fy + 0.95 * fh, fx + 2.3 * fw, h),
+        ];
+        let (top, bottom) = if kit.portrait() {
+            (0.13 * h, 0.81 * h)
+        } else {
+            (0.06 * h, 0.94 * h)
+        };
+        let side = w * 0.06;
+        let mut style = kit.display(200.0);
+        style.leading = 0.92;
+        style.tracking = style.tracking.min(-0.02);
+        let most = BEHIND_MOST * kit.u;
+        let one = fonts.lay_out(phrase, &style, None, Align::Center);
+        let count = phrase.split_whitespace().count();
+        let texts: Vec<String> = one.words.iter().map(|w| w.text.clone()).collect();
+        let marks = marked_words(&texts, marked);
+        // A little past the head's edge too, so a word can tuck behind.
+        let head = person[0];
+        let areas = [
+            (side, w - side, Align::Center),
+            (side, (head.x0 + 0.04 * w).min(w - side), Align::Start),
+            (side, head.x0.min(w - side), Align::Start),
+            ((head.x1 - 0.04 * w).max(side), w - side, Align::End),
+            (head.x1.max(side), w - side, Align::End),
+        ];
+        let mut best: Option<(f64, Block, Point)> = None;
+        for lines in 1..=4usize {
+            if lines > count || (lines == 1 && count > 3) {
+                continue;
+            }
+            let wrap = one.width / lines as f64 * 1.12;
+            let shape = fonts.balanced(phrase, &style, wrap, Align::Center);
+            if shape.lines.len() != lines {
+                continue;
+            }
+            for &(left, right, align) in &areas {
+                let room = right - left;
+                if room < 0.25 * w {
+                    continue;
+                }
+                let k = (room / shape.width.max(1.0))
+                    .min((bottom - top) / shape.height.max(1.0))
+                    .min(most / style.size);
+                let mut sized = style.clone();
+                sized.size *= k;
+                let block = fonts.balanced(phrase, &sized, wrap * k, align);
+                let x = match align {
+                    Align::Start => left,
+                    Align::End => right - block.width,
+                    _ => (w - block.width) / 2.0,
+                };
+                // Tight leading lets the letters reach past the lines' box.
+                let ink = block
+                    .words
+                    .iter()
+                    .fold(Rect::new(0.0, 0.0, 0.0, block.height), |a, w| {
+                        a.union(w.rect)
+                    });
+                let fit = |y: f64| y.min(bottom - ink.y1).max(top - ink.y0);
+                for y in [
+                    fit(fy + fh / 2.0 - block.height / 2.0),
+                    fit(fy - 0.5 * fh - block.height),
+                    fit((top + bottom - block.height) / 2.0),
+                ] {
+                    let at = Point::new(x, y);
+                    let covered: f64 = block
+                        .words
+                        .iter()
+                        .enumerate()
+                        .map(|(n, word)| {
+                            let marked = marks.get(n) == Some(&true);
+                            // A marked word's highlighter reaches past it.
+                            let pad = if marked { 0.06 * block.size } else { 0.0 };
+                            let r = word.rect.inflate(pad, 0.0) + at.to_vec2();
+                            let area = r.area().max(1.0);
+                            let hidden = person
+                                .iter()
+                                .map(|p| r.intersect(*p).area())
+                                .sum::<f64>()
+                                .min(area);
+                            // A word tucked slightly behind reads as depth; a marked one must show whole.
+                            let share = hidden / area;
+                            if marked {
+                                share * 3.0 + if share > 0.02 { 1.0 } else { 0.0 }
+                            } else {
+                                (share - 0.15).max(0.0)
+                            }
+                        })
+                        .sum::<f64>()
+                        / block.words.len().max(1) as f64;
+                    let cost = covered
+                        + (1.0 - block.size / most).max(0.0) * 0.5
+                        + ((at.x + block.width / 2.0 - w / 2.0).abs() / w) * 0.1;
+                    if best.as_ref().is_none_or(|(c, _, _)| cost < *c) {
+                        best = Some((cost, block.clone(), at));
+                    }
+                }
+            }
+        }
+        let Some((_, block, at)) = best else {
+            return Phrase::set(kit, one, Point::new(side, top), marked, beats, 0.2, false);
+        };
+        let dim = Color {
+            a: 255,
+            ..kit.look.surface
+        }
+        .fade(super::ROOM_DIM);
+        Phrase {
+            backing: dim,
+            ..Phrase::set(kit, block, at, marked, beats, 0.2, false)
+        }
     }
 
     /// `block` with its top left at `at`; its first word comes up `first`
@@ -145,6 +279,12 @@ impl Phrase {
             at.x + block.width + pad,
             at.y + block.height + pad * 0.5,
         );
+        // The shade is soft at its edges, so the text checks read it at half strength.
+        let backing = Color {
+            a: (kit.look.surface.a as f64 * 0.6).round() as u8,
+            ..kit.look.surface
+        }
+        .fade(0.5);
         Phrase {
             kit,
             block,
@@ -153,6 +293,7 @@ impl Phrase {
             bars,
             marked,
             shade,
+            backing,
             plate,
         }
     }
@@ -183,9 +324,7 @@ impl Phrase {
                 });
             }
         }
-        // The text checks read words against the shade at half its
-        // strength: it's soft at its edges.
-        let backing = Some(shade.fade(0.5));
+        let backing = Some(self.backing);
         Reveal {
             block: &self.block,
             origin: self.at,

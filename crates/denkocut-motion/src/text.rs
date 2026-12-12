@@ -90,6 +90,7 @@ impl Block {
 pub(crate) enum Align {
     Start,
     Center,
+    End,
 }
 
 /// The family name inside a .ttf or .otf font file, as other programs
@@ -186,6 +187,7 @@ impl Fonts {
         let alignment = match align {
             Align::Start => Alignment::Start,
             Align::Center => Alignment::Center,
+            Align::End => Alignment::End,
         };
         layout.set_alignment(alignment, AlignmentOptions::default());
         layout.break_all_lines(wrap.map(|w| w as f32));

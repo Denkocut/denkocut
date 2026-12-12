@@ -26,7 +26,7 @@ pub use text::font_family;
 
 /// Bump it when the same [`Graphic`] would draw differently, so frames
 /// cached by an older version are drawn again.
-pub const RENDERER: u32 = 4;
+pub const RENDERER: u32 = 5;
 
 use components::Component;
 
@@ -79,6 +79,11 @@ pub enum Place {
     /// thousandths of the frame's width and height: off the speaker's face
     /// and the captions, at its own size.
     Moved { dx: i32, dy: i32 },
+    /// In the room behind the speaker, who is cut out to stand in front: the
+    /// room dims and a key phrase is set across it, as large as it fits,
+    /// keeping off their head and shoulders where it can. `x`, `y`, `w`
+    /// and `h` are their face, in thousandths of the frame.
+    Behind { x: i32, y: i32, w: i32, h: i32 },
 }
 
 impl Place {
@@ -701,6 +706,72 @@ mod tests {
         );
         assert_eq!(inked(&at(1.05), look.accent).0, 0, "not yet");
         assert!(inked(&at(3.0), look.accent).0 > 500, "swept");
+    }
+
+    #[test]
+    fn a_phrase_behind_the_speaker_stays_inside_the_safe_area() {
+        let mut r = Renderer::new();
+        for look in LOOKS {
+            let mut g = stat(look, (1920, 1080));
+            g.seconds = 3.0;
+            g.scene = Scene::Phrase {
+                phrase: "All this progress".into(),
+                marked: "progress".into(),
+                beats: vec![0.3, 0.6, 1.2],
+            };
+            g.place = Place::Behind {
+                x: 515,
+                y: 224,
+                w: 132,
+                h: 307,
+            };
+            let checks = r.render(&g, 0.2, |_| Ok(())).unwrap();
+            let inside = checks
+                .iter()
+                .find(|c| c.name == "Text inside the frame")
+                .unwrap();
+            assert!(inside.passed, "{look}: {}", inside.detail);
+        }
+    }
+
+    #[test]
+    fn a_phrase_behind_the_speaker_dims_the_room_and_keeps_its_marked_word_off_them() {
+        let mut r = Renderer::new();
+        let look = Look::built_in("punchy").unwrap();
+        let (w, h) = (960u32, 540u32);
+        let mut g = stat("punchy", (w, h));
+        g.seconds = 4.0;
+        g.scene = Scene::Phrase {
+            phrase: "Easy to start. Hard to finish.".into(),
+            marked: "finish".into(),
+            beats: vec![0.2, 0.4, 0.6, 1.0, 1.2, 1.4],
+        };
+        let face = (509.0, 208.0, 135.0, 320.0);
+        g.place = Place::Behind {
+            x: face.0 as i32,
+            y: face.1 as i32,
+            w: face.2 as i32,
+            h: face.3 as i32,
+        };
+        let f = r.frame(&g, 3.0, 1.0).unwrap();
+        let at = |x: f64, y: f64| {
+            let i = ((y * h as f64) as u32 * w + (x * w as f64) as u32) as usize * 4;
+            f.rgba[i + 3]
+        };
+        let middle = at(0.75, 0.75);
+        assert!((120..230).contains(&middle), "dim: {middle}");
+        let (marked, x0, x1) = inked(&f, look.accent);
+        assert!(marked > 2000, "the marked word is up: {marked}");
+        let (head_x0, head_x1) = (
+            (face.0 - 0.2 * face.2) / 1000.0 * w as f64,
+            (face.0 + 1.2 * face.2) / 1000.0 * w as f64,
+        );
+        assert!(
+            (x1 as f64) < head_x0 || (x0 as f64) > head_x1,
+            "marked word {x0}..{x1} clear of the head {head_x0}..{head_x1}"
+        );
+        assert_eq!(at(0.75, 0.75), middle);
+        assert_eq!(ink(&r.frame(&g, 0.0, 1.0).unwrap()), None, "starts clear");
     }
 
     #[test]

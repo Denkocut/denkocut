@@ -23,7 +23,7 @@ This skill has more parts, each read with `skill --action show --name broll-tast
 
 ## Words used here
 
-- **Treatment:** what the picture does on one line: **face** (the speaker alone), **beside** (a small graphic next to the speaker: a stat or a lower third), **behind** (a phrase or title standing in the room behind the speaker, who stays in front of it) or **full** (a picture or graphic fills the frame while the voice carries on).
+- **Treatment:** what the picture does on one line: **face** (the speaker alone), **beside** (a small graphic next to the speaker: a stat or a lower third), **behind** (a phrase or title standing in the room behind the speaker, who stays in front of it; a key phrase is set large across the dimmed room, so keep it for the line the video turns on) or **full** (a picture or graphic fills the frame while the voice carries on).
 - **The answer:** the one fact a line exists to deliver (the number, the name, the result). The look's accent colour goes on the answer and nowhere else.
 - **Real material:** what only this video has: the person's own clips, screen recordings, screenshots, code, product, logo, numbers and words.
 - **The paste test:** would this graphic fit any other video with its words swapped? Then it's decoration. A graphic passes when it carries real material.

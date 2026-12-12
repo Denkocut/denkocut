@@ -3277,7 +3277,7 @@
           "type": "number"
         },
         "blend": {
-          "description": "How it blends with the shot, comma-separated: grade, drift, grain, behind (or none). behind: the speaker stands in front of it, cut out of the picture on this computer (needs the person cut-out model; not with drift).",
+          "description": "How it blends with the shot, comma-separated: grade, drift, grain, behind (or none). behind: the speaker stands in front of it, cut out of the picture on this computer (needs the person cut-out model; not with drift); a key phrase behind them is set large across the room, which dims, its marked words kept clear of them.",
           "type": "string"
         },
         "box": {

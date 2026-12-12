@@ -7851,7 +7851,7 @@ pub struct GraphicCmd {
     #[arg(long)]
     #[serde(default)]
     pub seconds: Option<f64>,
-    /// How it blends with the shot, comma-separated: grade, drift, grain, behind (or none). behind: the speaker stands in front of it, cut out of the picture on this computer (needs the person cut-out model; not with drift).
+    /// How it blends with the shot, comma-separated: grade, drift, grain, behind (or none). behind: the speaker stands in front of it, cut out of the picture on this computer (needs the person cut-out model; not with drift); a key phrase behind them is set large across the room, which dims, its marked words kept clear of them.
     #[arg(long)]
     #[serde(default)]
     pub blend: Option<String>,
