@@ -13,7 +13,7 @@ use std::process::Stdio;
 use nnnoiseless::DenoiseState;
 
 use crate::edit::merge;
-use crate::error::{invalid, tool_missing, Error, Result};
+use crate::error::{failed, invalid, tool_missing, Error, Result};
 use crate::model::{Edit, MediaItem, MediaKind, VoiceClean};
 use crate::project::Project;
 use crate::tools::Tools;
@@ -383,14 +383,19 @@ fn ffmpeg_on(
         .stderr(Stdio::piped())
         .spawn()
         .map_err(|e| tool_missing(format!("could not start ffmpeg: {e}")))?;
-    if let Some(mut stdin) = child.stdin.take() {
-        let bytes: Vec<u8> = samples
-            .iter()
-            .flat_map(|s| (s / 32768.0).to_le_bytes())
-            .collect();
-        stdin.write_all(&bytes)?;
-    }
+    let stdin = child.stdin.take();
+    let bytes: Vec<u8> = samples
+        .iter()
+        .flat_map(|s| (s / 32768.0).to_le_bytes())
+        .collect();
+    // Written on its own thread: on a long clip FFmpeg's log fills its pipe
+    // before the samples are all in, and each side would wait for the other.
+    let writer = std::thread::spawn(move || match stdin {
+        Some(mut stdin) => stdin.write_all(&bytes),
+        None => Ok(()),
+    });
     let out = child.wait_with_output()?;
+    let wrote = writer.join();
     let printed = String::from_utf8_lossy(&out.stderr).into_owned();
     if !out.status.success() {
         return Err(Error::ToolFailed {
@@ -399,12 +404,23 @@ fn ffmpeg_on(
             stderr: last_lines(&printed, 15),
         });
     }
+    wrote.map_err(|_| failed("the sound could not be sent to ffmpeg"))??;
     Ok(printed)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn loudness_of_a_long_clip_is_measured() {
+        let tools = Tools::locate();
+        let samples: Vec<f32> = (0..RATE as usize * 300)
+            .map(|i| (i as f32 * 0.05).sin() * 8000.0)
+            .collect();
+        let measured = loudness(&tools, &samples, &[]).unwrap();
+        assert!(measured.is_some());
+    }
 
     #[test]
     fn a_clip_keeps_its_level_and_channel_and_its_sound_file_says_how_it_was_made() {
