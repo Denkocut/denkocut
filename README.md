@@ -1,15 +1,13 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/denkocut/denkocut/main/.github/assets/logo-for-dark.png">
-    <img alt="DenkoCut" src="https://raw.githubusercontent.com/denkocut/denkocut/main/.github/assets/logo-for-light.png" width="300">
-  </picture>
+  <img alt="DenkoCut" src="https://raw.githubusercontent.com/denkocut/denkocut/main/.github/assets/logo-for-light.png#gh-light-mode-only" width="300">
+  <img alt="DenkoCut" src="https://raw.githubusercontent.com/denkocut/denkocut/main/.github/assets/logo-for-dark.png#gh-dark-mode-only" width="300">
   &nbsp;
   <img alt="" src=".github/assets/wolf-wave.svg" width="104">
 </p>
 
 <p align="center">
-  <strong>Drop in your takes. Get back a finished video.</strong><br>
-  An open-source AI video editor for videos where you do the talking.
+  <strong>A free, open-source, local-first video editor for talking-head videos, podcasts and tutorials.</strong><br>
+  Tell the AI what you want or edit the transcript yourself. Every edit is listed with its reason and you can undo any single one. A full timeline, colour and sound tools are there when you want them.
 </p>
 
 <p align="center">
