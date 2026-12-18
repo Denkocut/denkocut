@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/logo-for-dark.png">
-    <img alt="DenkoCut" src=".github/assets/logo-for-light.png" width="300">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/denkocut/denkocut/main/.github/assets/logo-for-dark.png">
+    <img alt="DenkoCut" src="https://raw.githubusercontent.com/denkocut/denkocut/main/.github/assets/logo-for-light.png" width="300">
   </picture>
   &nbsp;
   <img alt="" src=".github/assets/wolf-wave.svg" width="104">
