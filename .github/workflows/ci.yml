@@ -45,9 +45,21 @@ jobs:
           if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
             choco install ffmpeg -y --no-progress
           }
+      # The build the Mac app ships: Homebrew's has no libass, so it can't burn in captions.
       - name: Install FFmpeg (macOS)
         if: runner.os == 'macOS'
-        run: command -v ffmpeg || brew install ffmpeg
+        run: |
+          base=https://ffmpeg.martin-riedl.de/download/macos/arm64/1795207104_9.1
+          dir="$RUNNER_TEMP/ffmpeg"
+          mkdir -p "$dir" && cd "$dir"
+          curl -fsSL -o ffmpeg.zip "$base/ffmpeg.zip"
+          curl -fsSL -o ffprobe.zip "$base/ffprobe.zip"
+          printf '%s  %s\n' \
+            1f66e9a690a7f1c9e60b012379f8869c11818d1797f45b21dbb2f2564ba61ae1 ffmpeg.zip \
+            6ef2df5f575042923a28537ab37adf936f28bf3e7b85de23a1447ed447ec1dbd ffprobe.zip | shasum -a 256 -c
+          unzip -q ffmpeg.zip && unzip -q ffprobe.zip && chmod +x ffmpeg ffprobe
+          echo "$dir" >> "$GITHUB_PATH"
+          ./ffmpeg -hide_banner -filters | grep -q ' subtitles '
 
       - name: Format
         run: cargo fmt --all --check
