@@ -104,8 +104,14 @@ pub fn ensure(
     if target.is_file() {
         return Ok(Some(target));
     }
-    let Some(pauses) = project.silences(media_id)? else {
-        return Ok(None);
+    let transcript = project.transcript(media_id)?;
+    let pauses = match project.silences(media_id)? {
+        Some(pauses) => pauses,
+        // Not saved from here: that also moves words, which a render reads.
+        None if transcript.is_some() => {
+            crate::analyze::detect_silences(tools, &project.media_path(item), item.info.duration)?
+        }
+        None => return Ok(None),
     };
     let stem = source
         .file_stem()
@@ -121,9 +127,8 @@ pub fn ensure(
             .join(format!("room-{stem}.json")),
         false,
     )?;
-    let speech = project
-        .transcript(media_id)?
-        .and_then(|t| crate::sound_report::speech_and_pauses(&measured, &t.words).0);
+    let speech =
+        transcript.and_then(|t| crate::sound_report::speech_and_pauses(&measured, &t.words).0);
     let parts = pick(&pauses, &measured.momentary, speech);
     if parts.is_empty() {
         return Ok(None);

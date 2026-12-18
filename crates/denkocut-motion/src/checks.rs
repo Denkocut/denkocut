@@ -5,6 +5,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use vello_cpu::kurbo::Rect;
 
+use crate::apps;
 use crate::draw::Seen;
 use crate::look::Color;
 
@@ -29,6 +30,9 @@ const SAFE: f64 = 0.05;
 /// The smallest text that reads on a phone, as a share of the frame's
 /// height: 26 pixels in 1920x1080, 46 in 1080x1920.
 const SMALLEST: f64 = 0.024;
+
+/// 9:16 only. A warning: the video still plays right elsewhere.
+pub const CLEAR_OF_APPS: &str = "Text clear of app buttons";
 
 fn check(name: &str, passed: bool, detail: String) -> Check {
     Check {
@@ -117,6 +121,37 @@ pub(crate) fn run(frames: &[Sampled], (w, h): (f64, f64), seconds: f64, step: f6
             "Text inside the frame",
             true,
             "All text stays inside the safe area, 5% in from each edge.".into(),
+        ),
+    };
+
+    let covered = held.iter().find_map(|f| {
+        f.seen.iter().find_map(|s| {
+            let r = shown(s).filter(|_| s.opacity >= 0.5)?;
+            let place = if r.y0 < h * apps::TOP - 1.0 {
+                "near the top"
+            } else if r.y1 > h * apps::BOTTOM + 1.0 {
+                "near the bottom"
+            } else if r.x1 > w * apps::RAIL + 1.0 && r.y1 > h * apps::RAIL_TOP + 1.0 {
+                "at the right"
+            } else {
+                return None;
+            };
+            Some((s, place, f.t))
+        })
+    });
+    let clear_of_apps = match covered {
+        Some((s, place, t)) => check(
+            CLEAR_OF_APPS,
+            false,
+            format!(
+                "{} sits {place} at {t:.1} s, where TikTok, Reels and Shorts put their own text and buttons.",
+                quoted(s)
+            ),
+        ),
+        None => check(
+            CLEAR_OF_APPS,
+            true,
+            "No text where phone apps put their own text and buttons.".into(),
         ),
     };
 
@@ -254,5 +289,9 @@ pub(crate) fn run(frames: &[Sampled], (w, h): (f64, f64), seconds: f64, step: f6
             "Something moves in every second.".into(),
         )
     };
-    vec![inside, big_enough, contrast, overlaps, moving]
+    let mut checks = vec![inside, big_enough, contrast, overlaps, moving];
+    if apps::cover(w, h) {
+        checks.push(clear_of_apps);
+    }
+    checks
 }

@@ -21,7 +21,7 @@ my-clips/
     conversations/<slug>/<id>.jsonl  one conversation, one entry per line, only ever appended to
     edit.json                  the current edit, rebuilt from the history (a cache, rewritten after each change)
     index/transcript-<id>.json word-level transcripts
-    index/pauses-<id>.json     measured silent stretches [[start, end], ...]
+    index/pauses-<id>-v2.json  measured silent stretches [[start, end], ...]
     index/speech-<id>.json     seconds of speech the speech check heard: {"seconds": 12.7}
     index/peaks-<id>.json      sound levels for drawing waveforms
     index/music-<id>-<print>.json  a song's tempo, beats, sections and takeoff (`music`)
@@ -38,6 +38,8 @@ my-clips/
     cache/scopes/              scope pictures (<key>-<kind>-<width>.png) and their numbers (<key>.json); <key> names the frame and its grade
     cache/graphics/            small pictures of graphics (`graphic-preview`): every frame in <key>-<w>x<h>/0000.png…, the frame where it's all on screen in <key>-<w>x<h>.png; <key> is the graphic's render key
     cache/shots/               stills of the main video (<key>.jpg, at most 512 px on a side) and where each clip's picture changes (scenes-<key>.json)
+    cache/stretches/<key>.mp4  a preview's picture, a few seconds to a file, and its sound (<key>.m4a); <key> is a hash of what goes into it, so a change renders only what it touches (the newest 400 are kept)
+    cache/mix/<key>.json       the loudness measured for a mix, named the same way
     renders/                   previews, their records, and working files for rendering
     proxies/<id>-<stamp>-v<version>.mp4  small preview copies for live playback (540p H.264 tagged BT.709; never used to render or export)
     proxies/<id>-<stamp>-v<version>.<clean>-c<version>.mp4  the same picture with the clip's cleaned-up sound

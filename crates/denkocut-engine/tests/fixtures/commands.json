@@ -3455,7 +3455,7 @@
     "name": "graphic-preview"
   },
   {
-    "description": "Render a fast, half-resolution preview of the current edit (16x9 or 9x16).",
+    "description": "Render a fast, half-resolution preview of the current edit (16x9 or 9x16). After the first, only the stretches a change touched are rendered again.",
     "input_schema": {
       "properties": {
         "captions": {

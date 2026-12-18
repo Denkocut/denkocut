@@ -1,8 +1,7 @@
 //! A project that uses none of the phase 3 features (J and L cuts, sound
 //! crossfades, gaps, inserts, the new transition kinds, versions) renders
-//! with exactly the FFmpeg arguments and filter graph it had before them.
-//! `tests/fixtures/render-args.txt` was recorded before phase 3 and must not
-//! change.
+//! with exactly the FFmpeg arguments and filter graph in
+//! `tests/fixtures/render-args.txt`. Empty that file to record them again.
 //!
 //! No footage is needed for a dry run, so the test also runs without
 //! whisper. FFmpeg must be on PATH.

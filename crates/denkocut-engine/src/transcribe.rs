@@ -345,10 +345,17 @@ fn denkocut(
     })
 }
 
+/// Seconds. A quieter speaker's words can measure as shorter silences.
+const NO_ONE_SPOKE: f64 = 1.0;
+
 fn drop_words_in_silence(words: Vec<Word>, silences: &[(f64, f64)], media_id: &str) -> Vec<Word> {
     words
         .into_iter()
-        .filter(|w| !silences.iter().any(|&(s, e)| w.start >= s && w.end <= e))
+        .filter(|w| {
+            !silences
+                .iter()
+                .any(|&(s, e)| e - s >= NO_ONE_SPOKE && w.start >= s && w.end <= e)
+        })
         .enumerate()
         .map(|(i, mut w)| {
             w.id = format!("{media_id}.w{i}");
@@ -916,13 +923,17 @@ mod tests {
             word(2, 4.1, 4.5, "Hello"),
             // Overlaps the pause's edge: kept, refine_words trims it later.
             word(3, 5.8, 6.4, "there."),
+            word(4, 9.1, 9.4, "Yes."),
         ];
-        let kept = drop_words_in_silence(words, &[(0.0, 4.0), (6.0, 8.0)], "m1");
+        let kept = drop_words_in_silence(words, &[(0.0, 4.0), (6.0, 8.0), (9.0, 9.5)], "m1");
         let got: Vec<(&str, &str)> = kept
             .iter()
             .map(|w| (w.id.as_str(), w.text.as_str()))
             .collect();
-        assert_eq!(got, [("m1.w0", "Hello"), ("m1.w1", "there.")]);
+        assert_eq!(
+            got,
+            [("m1.w0", "Hello"), ("m1.w1", "there."), ("m1.w2", "Yes.")]
+        );
     }
 
     #[test]

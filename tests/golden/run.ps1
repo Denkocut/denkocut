@@ -111,7 +111,7 @@ foreach ($name in @("cut_points", "caption_timing", "loudness")) {
     Check ($found -and $found.passed) "vertical $name checked and passed"
 }
 $sound = $presets.checks.files | Where-Object { $_.preset -eq "audio-mp3" }
-Check ((($sound.checks | ForEach-Object { $_.name } | Sort-Object) -join ",") -eq "loudness,speech_loudness,true_peak") "audio-mp3 is checked for sound only: loudness, speech loudness and true peak"
+Check ((($sound.checks | ForEach-Object { $_.name } | Sort-Object) -join ",") -eq "loudness,speech_loudness,speech_notes,true_peak") "audio-mp3 is checked for sound only: loudness, speech loudness, speech notes and true peak"
 foreach ($r in $presets.checks.files) {
     foreach ($c in $r.checks) { Write-Output "         $($r.preset) $($c.name): $($c.detail)" }
 }

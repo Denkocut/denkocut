@@ -377,7 +377,7 @@ pub(crate) fn blend(
     fx: &Effects,
     under: &str,
     k: usize,
-    (start, end): (f64, f64),
+    span: (f64, f64),
     (w, h): (u32, u32),
     fps: u32,
 ) -> Option<String> {
@@ -397,7 +397,8 @@ pub(crate) fn blend(
          [bn{k}][ov{k}]overlay=eof_action=pass:format=gbrp[bt{k}];\n\
          [bs{k}]format=gbrp[bb{k}];\n\
          [bb{k}][bt{k}]blend={mode}:shortest=1,format=yuv420p[bx{k}];\n\
-         [bu{k}][bx{k}]overlay=eof_action=pass:enable='between(t,{start:.3},{end:.3})',format=yuv420p[vo{k}];\n"
+         [bu{k}][bx{k}]overlay=eof_action=pass:{},format=yuv420p[vo{k}];\n",
+        crate::render::on_frames(span, fps)
     ))
 }
 

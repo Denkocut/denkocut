@@ -5,6 +5,7 @@ use vello_cpu::kurbo::{Affine, BezPath, Circle, Point, Rect, Shape};
 use super::art::{Art, Paint};
 use super::phrase::Phrase;
 use super::Kit;
+use crate::apps;
 use crate::draw::Item;
 use crate::text::{Align, Fonts};
 use crate::{Error, Place};
@@ -43,7 +44,10 @@ impl Stage {
         let margin = if tall { w * 0.08 } else { w * 0.06 };
         let column = if tall { w - 2.0 * margin } else { w * 0.45 };
         let left = if right { w - margin - column } else { margin };
-        let (top, bottom) = if tall {
+        let (top, bottom) = if apps::cover(w, h) {
+            // Its letters start a little above it, and it grows 3% while it holds.
+            (h * (apps::TOP + 0.02), h * 0.56)
+        } else if tall {
             (h * 0.08, h * 0.56)
         } else {
             (h * 0.1, h * 0.8)

@@ -1,13 +1,15 @@
+use std::io::{BufReader, ErrorKind, Read};
 use std::path::Path;
+use std::process::Stdio;
 
 use serde::Serialize;
 
 use crate::edit::{merge, subtract};
-use crate::error::{conflict, Result};
+use crate::error::{conflict, tool_missing, Error, Result};
 use crate::model::{Author, Operation, ProposalView, TimeRange, Word};
 use crate::project::Project;
 use crate::tools::Tools;
-use crate::util::{command, round3, run};
+use crate::util::{command, last_lines, round3};
 
 pub const DEFAULT_MAX_PAUSE: f64 = 0.6;
 pub const DEFAULT_KEEP_PAUSE: f64 = 0.15;
@@ -44,51 +46,107 @@ pub struct CreatedProposal {
     pub reason: String,
 }
 
+/// Levels are read in 10 ms blocks, averaged over 50 ms.
+const RATE: usize = 16_000;
+const BLOCK: usize = 160;
+const WINDOW: usize = 5;
+/// Seconds; anything shorter is the space between words.
+const SHORTEST_SILENCE: f64 = 0.3;
+/// How far (dB) under a recording's own speech a pause sits.
+const UNDER_SPEECH: f64 = 20.0;
+/// dB. Without speech in a recording, its room would set the level.
+const ALWAYS_SILENT: f64 = -47.0;
+
+/// Measured against the recording's own speech: a phone turns its microphone
+/// up between words, so no fixed limit fits.
 pub fn detect_silences(tools: &Tools, path: &Path, duration: f64) -> Result<Vec<(f64, f64)>> {
-    let ffmpeg = tools.ffmpeg()?;
-    let out = run(
-        command(ffmpeg)
-            .args(["-hide_banner", "-nostats", "-nostdin", "-i"])
-            .arg(path)
-            .args([
-                "-map",
-                "0:a:0",
-                "-af",
-                "silencedetect=noise=-35dB:d=0.3",
-                "-f",
-                "null",
-                "-",
-            ]),
-        "ffmpeg (pause detection)",
-    )?;
-    Ok(parse_silences(
-        &String::from_utf8_lossy(&out.stderr),
-        duration,
-    ))
+    Ok(silences(&block_powers(tools, path)?, duration))
 }
 
-pub(crate) fn parse_silences(log: &str, duration: f64) -> Vec<(f64, f64)> {
-    let mut out = Vec::new();
-    let mut start: Option<f64> = None;
-    for line in log.lines() {
-        if let Some(pos) = line.find("silence_start:") {
-            start = line[pos + 14..]
-                .split_whitespace()
-                .next()
-                .and_then(|v| v.parse().ok());
-        } else if let Some(pos) = line.find("silence_end:") {
-            let end: Option<f64> = line[pos + 12..]
-                .split_whitespace()
-                .next()
-                .and_then(|v| v.parse().ok());
-            if let (Some(s), Some(e)) = (start.take(), end) {
-                out.push((round3(s.max(0.0)), round3(e)));
+fn block_powers(tools: &Tools, path: &Path) -> Result<Vec<f64>> {
+    let mut child = command(tools.ffmpeg()?)
+        .args(["-hide_banner", "-v", "error", "-nostdin", "-i"])
+        .arg(path)
+        // Sound that starts late or has holes keeps its place in the file.
+        .args(["-map", "0:a:0", "-af", "aresample=async=1:first_pts=0"])
+        .args(["-ac", "1", "-ar"])
+        .arg(RATE.to_string())
+        .args(["-f", "s16le", "-"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| tool_missing(format!("could not start ffmpeg: {e}")))?;
+    let mut powers = Vec::new();
+    if let Some(stdout) = child.stdout.take() {
+        let mut sound = BufReader::new(stdout);
+        let mut block = [0u8; BLOCK * 2];
+        loop {
+            match sound.read_exact(&mut block) {
+                Ok(()) => {}
+                Err(e) if e.kind() == ErrorKind::UnexpectedEof => break,
+                Err(e) => return Err(e.into()),
             }
+            let sum: f64 = block
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|b| (f64::from(i16::from_le_bytes(*b)) / 32768.0).powi(2))
+                .sum();
+            powers.push(sum / BLOCK as f64);
         }
     }
-    if let Some(s) = start {
-        if duration > s {
-            out.push((round3(s), round3(duration)));
+    let out = child.wait_with_output()?;
+    if !out.status.success() {
+        return Err(Error::ToolFailed {
+            tool: "ffmpeg (pause detection)".into(),
+            code: out.status.code(),
+            stderr: last_lines(&String::from_utf8_lossy(&out.stderr), 15),
+        });
+    }
+    Ok(powers)
+}
+
+/// Speech holds nearly all the energy, however long the silences around it.
+fn speech_power(powers: &[f64]) -> f64 {
+    let mut loudest = powers.to_vec();
+    loudest.sort_by(|a, b| b.total_cmp(a));
+    let half = powers.iter().sum::<f64>() / 2.0;
+    let mut heard = 0.0;
+    loudest
+        .into_iter()
+        .find(|p| {
+            heard += p;
+            heard >= half
+        })
+        .unwrap_or(0.0)
+}
+
+fn silences(powers: &[f64], duration: f64) -> Vec<(f64, f64)> {
+    let mean = |p: &[f64]| p.iter().sum::<f64>() / p.len().max(1) as f64;
+    let limit = (speech_power(powers) * 10f64.powf(-UNDER_SPEECH / 10.0))
+        .max(10f64.powf(ALWAYS_SILENT / 10.0));
+
+    let seconds = BLOCK as f64 / RATE as f64;
+    let half = WINDOW / 2;
+    let quiet =
+        |i: usize| mean(&powers[i.saturating_sub(half)..(i + half + 1).min(powers.len())]) < limit;
+    let mut out = Vec::new();
+    let mut start = None;
+    for i in 0..=powers.len() {
+        if i < powers.len() && quiet(i) {
+            // The first levels are averaged over less, so they can jump.
+            start.get_or_insert(if i < WINDOW { 0 } else { i });
+        } else if let Some(from) = start.take() {
+            let end = if i == powers.len() {
+                duration.max(i as f64 * seconds)
+            } else {
+                i as f64 * seconds
+            };
+            let from = from as f64 * seconds;
+            if end - from >= SHORTEST_SILENCE {
+                out.push((round3(from), round3(end)));
+            }
         }
     }
     out
@@ -443,12 +501,35 @@ mod tests {
         }
     }
 
+    /// From (dB, seconds) pairs.
+    fn powers(parts: &[(f64, f64)]) -> Vec<f64> {
+        parts
+            .iter()
+            .flat_map(|(db, secs)| vec![10f64.powf(db / 10.0); (secs * 100.0).round() as usize])
+            .collect()
+    }
+
     #[test]
-    fn parses_silencedetect_log() {
-        let log = "[silencedetect @ 0x1] silence_start: 1.5\n\
-                   [silencedetect @ 0x1] silence_end: 3.25 | silence_duration: 1.75\n\
-                   [silencedetect @ 0x1] silence_start: 9.0\n";
-        assert_eq!(parse_silences(log, 10.0), vec![(1.5, 3.25), (9.0, 10.0)]);
+    fn a_recording_with_no_speech_is_one_silence() {
+        assert_eq!(silences(&powers(&[(-55.0, 4.0)]), 4.0), vec![(0.0, 4.0)]);
+        assert_eq!(silences(&[], 4.0), vec![]);
+        let hum = powers(&[(-46.6, 0.02), (-47.1, 3.98)]);
+        assert_eq!(silences(&hum, 4.0), vec![(0.0, 4.0)]);
+    }
+
+    #[test]
+    fn silence_after_the_sound_stops_runs_to_the_end_of_the_clip() {
+        let sound = powers(&[(-20.0, 2.0), (-60.0, 1.0)]);
+        let found = silences(&sound, 5.0);
+        assert_eq!(found.len(), 1);
+        assert!((found[0].0 - 2.0).abs() < 0.03, "{found:?}");
+        assert_eq!(found[0].1, 5.0);
+    }
+
+    #[test]
+    fn a_few_words_in_a_long_silence_still_set_the_level() {
+        let sound = powers(&[(-38.0, 60.0), (-15.0, 2.0), (-38.0, 60.0)]);
+        assert_eq!(silences(&sound, 122.0).len(), 2);
     }
 
     #[test]

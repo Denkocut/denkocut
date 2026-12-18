@@ -1,6 +1,7 @@
 //! Every frame is a pure function of its time, so the preview, the export
 //! and the checks all see the same pixels. This crate never touches a project.
 
+pub mod apps;
 mod checks;
 mod components;
 mod draw;
@@ -19,14 +20,14 @@ use serde::{Deserialize, Serialize};
 use vello_cpu::peniko::ImageAlphaType;
 use vello_cpu::{Pixmap, RenderContext, Resources};
 
-pub use checks::Check;
+pub use checks::{Check, CLEAR_OF_APPS};
 pub use components::{art_names, chart_value, icon_names, marked_words, Bar, Scene};
 pub use look::{Color, Look, Motion, Pairing, Type, LOOKS};
 pub use text::font_family;
 
 /// Bump it when the same [`Graphic`] would draw differently, so frames
 /// cached by an older version are drawn again.
-pub const RENDERER: u32 = 5;
+pub const RENDERER: u32 = 6;
 
 use components::Component;
 
@@ -966,6 +967,24 @@ mod tests {
             "{}",
             small.detail
         );
+    }
+
+    #[test]
+    fn text_where_an_app_puts_its_buttons_fails_its_check_on_9x16_only() {
+        let mut r = Renderer::new();
+        let mut clear = |size, dy| {
+            let mut g = stat("clean", size);
+            g.place = Place::Moved { dx: 0, dy };
+            checked(&mut r, &g)
+                .into_iter()
+                .find(|c| c.name == CLEAR_OF_APPS)
+                .map(|c| c.passed)
+        };
+        assert_eq!(clear((1080, 1920), 0), Some(true));
+        assert_eq!(clear((1080, 1920), 200), Some(false));
+        assert_eq!(clear((1080, 1920), -570), Some(false));
+        assert_eq!(clear((1080, 1350), 200), None);
+        assert_eq!(clear((1920, 1080), 200), None);
     }
 
     #[test]

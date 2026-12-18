@@ -1,6 +1,7 @@
 use vello_cpu::kurbo::{Point, Rect, Vec2};
 
 use super::{Kit, Reveal};
+use crate::apps;
 use crate::draw::Item;
 use crate::look::Color;
 use crate::text::{Align, Block, Fonts};
@@ -73,7 +74,10 @@ impl Phrase {
             return Phrase::behind(kit, phrase, marked, beats, [x, y, w, h], fonts);
         }
         let u = kit.u;
-        let room = if kit.portrait() {
+        let room = if apps::cover(kit.width, kit.height) {
+            // Centred, so as far from the left edge as from the app's buttons.
+            kit.width * (2.0 * apps::RAIL - 1.0)
+        } else if kit.portrait() {
             kit.width * 0.84
         } else {
             (kit.width * 0.74).min(1500.0 * u)
@@ -110,7 +114,7 @@ impl Phrase {
             Rect::new(fx - 1.3 * fw, fy + 0.95 * fh, fx + 2.3 * fw, h),
         ];
         let (top, bottom) = if kit.portrait() {
-            (0.13 * h, 0.81 * h)
+            (apps::TOP * h, apps::BOTTOM * h)
         } else {
             (0.06 * h, 0.94 * h)
         };

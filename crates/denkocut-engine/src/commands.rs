@@ -2982,7 +2982,7 @@ impl Command for TrackCmd {
     }
 }
 
-/// Render a fast, half-resolution preview of the current edit (16x9 or 9x16).
+/// Render a fast, half-resolution preview of the current edit (16x9 or 9x16). After the first, only the stretches a change touched are rendered again.
 #[derive(Debug, Clone, Args, Deserialize, JsonSchema)]
 pub struct Render {
     /// Project folder.
@@ -3023,13 +3023,11 @@ impl Command for Render {
             dry_run: self.dry_run,
         };
         let progress = |m: &str| ctx.say(m);
-        Ok(serde_json::to_value(render::render_skip(
-            &ctx.tools,
-            &p,
-            &opts,
-            self.skip_graphics,
-            &progress,
-        )?)?)
+        let report = render::render_skip(&ctx.tools, &p, &opts, self.skip_graphics, &progress)?;
+        let failed: Vec<_> = report.plan_checks.iter().filter(|c| !c.passed).collect();
+        let mut out = serde_json::to_value(&report)?;
+        out["checks"] = serde_json::to_value(failed)?;
+        Ok(out)
     }
 }
 
@@ -3221,6 +3219,7 @@ impl Export {
                 output: folder.join(format!("{name}-{}.{}", preset.id, preset.extension())),
                 dry_run: true,
                 skip_graphics: self.skip_graphics,
+                in_stretches: false,
             };
             let plan = render::render_job(&ctx.tools, &p, &job, &|_| {})?;
             jobs.push((preset, job, encoding, plan));

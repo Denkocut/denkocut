@@ -99,6 +99,9 @@ pub struct RenderReport {
     /// or when there's no sound to measure).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub loudness: Option<LoudnessReport>,
+    /// None for an export, and for a preview that had to be rendered whole.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub stretches: Option<crate::stretches::Count>,
     /// The filter graph FFmpeg is given (single-pass loudness on a dry run).
     #[serde(skip)]
     pub graph: String,
@@ -195,14 +198,44 @@ pub fn snapped_duration(project: &Project, edit: &Edit) -> f64 {
     round3(crate::edit::output_length(&segments(project, edit)))
 }
 
-struct Input {
-    options: Vec<String>,
-    path: PathBuf,
+pub(crate) struct Input {
+    pub options: Vec<String>,
+    pub path: PathBuf,
 }
 
-struct Plan {
-    graph: String,
-    inputs: Vec<Input>,
+pub(crate) struct Plan {
+    pub graph: String,
+    pub inputs: Vec<Input>,
+}
+
+impl Plan {
+    /// The same recipe makes the same picture or sound.
+    pub(crate) fn recipe(&self) -> String {
+        let mut out = self.graph.clone();
+        for input in &self.inputs {
+            out.push_str(&format!(
+                "{:?} {} {:?}\n",
+                input.options,
+                input.path.display(),
+                stamp(&input.path)
+            ));
+        }
+        out
+    }
+}
+
+pub(crate) fn stamp(path: &std::path::Path) -> Option<(u64, std::time::SystemTime)> {
+    let m = fs::metadata(path).ok()?;
+    Some((m.len(), m.modified().ok()?))
+}
+
+pub(crate) fn fingerprint(recipe: &str) -> String {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(recipe.as_bytes())
+        .iter()
+        .take(8)
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 #[derive(Debug, Clone)]
@@ -214,6 +247,8 @@ pub struct Layer {
     pub src_in: f64,
     pub out_start: f64,
     pub out_end: f64,
+    /// Seconds already over where a preview's stretch starts, so not read.
+    pub skip: f64,
     pub gain_db: f64,
     /// A sound's fades, in seconds of the timeline.
     pub fade_in: f64,
@@ -275,6 +310,8 @@ pub struct Layers {
     /// For each picture in `pictures`, how it blends with the shot when
     /// it's a graphic (graphics.rs); empty without graphics.
     pub blends: Vec<Option<crate::graphics::Blend>>,
+    /// With `blends`: the grade of the shot each starts over.
+    pub under: Vec<crate::grade::Grade>,
     /// Where the main video's words play, for sounds that dip under them
     /// (duck.rs); empty when none does.
     pub speech: Vec<(f64, f64)>,
@@ -282,6 +319,10 @@ pub struct Layers {
     /// picture: a `fill` render frames the piece on its centre, and its
     /// grade's face and background exposure go inside and around it.
     pub faces: Vec<Option<crate::faces::Face>>,
+    /// Clips with a face in any piece: a `fill` render crops piece by piece.
+    pub reframed: Vec<String>,
+    /// Seconds into its file each picture starts, for clips read from the middle.
+    pub starts: HashMap<String, f64>,
     /// Clips whose sound comes from their cleaned-up file (voice.rs).
     pub voices: HashMap<String, PathBuf>,
     /// Clips' room tone (room_tone.rs), for those with a hole to fill.
@@ -378,6 +419,12 @@ fn main_details(
                 .and_then(|f| f.main_face(s.src_start, s.src_end))
         })
         .collect();
+    layers.reframed = segs
+        .iter()
+        .zip(&layers.faces)
+        .filter(|(_, face)| face.is_some())
+        .map(|(s, _)| s.media_id.clone())
+        .collect();
 }
 
 /// The placed items that show and sound in a render: hidden video tracks
@@ -435,6 +482,7 @@ pub fn layers(
             src_in: r.placed.src_in,
             out_start: r.out_start,
             out_end: r.out_end,
+            skip: 0.0,
             gain_db: r.placed.gain_db + crate::voice::level_of(edit, &r.placed.media_id),
             fade_in: r.placed.fade_in,
             fade_out: r.placed.fade_out,
@@ -460,9 +508,22 @@ pub fn layers(
     }
     if pictures.iter().any(|p| p.2.is_some()) {
         out.blends = pictures.iter().map(|p| p.2.clone()).collect();
+        out.under = pictures
+            .iter()
+            .map(|p| grade_at(segs, &out, p.1.out_start))
+            .collect();
     }
     out.pictures = pictures.into_iter().map(|(_, l, _)| l).collect();
     Ok(out)
+}
+
+fn grade_at(segs: &[TimelineSegment], layers: &Layers, t: f64) -> crate::grade::Grade {
+    segs.iter()
+        .position(|s| t >= s.out_start - 1e-6 && t < s.out_end)
+        .or_else(|| segs.len().checked_sub(1))
+        .and_then(|i| layers.effects.get(i))
+        .map(|fx| fx.grade.clone())
+        .unwrap_or_default()
 }
 
 /// Windows where the picture is black on purpose: blanked stretches of the
@@ -498,26 +559,39 @@ pub fn still_windows(layers: &Layers) -> Vec<(f64, f64)> {
         .collect()
 }
 
+/// Half a frame early: times rounded to the millisecond can fall just past
+/// their frame.
+pub(crate) fn on_frames((start, end): (f64, f64), fps: u32) -> String {
+    let f = fps as f64;
+    let edge = |t: f64| ((t * f).round() - 0.5) / f;
+    format!("enable='between(t,{:.4},{:.4})'", edge(start), edge(end))
+}
+
 fn even(x: u32) -> u32 {
     (x / 2) * 2
 }
 
-struct GraphSpec<'a> {
-    size: (u32, u32),
-    fit: &'a str,
-    fps: u32,
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum Only {
+    Sound,
+    Picture,
+}
+
+pub(crate) struct GraphSpec<'a> {
+    pub size: (u32, u32),
+    pub fit: &'a str,
+    pub fps: u32,
     /// Burn these ASS captions (file name inside renders/).
-    ass_file: Option<&'a str>,
+    pub ass_file: Option<&'a str>,
     /// Their font file is in renders/fonts/ (the brand kit's).
-    fonts_dir: bool,
-    loudnorm: String,
-    /// Only build the audio chain (used to measure loudness).
-    audio_only: bool,
-    sound: Sound,
+    pub fonts_dir: bool,
+    pub loudnorm: String,
+    pub only: Option<Only>,
+    pub sound: Sound,
     /// Meter the voice and the bed on their own into files named from this
     /// (`<name>-voice.txt`, `<name>-bed.txt`) in the folder FFmpeg runs in
     /// (mix_report.rs).
-    taps: Option<&'a str>,
+    pub taps: Option<&'a str>,
 }
 
 /// Everything is mixed at 48 kHz stereo; a mono file is folded down before the loudness filter, so
@@ -539,7 +613,7 @@ impl Default for Sound {
     }
 }
 
-fn build_plan(
+pub(crate) fn build_plan(
     project: &Project,
     segs: &[TimelineSegment],
     layers: &Layers,
@@ -549,24 +623,22 @@ fn build_plan(
         graph: String::new(),
         inputs: Vec::new(),
     };
+    let (picture, sound) = (
+        spec.only != Some(Only::Sound),
+        spec.only != Some(Only::Picture),
+    );
     let scale = scale_filter(spec);
-    let order = source_order(segs);
-    let has_audio = source_inputs(project, segs, &order, spec, (&scale, layers), &mut plan)?;
+    let (sources, copies) = sources(segs, layers);
+    let has_audio = source_inputs(project, &sources, spec, (&scale, layers), &mut plan)?;
 
     // Output length of each piece's video, with any dissolve handles.
     let mut video_len: Vec<f64> = Vec::new();
     let xfades = (1..segs.len()).any(|i| crate::join::xfade(join_at(layers, i)).is_some());
-    let exact = segs.iter().any(|s| !is_normal(s.speed)) || xfades;
-    let mut used: HashMap<String, usize> = HashMap::new();
+    let exact = !sound || segs.iter().any(|s| !is_normal(s.speed)) || xfades;
     for (i, s) in segs.iter().enumerate() {
-        let n = order.iter().position(|m| m == &s.media_id).unwrap_or(0);
-        let j = {
-            let c = used.entry(s.media_id.clone()).or_insert(0);
-            *c += 1;
-            *c - 1
-        };
-        if !spec.audio_only {
-            let crop = reframed(segs, layers, spec, &s.media_id).then(|| {
+        let (n, j) = copies[i];
+        if picture {
+            let crop = reframed(layers, spec, &s.media_id).then(|| {
                 face_crop(
                     spec.size,
                     layers.faces.get(i).copied().flatten().map(|f| f.centre()),
@@ -575,6 +647,9 @@ fn build_plan(
             let (chain, len) = piece_video(s, i, (n, j), layers, (spec.fps, crop), exact);
             plan.graph.push_str(&chain);
             video_len.push(len);
+        }
+        if !sound {
+            continue;
         }
         let audio = if has_audio[&s.media_id] {
             let own = piece_audio(segs, i, (n, j), layers);
@@ -592,12 +667,12 @@ fn build_plan(
     // Picture and sound join separately when the sound leads, trails or
     // crossfades, a transition overlaps pieces, or there are gaps.
     let separate = xfades || !layers.sound.is_plain() || crate::join::has_gaps(segs);
-    if spec.audio_only || separate {
+    if sound && (!picture || separate) {
         let rooms = gap_rooms(segs, layers, &mut plan);
         crate::join::sound_graph(segs, &layers.sound, &rooms, &mut plan.graph);
     }
-    if !spec.audio_only {
-        if separate {
+    if picture {
+        if separate || !sound {
             crate::join::picture_graph(
                 segs,
                 &layers.joins,
@@ -615,7 +690,9 @@ fn build_plan(
         }
         picture_layers(layers, spec, &scale, &mut plan);
     }
-    sound_mix(layers, spec, &mut plan);
+    if sound {
+        sound_mix(layers, spec, &mut plan);
+    }
     Ok(plan)
 }
 
@@ -640,24 +717,51 @@ pub(crate) fn scale_parts(fit: &str, (w, h): (u32, u32)) -> (String, String) {
     }
 }
 
-/// The source files of the main video, in the order they first appear.
-fn source_order(segs: &[TimelineSegment]) -> Vec<String> {
-    let mut order: Vec<String> = Vec::new();
-    for s in segs {
-        if !order.contains(&s.media_id) {
-            order.push(s.media_id.clone());
-        }
-    }
-    order
+struct Source {
+    media_id: String,
+    /// Whole seconds, which are exact on any file's clock.
+    from: f64,
+    pieces: usize,
 }
 
-/// One input per source file of the main video, its picture and sound each
-/// split into as many copies as it has pieces. Returns whether each file
-/// has sound.
+/// Seconds. Pieces of a clip further apart than this are read separately.
+const FAR: f64 = 10.0;
+
+/// Also, for each piece, its source and which copy of it.
+fn sources(segs: &[TimelineSegment], layers: &Layers) -> (Vec<Source>, Vec<(usize, usize)>) {
+    let mut out: Vec<Source> = Vec::new();
+    let mut copies = Vec::new();
+    for (i, s) in segs.iter().enumerate() {
+        let from = if layers.starts.contains_key(&s.media_id) {
+            (s.src_start - half_dissolve(join_at(layers, i)) * s.speed)
+                .floor()
+                .max(0.0)
+        } else {
+            0.0
+        };
+        let n = out
+            .iter()
+            .position(|x| x.media_id == s.media_id && (x.from - from).abs() <= FAR)
+            .unwrap_or_else(|| {
+                out.push(Source {
+                    media_id: s.media_id.clone(),
+                    from,
+                    pieces: 0,
+                });
+                out.len() - 1
+            });
+        out[n].from = out[n].from.min(from);
+        copies.push((n, out[n].pieces));
+        out[n].pieces += 1;
+    }
+    (out, copies)
+}
+
+/// One input per source, its picture and sound each split into as many
+/// copies as it has pieces. Returns whether each file has sound.
 fn source_inputs(
     project: &Project,
-    segs: &[TimelineSegment],
-    order: &[String],
+    sources: &[Source],
     spec: &GraphSpec,
     (scale, layers): (&str, &Layers),
     plan: &mut Plan,
@@ -666,35 +770,50 @@ fn source_inputs(
     let mut has_audio: HashMap<String, bool> = HashMap::new();
     let unpadded = scale_parts(spec.fit, spec.size).0;
     // Cleaned-up sound comes in as inputs of its own, after the sources.
-    let cleaned: Vec<&String> = order
+    let cleaned: Vec<&String> = sources
         .iter()
-        .filter(|m| layers.voices.contains_key(*m))
+        .map(|s| &s.media_id)
+        .filter(|m| spec.only != Some(Only::Picture) && layers.voices.contains_key(*m))
         .collect();
     let (w, h) = spec.size;
     let uncropped = format!("scale={w}:{h}:force_original_aspect_ratio=increase");
-    for (n, media_id) in order.iter().enumerate() {
+    for (n, source) in sources.iter().enumerate() {
+        let media_id = &source.media_id;
         let item = project.media(media_id)?;
-        let k = segs.iter().filter(|s| &s.media_id == media_id).count();
+        let k = source.pieces;
         // A clip with a graded piece is padded after the grade (lut.rs); one
         // with a face is cropped piece by piece in a fill render.
-        let scale = if reframed(segs, layers, spec, media_id) {
+        let scale = if reframed(layers, spec, media_id) {
             uncropped.as_str()
         } else if layers.unpadded.contains(media_id) {
             unpadded.as_str()
         } else {
             scale
         };
-        if !spec.audio_only {
+        let mut options = Vec::new();
+        let mut pts = "PTS-STARTPTS".to_string();
+        if source.from > 0.0 {
+            // Keeps the frame still showing then when the frame rate varies.
+            options = ["-noaccurate_seek", "-ss", &source.from.to_string()]
+                .map(String::from)
+                .to_vec();
+            let start = layers.starts.get(media_id).copied().unwrap_or(0.0);
+            pts = format!("'round(PTS+{:.6}/TB)'", source.from - start);
+        }
+        if spec.only != Some(Only::Sound) {
             let vouts: String = (0..k).map(|j| format!("[v{n}_{j}]")).collect();
+            // FFmpeg can leave the flag that turns a phone clip on a frame it
+            // already turned.
+            // `fps` drops a last frame that scaling took the length of.
             plan.graph.push_str(&format!(
-                "[{n}:v:0]setpts=PTS-STARTPTS,{},{scale},setsar=1,fps={fps},format=yuv420p,split={k}{vouts};\n",
+                "[{n}:v:0]sidedata=mode=delete:type=DISPLAYMATRIX,setpts={pts},fps={fps},tpad=stop_mode=clone:stop_duration=1,{},{scale},setsar=1,format=yuv420p,split={k}{vouts};\n",
                 item.info.to_rec709()
             ));
         }
-        if item.info.has_audio {
+        if item.info.has_audio && spec.only != Some(Only::Picture) {
             let aouts: String = (0..k).map(|j| format!("[a{n}_{j}]")).collect();
             let from = match cleaned.iter().position(|m| *m == media_id) {
-                Some(c) => order.len() + c,
+                Some(c) => sources.len() + c,
                 None => n,
             };
             plan.graph.push_str(&format!(
@@ -703,7 +822,7 @@ fn source_inputs(
         }
         has_audio.insert(media_id.clone(), item.info.has_audio);
         plan.inputs.push(Input {
-            options: Vec::new(),
+            options,
             path: project.media_path(item),
         });
     }
@@ -716,12 +835,8 @@ fn source_inputs(
     Ok(has_audio)
 }
 
-fn reframed(segs: &[TimelineSegment], layers: &Layers, spec: &GraphSpec, media_id: &str) -> bool {
-    spec.fit == "fill"
-        && segs
-            .iter()
-            .zip(&layers.faces)
-            .any(|(s, f)| s.media_id == media_id && f.is_some())
+fn reframed(layers: &Layers, spec: &GraphSpec, media_id: &str) -> bool {
+    spec.fit == "fill" && layers.reframed.iter().any(|m| m == media_id)
 }
 
 /// The crop that frames a piece on its face (the middle without one):
@@ -733,7 +848,7 @@ fn face_crop((w, h): (u32, u32), face: Option<(f64, f64)>) -> String {
     )
 }
 
-fn join_at(layers: &Layers, i: usize) -> Join {
+pub(crate) fn join_at(layers: &Layers, i: usize) -> Join {
     layers.joins.get(i).copied().unwrap_or(Join::Cut)
 }
 
@@ -754,8 +869,11 @@ fn piece_video(
 ) -> (String, f64) {
     let d = s.out_len();
     let (join_in, join_out) = (join_at(layers, i), join_at(layers, i + 1));
-    let pts = if is_normal(s.speed) {
+    let pts = if is_normal(s.speed) && !exact {
         "setpts=PTS-STARTPTS".to_string()
+    } else if is_normal(s.speed) {
+        // `setpts` forgets the frame rate, which the padding below needs.
+        format!("setpts=PTS-STARTPTS,fps={fps}")
     } else {
         format!("setpts=(PTS-STARTPTS)/{:.6},fps={fps}", s.speed)
     };
@@ -786,9 +904,8 @@ fn piece_video(
     }
     for (x, y) in layers.picture_off.get(i).map(Vec::as_slice).unwrap_or(&[]) {
         chain.push_str(&format!(
-            ",drawbox=x=0:y=0:w=iw:h=ih:color=black:t=fill:enable='between(t,{:.3},{:.3})'",
-            x + pre,
-            y + pre
+            ",drawbox=x=0:y=0:w=iw:h=ih:color=black:t=fill:{}",
+            on_frames((x + pre, y + pre), fps)
         ));
     }
     if let Join::Dip(t) = join_in {
@@ -1037,9 +1154,17 @@ fn picture_layers(layers: &Layers, spec: &GraphSpec, scale: &str, plan: &mut Pla
             .push_str("[vcat]drawbox=x=0:y=0:w=iw:h=ih:color=black:t=fill[vhid];\n");
         video = "vhid".into();
     }
+    if !layers.pictures.is_empty() {
+        // Joined pieces are timed in microseconds, which makes pictures over
+        // them skip and repeat frames.
+        plan.graph
+            .push_str(&format!("[{video}]settb=1/{fps}[vgrid];\n"));
+        video = "vgrid".into();
+    }
     for (k, l) in layers.pictures.iter().enumerate() {
         let n = plan.inputs.len();
-        let length = l.out_end - l.out_start;
+        let length = l.out_end - l.out_start - l.skip;
+        let shown_from = l.out_start + l.skip;
         let options = if l.kind == MediaKind::Image {
             vec![
                 "-loop".into(),
@@ -1052,7 +1177,7 @@ fn picture_layers(layers: &Layers, spec: &GraphSpec, scale: &str, plan: &mut Pla
         } else {
             vec![
                 "-ss".into(),
-                format!("{:.3}", l.src_in),
+                format!("{:.3}", l.src_in + l.skip * l.speed),
                 "-t".into(),
                 format!("{:.3}", length * l.speed),
             ]
@@ -1062,13 +1187,13 @@ fn picture_layers(layers: &Layers, spec: &GraphSpec, scale: &str, plan: &mut Pla
             path: l.path.clone(),
         });
         let pts = if is_normal(l.speed) || l.kind == MediaKind::Image {
-            format!("setpts=PTS-STARTPTS+{:.3}/TB", l.out_start)
+            format!("setpts=PTS-STARTPTS+{shown_from:.3}/TB")
         } else {
-            format!("setpts=(PTS-STARTPTS)/{:.6}+{:.3}/TB", l.speed, l.out_start)
+            format!("setpts=(PTS-STARTPTS)/{:.6}+{shown_from:.3}/TB", l.speed)
         };
         let fx = &l.effects;
         let (reverse, step) = crate::piece_filters::placed_timing(fx, l.kind, l.speed, fps);
-        let look = crate::piece_filters::look(fx, fps, 0.0, l.out_start, false);
+        let look = crate::piece_filters::look(fx, fps, -l.skip, l.out_start, false);
         // Its grade goes between scaling and letterboxing.
         let scale = match layers.picture_grades.get(k) {
             Some(grade) if !grade.is_empty() => {
@@ -1077,20 +1202,26 @@ fn picture_layers(layers: &Layers, spec: &GraphSpec, scale: &str, plan: &mut Pla
             }
             _ => scale.to_string(),
         };
+        let to709 = if l.to709.is_empty() {
+            String::new()
+        } else {
+            format!("{},", l.to709)
+        };
+        // Slow motion's in-between frames are quicker to make after scaling.
+        let (first, then) = if step.starts_with("fps=") {
+            (format!("{step},"), String::new())
+        } else {
+            (String::new(), format!("{step},"))
+        };
         plan.graph.push_str(&format!(
-            "[{n}:v:0]{}{reverse}{pts},{scale},setsar=1,{step},format=yuva420p{look}[ov{k}];\n",
-            if l.to709.is_empty() {
-                String::new()
-            } else {
-                format!("{},", l.to709)
-            }
+            "[{n}:v:0]{reverse}{pts},{first}{to709}{scale},setsar=1,{then}format=yuva420p{look}[ov{k}];\n"
         ));
         let span = (l.out_start, l.out_end);
         match crate::piece_filters::blend(fx, &video, k, span, spec.size, fps) {
             Some(blended) => plan.graph.push_str(&blended),
             None => plan.graph.push_str(&format!(
-                "[{video}][ov{k}]overlay=eof_action=pass:enable='between(t,{:.3},{:.3})',format=yuv420p[vo{k}];\n",
-                l.out_start, l.out_end
+                "[{video}][ov{k}]overlay=eof_action=pass:{},format=yuv420p[vo{k}];\n",
+                on_frames(span, fps)
             )),
         }
         video = format!("vo{k}");
@@ -1239,6 +1370,7 @@ pub struct LoudnessReport {
 
 /// The measuring pass's result: the exact filter for the second pass, and
 /// what it measured (None for silence).
+#[derive(Serialize, Deserialize)]
 struct Measured {
     filter: String,
     report: Option<LoudnessReport>,
@@ -1246,6 +1378,54 @@ struct Measured {
 
 /// Speech and the whole mix this many LU apart are worth a warning.
 const SPEECH_APART_LU: f64 = 2.0;
+
+/// `loudnorm_two_pass`, or what it found before for the same mix.
+#[allow(clippy::too_many_arguments)] // It takes the same as the pass itself.
+fn measured_mix(
+    ffmpeg: &std::path::Path,
+    project: &Project,
+    segs: &[TimelineSegment],
+    layers: &Layers,
+    renders: &std::path::Path,
+    sound: Sound,
+    target: f64,
+    speech: &[(f64, f64)],
+    name: &str,
+    progress: &dyn Fn(&str),
+) -> Result<Measured> {
+    let spec = GraphSpec {
+        size: (2, 2),
+        fit: "fit",
+        fps: 30,
+        ass_file: None,
+        fonts_dir: false,
+        loudnorm: loudnorm_single(target),
+        only: Some(Only::Sound),
+        sound,
+        taps: None,
+    };
+    let plan = build_plan(project, segs, layers, &spec)?;
+    let hash = fingerprint(&format!("{MIX_VERSION}\n{speech:?}\n{}", plan.recipe()));
+    let cache = project
+        .dir
+        .join("cache")
+        .join("mix")
+        .join(format!("{hash}.json"));
+    if let Some(found) = fs::read(&cache)
+        .ok()
+        .and_then(|b| serde_json::from_slice(&b).ok())
+    {
+        return Ok(found);
+    }
+    let measured = loudnorm_two_pass(
+        ffmpeg, project, segs, layers, renders, sound, target, speech, name, progress,
+    )?;
+    if let Some(dir) = cache.parent() {
+        fs::create_dir_all(dir)?;
+    }
+    write_json(&cache, &measured)?;
+    Ok(measured)
+}
 
 /// Measure the edit's loudness (first pass of two-pass normalization) and
 /// return the exact filter for the second pass. The voice, the bed and the
@@ -1282,7 +1462,7 @@ fn loudnorm_two_pass(
             "asplit=2[lmix][ltap];[lmix]{}:print_format=json",
             loudnorm_single(target)
         ),
-        audio_only: true,
+        only: Some(Only::Sound),
         sound,
         taps: Some(name),
     };
@@ -1492,9 +1672,6 @@ pub fn render_skip(
     };
     let mut encode: Vec<String> = encode.iter().map(|s| s.to_string()).collect();
     encode.extend(REC709_TAGS.map(String::from));
-    // End with the picture: audio filters and AAC padding can otherwise leave
-    // a tail of sound a few frames longer than the video.
-    encode.push("-shortest".to_string());
     encode.extend(["-movflags", "+faststart"].map(String::from));
     let job = Job {
         work_name: format!("{}-{quality}", target.name),
@@ -1511,6 +1688,7 @@ pub fn render_skip(
         output,
         dry_run: opts.dry_run,
         skip_graphics,
+        in_stretches: !opts.final_quality,
     };
     render_job(tools, project, &job, progress)
 }
@@ -1537,6 +1715,8 @@ pub struct Job {
     pub output: PathBuf,
     pub dry_run: bool,
     pub skip_graphics: bool,
+    /// `encode` is then only for a preview that has to be rendered whole.
+    pub in_stretches: bool,
 }
 
 pub fn render_job(
@@ -1602,7 +1782,7 @@ pub fn render_job(
         ass_file: burn.then_some(ass_name.as_str()),
         fonts_dir: lettering.file.is_some(),
         loudnorm: loudnorm_single(target_lufs(job.audio_only)),
-        audio_only: job.audio_only,
+        only: job.audio_only.then_some(Only::Sound),
         sound: job.sound,
         taps: None,
     };
@@ -1627,7 +1807,7 @@ pub fn render_job(
     )?;
     if !job.audio_only {
         crate::lut::attach(project, &segs, &mut layers, &job.fit, size, !job.dry_run)?;
-        crate::graphics::attach(project, &segs, &mut layers, size, !job.dry_run)?;
+        crate::graphics::attach(project, &mut layers, size, !job.dry_run)?;
     }
     let mut plan = build_plan(project, &segs, &layers, &spec)?;
     let graph_file = renders.join(format!("graph-{}.txt", job.work_name));
@@ -1651,9 +1831,14 @@ pub fn render_job(
     }
     args.extend(["-map", "[aout]"].map(String::from));
     args.extend(job.encode.iter().cloned());
+    let planned = round3(crate::edit::output_length(&segs));
+    if !job.audio_only {
+        // Not `-shortest`: sound a hair shorter would drop the last frame.
+        let frames = (planned * fps as f64).round();
+        args.extend(["-t".to_string(), format!("{:.6}", frames / fps as f64)]);
+    }
     args.push(output.display().to_string());
 
-    let planned = round3(crate::edit::output_length(&segs));
     // Sound on its own has no cuts to see or captions on screen to check.
     let mut plan_checks = Vec::new();
     if !job.audio_only {
@@ -1679,6 +1864,13 @@ pub fn render_job(
         }
         plan_checks.extend(graphics.check());
     }
+    plan_checks.extend(crate::speech_notes::check(
+        project,
+        &edit,
+        &segs,
+        &layers,
+        !job.audio_only,
+    )?);
     let mut report = RenderReport {
         output: output.display().to_string(),
         srt: srt_path.as_ref().map(|p| p.display().to_string()),
@@ -1699,6 +1891,7 @@ pub fn render_job(
         plan_checks,
         warnings: [graphics.warnings(), room_warnings].concat(),
         loudness: None,
+        stretches: None,
         graph: plan.graph.clone(),
     };
     if job.dry_run {
@@ -1709,34 +1902,7 @@ pub fn render_job(
         fs::create_dir_all(parent)?;
     }
 
-    // Two-pass loudness normalization, for previews too (so a preview
-    // plays the export's mix): measure first, then correct exactly.
-    progress("Measuring loudness ...");
-    let speech = crate::duck::speech(project, &edit, &segs)?;
-    let measured = loudnorm_two_pass(
-        ffmpeg,
-        project,
-        &segs,
-        &layers,
-        &renders,
-        job.sound,
-        target_lufs(job.audio_only),
-        &speech,
-        &job.work_name,
-        progress,
-    )?;
-    spec.loudnorm = measured.filter;
-    if let Some(check) = measured.report.as_ref().and_then(speech_loudness_check) {
-        report.plan_checks.push(check);
-    }
-    report.loudness = measured.report;
-    plan = build_plan(project, &segs, &layers, &spec)?;
-    fs::write(&graph_file, &plan.graph)?;
     if burn {
-        fs::write(
-            renders.join(&ass_name),
-            captions::to_ass_with(&burned, size.0, size.1, &edit.captions, &lettering),
-        )?;
         // libass finds the brand font in its own folder, kept to that one file.
         if let Some(file) = &lettering.file {
             let fonts = renders.join("fonts");
@@ -1750,26 +1916,94 @@ pub fn render_job(
     if let Some(p) = &srt_path {
         fs::write(p, captions::to_srt(&cues))?;
     }
-
-    progress(&format!(
-        "Rendering {} {} ({} segments, {:.1} s)...",
-        job.quality,
-        job.target,
-        segs.len(),
-        planned
-    ));
+    // Two-pass loudness normalization, for previews too (so a preview
+    // plays the export's mix): measure first, then correct exactly.
+    let speech = crate::duck::speech(project, &edit, &segs)?;
+    let measure = || {
+        progress("Measuring loudness ...");
+        measured_mix(
+            ffmpeg,
+            project,
+            &segs,
+            &layers,
+            &renders,
+            job.sound,
+            target_lufs(job.audio_only),
+            &speech,
+            &job.work_name,
+            progress,
+        )
+    };
+    let saying = format!("Rendering {} {}", job.quality, job.target);
     let started = Instant::now();
-    // FFmpeg runs inside renders/ so the subtitles filter can use a plain file name.
-    run_ffmpeg_progress(
-        command(ffmpeg)
-            .current_dir(&renders)
-            .args(FFMPEG_PROGRESS)
-            .args(&args),
-        "ffmpeg (render)",
-        planned,
-        "Rendering",
-        progress,
-    )?;
+    let mut made = None;
+    if job.in_stretches {
+        let burned = burn.then_some(crate::stretches::Burned {
+            cues: &burned,
+            settings: &edit.captions,
+            lettering: &lettering,
+        });
+        crate::stretches::prepare(project)?;
+        let stretches =
+            crate::stretches::plan(tools, project, &segs, &layers, &spec, burned.as_ref())?;
+        made =
+            crate::stretches::make(ffmpeg, &renders, &stretches, fps, &saying, progress, || {
+                let measured = measure()?;
+                let sound = build_plan(
+                    project,
+                    &segs,
+                    &layers,
+                    &GraphSpec {
+                        loudnorm: measured.filter.clone(),
+                        only: Some(Only::Sound),
+                        ..spec
+                    },
+                )?;
+                let sound = crate::stretches::sound(ffmpeg, project, &renders, &sound)?;
+                Ok((measured, sound))
+            })?;
+        if let Some((count, (_, sound))) = &made {
+            crate::stretches::join(ffmpeg, &renders, &stretches, sound, fps, &output)?;
+            crate::stretches::tidy(project, &stretches, sound);
+            report.stretches = Some(*count);
+        }
+    }
+    let measured = match made {
+        Some((_, (measured, _))) => measured,
+        None => {
+            let measured = measure()?;
+            spec.loudnorm = measured.filter.clone();
+            plan = build_plan(project, &segs, &layers, &spec)?;
+            fs::write(&graph_file, &plan.graph)?;
+            if burn {
+                let cues = captions::on_frames(&burned, 0..i64::MAX, fps);
+                fs::write(
+                    renders.join(&ass_name),
+                    captions::to_ass_with(&cues, size.0, size.1, &edit.captions, &lettering),
+                )?;
+            }
+            progress(&format!(
+                "{saying} ({} segments, {planned:.1} s)...",
+                segs.len()
+            ));
+            // FFmpeg runs inside renders/ so the subtitles filter can use a plain file name.
+            run_ffmpeg_progress(
+                command(ffmpeg)
+                    .current_dir(&renders)
+                    .args(FFMPEG_PROGRESS)
+                    .args(&args),
+                "ffmpeg (render)",
+                planned,
+                "Rendering",
+                progress,
+            )?;
+            measured
+        }
+    };
+    if let Some(check) = measured.report.as_ref().and_then(speech_loudness_check) {
+        report.plan_checks.push(check);
+    }
+    report.loudness = measured.report;
     report.seconds_taken = round3(started.elapsed().as_secs_f64());
 
     let record = json!({
@@ -1883,11 +2117,10 @@ pub struct MixReport {
     pub warnings: Vec<String>,
 }
 
-/// Changes when what `measure_mix` measures changes, so old results aren't reused.
-const MIX_VERSION: u32 = 1;
+/// Changes when what is measured or kept changes, so old results aren't reused.
+const MIX_VERSION: u32 = 2;
 
 pub fn measure_mix(tools: &Tools, project: &Project, progress: &dyn Fn(&str)) -> Result<MixReport> {
-    use sha2::{Digest, Sha256};
     let ffmpeg = tools.ffmpeg()?;
     let edit = project.edit()?;
     let fps = choose_fps(project, &edit);
@@ -1911,66 +2144,21 @@ pub fn measure_mix(tools: &Tools, project: &Project, progress: &dyn Fn(&str)) ->
         .map(|(id, path)| (id.clone(), path.display().to_string()))
         .collect();
     let speech = crate::duck::speech(project, &edit, &segs)?;
-    let spec = GraphSpec {
-        size: (2, 2),
-        fit: "fit",
-        fps: 30,
-        ass_file: None,
-        fonts_dir: false,
-        loudnorm: loudnorm_single(TARGET_LUFS),
-        audio_only: true,
-        sound: Sound::default(),
-        taps: None,
-    };
-    let plan = build_plan(project, &segs, &layers, &spec)?;
-    let mut recipe = format!("{MIX_VERSION}\n{}\n{speech:?}\n", plan.graph);
-    for input in &plan.inputs {
-        let stamp = fs::metadata(&input.path)
-            .ok()
-            .and_then(|m| Some((m.len(), m.modified().ok()?)));
-        recipe.push_str(&format!(
-            "{:?} {} {stamp:?}\n",
-            input.options,
-            input.path.display()
-        ));
-    }
-    let hash: String = Sha256::digest(recipe.as_bytes())
-        .iter()
-        .take(8)
-        .map(|b| format!("{b:02x}"))
-        .collect();
-    let cache = project
-        .dir
-        .join("cache")
-        .join("mix")
-        .join(format!("{hash}.json"));
-    let loudness = match fs::read(&cache)
-        .ok()
-        .and_then(|b| serde_json::from_slice::<Option<LoudnessReport>>(&b).ok())
-    {
-        Some(found) => found,
-        None => {
-            let renders = project.dir.join("renders");
-            fs::create_dir_all(&renders)?;
-            let measured = loudnorm_two_pass(
-                ffmpeg,
-                project,
-                &segs,
-                &layers,
-                &renders,
-                Sound::default(),
-                TARGET_LUFS,
-                &speech,
-                "mix",
-                progress,
-            )?;
-            if let Some(dir) = cache.parent() {
-                fs::create_dir_all(dir)?;
-            }
-            write_json(&cache, &measured.report)?;
-            measured.report
-        }
-    };
+    let renders = project.dir.join("renders");
+    fs::create_dir_all(&renders)?;
+    let loudness = measured_mix(
+        ffmpeg,
+        project,
+        &segs,
+        &layers,
+        &renders,
+        Sound::default(),
+        TARGET_LUFS,
+        &speech,
+        "mix",
+        progress,
+    )?
+    .report;
     report.gain_db = loudness
         .as_ref()
         .map(|l| round3(l.target_lufs - l.measured_lufs));
@@ -2195,6 +2383,7 @@ mod tests {
             src_in: 0.5,
             out_start: start,
             out_end: start + 1.5,
+            skip: 0.0,
             gain_db: -18.0,
             fade_in: 0.0,
             fade_out: 0.0,
@@ -2240,7 +2429,7 @@ mod tests {
             ass_file: ass,
             fonts_dir: false,
             loudnorm: loudnorm_single(TARGET_LUFS),
-            audio_only,
+            only: audio_only.then_some(Only::Sound),
             sound: Sound::default(),
             taps: None,
         };

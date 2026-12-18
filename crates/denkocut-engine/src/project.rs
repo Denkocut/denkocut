@@ -956,10 +956,11 @@ impl Project {
         write_json(&self.transcript_path(&transcript.media_id), transcript)
     }
 
+    /// `v2` goes up when the way pauses are measured changes.
     fn silences_path(&self, media_id: &str) -> PathBuf {
         self.dir
             .join("index")
-            .join(format!("pauses-{media_id}.json"))
+            .join(format!("pauses-{media_id}-v2.json"))
     }
 
     pub fn silences(&self, media_id: &str) -> Result<Option<Vec<(f64, f64)>>> {

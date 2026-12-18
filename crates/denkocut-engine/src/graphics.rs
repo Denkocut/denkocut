@@ -11,7 +11,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 
-use denkocut_motion::{Bar, Color, Look, Motion, Pairing, Place, Scene};
+use denkocut_motion::{apps, Bar, Color, Look, Motion, Pairing, Place, Scene};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -1158,8 +1158,6 @@ pub(crate) fn room_at(
     room_for(&g.layout, usual, &faces, &captions, height > width)
 }
 
-/// On a `tall` frame the plate also stays out of the platforms' bands: the
-/// top 13%, the bottom 19% and the right-hand 15% from the middle down.
 /// `behind`: `faces` are the whole people, and a plate may tuck a little
 /// behind them but no more.
 fn spot_for(
@@ -1239,7 +1237,7 @@ fn best_spot(
     let mut ys = vec![y0, top - GAP - h, bottom + GAP];
     if behind {
         xs.extend([SAFE, 1.0 - SAFE - w]);
-        ys.push(if tall { 0.13 } else { SAFE });
+        ys.push(if tall { apps::TOP } else { SAFE });
     }
     // In order of preference: where its layout puts it, its side swapped,
     // centred; then above the face, then below it.
@@ -1248,12 +1246,12 @@ fn best_spot(
         .flat_map(|y| xs.iter().map(move |x| (*x, *y)))
         .filter(|&(x, y)| {
             let (top, bottom) = if tall {
-                (0.13, 0.81)
+                (apps::TOP, apps::BOTTOM)
             } else {
                 (SAFE, 1.0 - SAFE)
             };
-            let right = if tall && y + h > 0.5 {
-                0.85
+            let right = if tall && y + h > apps::RAIL_TOP {
+                apps::RAIL
             } else {
                 1.0 - SAFE
             };
@@ -2422,6 +2420,7 @@ impl JobGraphics {
             src_in: r.placed.src_in,
             out_start: r.out_start,
             out_end: r.out_end,
+            skip: 0.0,
             gain_db: 0.0,
             fade_in: 0.0,
             fade_out: 0.0,
@@ -2488,19 +2487,24 @@ impl JobGraphics {
             return None;
         }
         let mut failed: Vec<String> = Vec::new();
+        let mut covered: Vec<String> = Vec::new();
         let mut unchecked: Vec<&str> = Vec::new();
         let mut passed = 0;
-        for (id, _, checks) in &self.ready {
+        for (id, mov, checks) in &self.ready {
             match read_checks(checks) {
                 Some(list) => {
                     for c in list {
                         if c.passed {
                             passed += 1;
+                        } else if c.name == denkocut_motion::CLEAR_OF_APPS {
+                            covered.push(format!("{id}: {}", c.detail));
                         } else {
                             failed.push(format!("{id} {}: {}", c.name, c.detail));
                         }
                     }
                 }
+                // A dry run leaves it undrawn: nothing to check yet.
+                None if !mov.is_file() => {}
                 None => unchecked.push(id),
             }
         }
@@ -2530,6 +2534,8 @@ impl JobGraphics {
                 "warning",
                 format!("No checks were recorded for {}", unchecked.join(", ")),
             )
+        } else if !covered.is_empty() {
+            item(false, "warning", covered.join(" "))
         } else {
             item(
                 true,
@@ -2567,7 +2573,6 @@ const DEFAULT_GRAIN: u32 = 6;
 /// scaling and the letterbox).
 pub(crate) fn attach(
     p: &Project,
-    segs: &[TimelineSegment],
     layers: &mut crate::render::Layers,
     size: (u32, u32),
     write: bool,
@@ -2582,14 +2587,7 @@ pub(crate) fn attach(
         let Some(Some(b)) = layers.blends.get(k) else {
             continue;
         };
-        let under = segs
-            .iter()
-            .position(|s| b.out_start >= s.out_start - 1e-6 && b.out_start < s.out_end)
-            .or_else(|| segs.len().checked_sub(1));
-        let grade = under
-            .and_then(|i| layers.effects.get(i))
-            .map(|fx| fx.grade.clone())
-            .unwrap_or_default();
+        let grade = layers.under.get(k).cloned().unwrap_or_default();
         layers.picture_grades[k] = blend_filters(p, b, &grade, size, write)?;
     }
     Ok(())
@@ -3071,6 +3069,34 @@ mod tests {
             area: None,
             icons: Vec::new(),
         }
+    }
+
+    #[test]
+    fn text_under_an_apps_buttons_is_a_warning_and_other_faults_are_errors() {
+        let dir = std::env::temp_dir().join(format!("denkocut-apps-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let report = |failing: &[&str]| {
+            let checks: Vec<Value> = ["Contrast", denkocut_motion::CLEAR_OF_APPS]
+                .iter()
+                .map(|name| json!({ "name": name, "passed": !failing.contains(name), "detail": "why" }))
+                .collect();
+            let file = dir.join("g.checks.json");
+            fs::write(&file, json!({ "checks": checks }).to_string()).unwrap();
+            let job = JobGraphics {
+                ready: vec![("p1".into(), PathBuf::new(), file)],
+                ..JobGraphics::default()
+            };
+            let check = job.check().unwrap();
+            (check.passed, check.severity, check.detail)
+        };
+        assert!(report(&[]).0);
+        let covered = report(&[denkocut_motion::CLEAR_OF_APPS]);
+        assert_eq!(covered, (false, "warning".into(), "p1: why".into()));
+        assert_eq!(
+            report(&["Contrast", denkocut_motion::CLEAR_OF_APPS]).1,
+            "error"
+        );
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

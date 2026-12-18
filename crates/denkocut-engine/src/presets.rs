@@ -742,9 +742,6 @@ pub fn encoding(p: &Preset, fps: u32, hardware: Option<&str>) -> Result<Encoding
     };
     args.extend(strings(&crate::render::REC709_TAGS));
     args.extend(sound);
-    // End with the picture: audio filters and AAC padding can otherwise
-    // leave a tail of sound a few frames longer than the video.
-    args.push("-shortest".into());
     args.extend(strings(&["-movflags", "+faststart"]));
     Ok(Encoding {
         encoder,

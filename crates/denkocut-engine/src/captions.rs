@@ -1,5 +1,6 @@
 //! Captions are placed on the *output* timeline, so they always match the cut.
 
+use denkocut_motion::apps;
 use serde::{Deserialize, Serialize};
 
 use crate::error::Result;
@@ -642,11 +643,14 @@ pub(crate) fn notes(
     };
     let mut found = Faces::new();
     let mut notes = Vec::new();
-    let mut low = false;
+    let (width, height) = (f64::from(frame.0), f64::from(frame.1));
+    let phone = apps::cover(width, height);
+    let (mut high, mut low) = (false, false);
     for (i, cue) in cues.iter().enumerate() {
         let at = crate::util::clock(cue.start);
         let place = cue_band(cue, frame, c);
-        low |= place.1 > 0.93;
+        high |= phone && place.0 < margin_v("top", true, 1.0) - 1e-3;
+        low |= place.1 > if phone { apps::BOTTOM } else { 0.93 };
         if face_at(project, segs, cue.start, frame, fit, &mut found)
             .is_some_and(|face| covers(place, &face))
         {
@@ -699,7 +703,12 @@ pub(crate) fn notes(
             minutes
         ));
     }
-    if low {
+    if phone && (high || low) {
+        notes.push(format!(
+            "Captions sit in the {} of the frame, where TikTok, Reels and Shorts put their own text and buttons.",
+            if low { "lowest 19%" } else { "top 12%" }
+        ));
+    } else if low {
         notes.push(
             "Captions sit in the lowest 7% of the frame, where players and platforms cover them."
                 .into(),
@@ -920,6 +929,28 @@ pub fn lettering(c: &CaptionSettings) -> Lettering {
         (None, None) => {}
     }
     out
+}
+
+/// Half a frame early: FFmpeg's clock can read just under a frame's time, which
+/// would show a caption a frame late.
+pub(crate) fn on_frames(cues: &[Cue], frames: std::ops::Range<i64>, fps: u32) -> Vec<Cue> {
+    let fps = fps as f64;
+    // Cue times are rounded to the millisecond, some just past their frame.
+    let frame = |t: f64| ((t - 0.0006) * fps).ceil() as i64;
+    let local = |t: f64| ((frame(t) - frames.start) as f64 - 0.5) / fps;
+    cues.iter()
+        .filter(|c| frame(c.end) > frames.start && frame(c.start) < frames.end)
+        .map(|c| Cue {
+            start: local(c.start),
+            end: local(c.end),
+            spoken: c
+                .spoken
+                .iter()
+                .map(|(a, b)| (local(*a), local(*b)))
+                .collect(),
+            ..c.clone()
+        })
+        .collect()
 }
 
 pub fn to_ass_with(
@@ -1401,6 +1432,28 @@ laptops",
         cues.push(cue("we ship today.", 0.0, 1.2));
         let clean = notes(&project, &[], &cues, &words, (1920, 1080), "fill", &c);
         assert!(clean.passed, "{}", clean.detail);
+    }
+
+    #[test]
+    fn notes_flag_captions_placed_under_a_phone_apps_text_and_buttons() {
+        let project = project_with_words("caption-notes-apps");
+        let cues = vec![cue("we ship today.", 0.0, 1.2)];
+        let at = |place_vertical: f64, position: &str, frame: (u32, u32)| {
+            let c = CaptionSettings {
+                place_vertical,
+                position: position.into(),
+                ..CaptionSettings::default()
+            };
+            notes(&project, &[], &cues, &[], frame, "fill", &c)
+        };
+        let phone = (1080, 1920);
+        assert!(at(85.0, "bottom", phone).detail.contains("lowest 19%"));
+        assert!(at(5.0, "bottom", phone).detail.contains("top 12%"));
+        for own_place in ["top", "middle", "bottom", "under-face"] {
+            let check = at(0.0, own_place, phone);
+            assert!(check.passed, "{own_place}: {}", check.detail);
+        }
+        assert!(at(85.0, "bottom", (1080, 1350)).passed);
     }
 
     #[test]

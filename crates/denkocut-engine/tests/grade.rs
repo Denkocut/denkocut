@@ -10,7 +10,7 @@ use std::sync::Arc;
 use denkocut_engine::commands::{run_json, Ctx};
 use denkocut_engine::model::Author;
 use denkocut_engine::project::Project;
-use denkocut_engine::render::{render, CaptionsMode, RenderOptions};
+use denkocut_engine::render::{render, CaptionsMode, RenderOptions, RenderReport};
 use denkocut_engine::tools::Tools;
 use serde_json::{json, Value};
 
@@ -81,6 +81,10 @@ fn project(name: &str, sources: &[(&str, &str, &str, f64)]) -> String {
 }
 
 fn preview(p: &str, name: &str) -> String {
+    rendered(p, name, false).output
+}
+
+fn rendered(p: &str, name: &str, dry_run: bool) -> RenderReport {
     let project = Project::open(Path::new(p)).unwrap();
     let out = Path::new(p).join(format!("{name}.mp4"));
     let opts = RenderOptions {
@@ -88,12 +92,11 @@ fn preview(p: &str, name: &str) -> String {
         final_quality: false,
         high_quality: false,
         captions: CaptionsMode::None,
-        output: Some(out.clone()),
+        output: Some(out),
         output_dir: None,
-        dry_run: false,
+        dry_run,
     };
-    render(&Tools::locate(), &project, &opts, &|_| {}).unwrap();
-    out.to_string_lossy().to_string()
+    render(&Tools::locate(), &project, &opts, &|_| {}).unwrap()
 }
 
 /// The frame at `t` as RGB, `w` × `h` (area-averaged).
@@ -592,8 +595,7 @@ fn the_export_applies_exactly_the_lut_the_preview_gets() {
     let graded = preview(&p, "graded");
     let record = fs::read_to_string(Path::new(&p).join("graded.render.json")).unwrap();
     let name = path.file_name().unwrap().to_string_lossy().to_string();
-    let graph_file = Path::new(&p).join(".denkocut/renders/graph-16x9-preview.txt");
-    let graph = fs::read_to_string(graph_file).unwrap();
+    let graph = rendered(&p, "graded", true).graph;
     assert!(
         graph.contains(&format!(
             "lut3d=file=../cache/luts/{name}:interp=tetrahedral"

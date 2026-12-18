@@ -10,6 +10,9 @@ use std::sync::Arc;
 
 use denkocut_engine::commands::{run_json, Ctx};
 use denkocut_engine::model::Author;
+use denkocut_engine::project::Project;
+use denkocut_engine::render::{render, CaptionsMode, RenderOptions};
+use denkocut_engine::tools::Tools;
 use serde_json::{json, Value};
 
 fn scratch(name: &str) -> PathBuf {
@@ -1225,16 +1228,20 @@ fn blending_changes_the_graphics_filters_and_checks_join_the_export() {
             "graphic",
             json!({ "project": p, "item": id, "blend": blend, "apply": true }),
         );
-        let dry = ok("render", json!({ "project": p, "dry_run": true }));
-        let args: Vec<String> = dry["ffmpeg_args"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .map(|a| a.as_str().unwrap().to_string())
-            .collect();
-        assert!(args.iter().any(|a| a == &mov), "the render is an input");
         ok("render", json!({ "project": p, "captions": "none" }));
-        fs::read_to_string(Path::new(&p).join(".denkocut/renders/graph-16x9-preview.txt")).unwrap()
+        let opts = RenderOptions {
+            target: "16x9".into(),
+            final_quality: false,
+            high_quality: false,
+            captions: CaptionsMode::None,
+            output: None,
+            output_dir: None,
+            dry_run: true,
+        };
+        let project = Project::open(Path::new(&p)).unwrap();
+        let plan = render(&Tools::locate(), &project, &opts, &|_| {}).unwrap();
+        assert!(plan.ffmpeg_args.contains(&mov), "the render is an input");
+        plan.graph
     };
     let plain = graph("none");
     let line = |g: &str| g.lines().find(|l| l.contains("[ov0]")).unwrap().to_string();

@@ -316,7 +316,7 @@ fn dry_runs_say_what_would_happen_and_leave_no_trace() {
     assert_eq!(a["dry_run"], true);
     assert_eq!(a["would_transcribe"][0]["media"], "m1");
     assert!(!project.join("index").join("transcript-m1.json").exists());
-    assert!(!project.join("index").join("pauses-m1.json").exists());
+    assert!(!project.join("index").join("pauses-m1-v2.json").exists());
     assert_eq!(
         ok(&["proposals", &p, "--all"])["proposals"],
         serde_json::json!([])

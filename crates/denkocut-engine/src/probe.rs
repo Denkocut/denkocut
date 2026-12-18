@@ -97,6 +97,23 @@ pub fn probe(tools: &Tools, path: &Path) -> Result<MediaInfo> {
     Ok(parse_probe(&value))
 }
 
+/// Seconds into the file, whose sound may start first.
+pub(crate) fn picture_start(tools: &Tools, path: &Path) -> Result<Option<f64>> {
+    let out = run(
+        command(tools.ffprobe()?)
+            .args(["-v", "error", "-print_format", "json"])
+            .args(["-select_streams", "v:0"])
+            .args(["-show_entries", "stream=start_time:format=start_time"])
+            .arg(path),
+        "ffprobe",
+    )?;
+    let value: Value = serde_json::from_slice(&out.stdout)?;
+    let at = |pointer: &str| as_f64(value.pointer(pointer));
+    Ok(at("/streams/0/start_time")
+        .zip(at("/format/start_time"))
+        .map(|(picture, file)| picture - file))
+}
+
 fn parse_rate(text: Option<&str>) -> Option<f64> {
     let text = text?;
     let mut parts = text.split('/');
