@@ -130,6 +130,20 @@ describe("placedGraphics", () => {
     expect(moved.phrase).toBe(still.phrase);
   });
 
+  it("redraws a drawing when any of its parts changes, and when a cut lands inside it", () => {
+    const withDrawing = (pieces: [number, number, number][], fill: string) => {
+      const t = timeline(pieces);
+      const drawing = { parts: [{ rect: [200, 300, 400, 200], fill, on: "grew" }] };
+      const placed = item("drawing", 4, 7, { kind: "graphic", graphic: { layout: "drawing", main: "", seconds: 3, drawing } });
+      const g = placedGraphics(TimelineV2Schema.parse({ ...t, tracks: [{ ...t.tracks[0]!, items: [placed] }] }))[0]!;
+      return { layout: g.graphic.layout, key: JSON.stringify([g.graphic, g.drawnOver]) };
+    };
+    const ink = withDrawing([[0, 12, 0]], "ink");
+    expect(ink.layout).toBe("drawing");
+    expect(withDrawing([[0, 12, 0]], "accent").key).not.toBe(ink.key);
+    expect(withDrawing([[0, 5, 0], [5.5, 12.5, 5]], "ink").key).not.toBe(ink.key);
+  });
+
   it("redraws a mark when its picture moves, and keeps every layout's content", () => {
     expect(over(timeline([[0, 12, 0]], 4, 120)).mark).not.toBe(over(timeline([[0, 12, 0]])).mark);
     const layouts = placedGraphics(timeline([[0, 12, 0]])).map((g) => [g.id, g.graphic.layout]);

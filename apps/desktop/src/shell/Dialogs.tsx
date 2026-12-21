@@ -355,7 +355,7 @@ const CREDITS: [string, string][] = [
   ["CLIP footage-search model by OpenAI", "MIT"],
   ["yt-dlp", "Unlicense"],
   ["Deno", "MIT"],
-  ["Geist and Instrument Serif fonts", "OFL-1.1"],
+  ["Geist, Instrument Serif and Oswald fonts", "OFL-1.1"],
   ["Phosphor icons", "MIT"],
   ["Lobe Icons (marks belong to their owners)", "MIT"],
 ];

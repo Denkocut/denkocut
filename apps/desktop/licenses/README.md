@@ -13,6 +13,7 @@ DenkoCut is free software under the AGPL-3.0 (`DenkoCut-AGPL-3.0.txt`). It comes
 | MediaPipe selfie segmentation model | Apache-2.0 | `MediaPipe-Apache-2.0.txt` |
 | Geist and Geist Mono fonts | OFL-1.1 | `OFL-Geist.txt` |
 | Instrument Serif font | OFL-1.1 | `OFL-InstrumentSerif.txt` |
+| Oswald font | OFL-1.1 | `OFL-Oswald.txt` |
 | Phosphor icons | MIT | `LICENSE-phosphor.txt` |
 | Lobe Icons (the marks belong to their owners) | MIT | `LICENSE-lobe-icons.txt` |
 

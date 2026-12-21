@@ -67,12 +67,16 @@ fn project(name: &str) -> String {
 
 /// The same, in one colour (an FFmpeg colour, e.g. 0xc08048).
 fn project_in(name: &str, color: &str) -> String {
+    project_sized(name, color, "640x360")
+}
+
+fn project_sized(name: &str, color: &str, size: &str) -> String {
     let dir = scratch(name);
     ffmpeg(&[
         "-f",
         "lavfi",
         "-i",
-        &format!("color=c={color}:size=640x360:rate=30"),
+        &format!("color=c={color}:size={size}:rate=30"),
         "-f",
         "lavfi",
         "-i",
@@ -507,6 +511,25 @@ fn previews_are_small_pictures_of_the_frames_export_draws() {
     assert_eq!(again["frames"], json!(frames));
     assert_eq!(modified(&frames[0]), before);
 
+    let early = ok(
+        "graphic-preview",
+        json!({ "project": p, "item": id, "size": 480, "still": true, "at": 0.5 }),
+    );
+    assert_eq!(bytes(&early["frames"][0]), bytes(&frames[15]));
+    assert_ne!(early["frames"][0], still["frames"][0]);
+    for (more, why) in [
+        (json!({ "at": 0.5 }), "of a --still"),
+        (json!({ "at": 9.0, "still": true }), "0 to 2 seconds"),
+    ] {
+        let mut args = json!({ "project": p, "item": id });
+        args.as_object_mut()
+            .unwrap()
+            .extend(more.as_object().unwrap().clone());
+        let (code, message) = fails("graphic-preview", args);
+        assert_eq!(code, "invalid_input");
+        assert!(message.contains(why), "{message}");
+    }
+
     let unplaced = ok(
         "graphic-preview",
         json!({ "project": p, "layout": "quote", "main": "Simple things, done well.", "small": "Ada", "still": true }),
@@ -629,6 +652,7 @@ fn a_look_made_for_the_video_takes_its_colours_from_its_frames() {
         made["proposal"]["summary"],
         "Graphics style: Made for this video (sans type, smooth motion, accent #f0a645)"
     );
+    assert_eq!(style["look"]["ground"], "gradient");
 
     let serif = ok(
         "graphics-style",
@@ -661,10 +685,41 @@ fn a_look_made_for_the_video_takes_its_colours_from_its_frames() {
     assert_eq!(back["graphics_style"]["parts"]["accent"], "#f0a645");
     let timeline = ok("timeline", json!({ "project": grey }));
     assert_eq!(timeline["graphics_style"]["parts"]["type"], "serif");
+
+    let ground = |args: Value| {
+        let out = ok("graphics-style", args);
+        let look = &out["graphics_style"]["look"];
+        (
+            out["graphics_style"]["id"].as_str().unwrap().to_string(),
+            look.get("ground")
+                .map_or("flat".into(), |g| g.as_str().unwrap().to_string()),
+            out["proposal"]["summary"].clone(),
+        )
+    };
+    let (id, g, summary) = ground(json!({ "project": grey, "ground": "contour", "apply": true }));
+    assert_eq!((id.as_str(), g.as_str()), ("video", "contour"));
+    assert!(
+        summary.as_str().unwrap().ends_with(", contour ground"),
+        "{summary}"
+    );
+    let (_, g, _) = ground(json!({ "project": grey, "accent": "#3366ff", "apply": true }));
+    assert_eq!(g, "contour");
+    let (id, g, _) =
+        ground(json!({ "project": grey, "style": "clean", "ground": "rays", "apply": true }));
+    assert_eq!((id.as_str(), g.as_str()), ("clean", "rays"));
+    let (id, g, _) = ground(json!({ "project": grey, "ground": "flat", "apply": true }));
+    assert_eq!((id.as_str(), g.as_str()), ("clean", "flat"));
+    let (id, g, _) = ground(json!({ "project": grey, "style": "editorial", "apply": true }));
+    assert_eq!((id.as_str(), g.as_str()), ("editorial", "paper"));
+    assert_eq!(
+        ok("graphics-style", json!({ "project": grey }))["graphics_style"]["look"]["ground"],
+        "paper"
+    );
     for args in [
         json!({ "project": grey, "style": "punchy", "type": "bold" }),
         json!({ "project": grey, "accent": "blue" }),
         json!({ "project": grey, "type": "comic" }),
+        json!({ "project": grey, "ground": "marble" }),
     ] {
         assert_eq!(
             fails("graphics-style", args.clone()).0,
@@ -902,6 +957,233 @@ fn a_key_phrases_words_come_up_as_theyre_said_even_after_a_cut() {
     );
     assert_eq!(code, "invalid_input");
     assert!(message.contains("\"plenty\" isn't in"), "{message}");
+}
+
+#[test]
+fn a_drawing_is_placed_from_its_parts_and_given_back_to_change() {
+    let p = project("drawing");
+    let drawing = json!({ "parts": [
+        { "rect": [200, 300, 600, 300], "radius": 24, "fill": "accent" },
+        { "text": "Forty percent", "xy": [500, 450], "size": 60 },
+    ]});
+    let unplaced = ok(
+        "graphic-preview",
+        json!({ "project": p, "layout": "drawing", "drawing": drawing, "still": true }),
+    );
+    assert_eq!(png_size(&unplaced["frames"][0]), (960, 540));
+
+    let placed = ok(
+        "graphic",
+        json!({ "project": p, "at": 0.4, "layout": "drawing", "drawing": drawing, "seconds": 3, "apply": true }),
+    );
+    assert_eq!(placed["warnings"], Value::Null);
+    let id = placed["item"].as_str().unwrap().to_string();
+    let g = &graphics(&ok("timeline", json!({ "project": p })))[0];
+    assert_eq!(g["graphic"]["layout"], "drawing");
+    assert_eq!(g["graphic"]["drawing"]["parts"][1]["text"], "Forty percent");
+    let look = ok(
+        "graphic-preview",
+        json!({ "project": p, "item": id, "still": true }),
+    );
+    assert_eq!(look["stills"].as_array().unwrap().len(), 2);
+
+    let wider = json!({ "parts": [{ "rect": [100.0, 300.0, 900.0, 300.0], "stroke": "ink" }] });
+    ok(
+        "graphic",
+        json!({ "project": p, "item": id, "drawing": wider, "apply": true }),
+    );
+    let g = &graphics(&ok("timeline", json!({ "project": p })))[0];
+    assert_eq!(g["id"], json!(id));
+    assert_eq!(g["graphic"]["drawing"], wider);
+
+    for (bad, why) in [
+        (json!({ "layout": "drawing" }), "needs --drawing"),
+        (
+            json!({ "layout": "drawing", "drawing": { "parts": [{ "rect": [0, 0, 10, 10] }] } }),
+            "part 1: give it a fill",
+        ),
+        (
+            json!({ "layout": "drawing", "drawing": { "parts": [{ "rect": [0, 0, 10, 10], "colour": "ink" }] } }),
+            "colour",
+        ),
+        (
+            json!({ "layout": "title", "main": "Hi", "drawing": drawing }),
+            "--layout drawing",
+        ),
+        (
+            json!({ "layout": "drawing", "drawing": drawing, "main": "Hi" }),
+            "no --main",
+        ),
+    ] {
+        let mut args = bad.clone();
+        args["project"] = json!(p);
+        args["at"] = json!(5.0);
+        let (code, message) = fails("graphic", args);
+        assert_eq!(code, "invalid_input", "{bad}");
+        assert!(message.contains(why), "{message}");
+    }
+}
+
+#[test]
+fn a_strip_shows_a_graphics_moments_and_a_sheet_shows_every_graphic() {
+    let p = project("strip-sheet");
+    let drawing = json!({ "parts": [{ "rect": [200, 300, 600, 300], "fill": "accent" }] });
+    let first = ok(
+        "graphic",
+        json!({ "project": p, "at": 0.4, "layout": "drawing", "drawing": drawing, "seconds": 3, "apply": true }),
+    );
+    let second = ok(
+        "graphic",
+        json!({ "project": p, "at": 5.0, "layout": "title", "main": "Ship it", "seconds": 3, "apply": true }),
+    );
+    let looked = ok(
+        "graphic-preview",
+        json!({ "project": p, "item": first["item"], "still": true, "strip": true }),
+    );
+    let strip = &looked["strip"];
+    assert_eq!(strip["times"].as_array().unwrap().len(), 8, "{looked}");
+    assert_eq!(strip["footage"], false);
+    assert_eq!(png_size(&strip["path"]), (1640, 474));
+
+    let sheet = ok("graphic-preview", json!({ "project": p, "sheet": true }));
+    assert_eq!(
+        sheet["sheet"]["items"],
+        json!([first["item"], second["item"]]),
+        "in the order they play"
+    );
+    assert_eq!(
+        png_size(&sheet["sheet"]["path"]),
+        (2 * 480 + 3 * 12, 270 + 2 * 12)
+    );
+    let (code, _) = fails(
+        "graphic-preview",
+        json!({ "project": p, "sheet": true, "item": first["item"] }),
+    );
+    assert_eq!(code, "invalid_input");
+}
+
+#[test]
+fn a_drawings_picture_is_a_projects_still_or_a_file_from_its_folder() {
+    let p = project("drawing-picture");
+    let shot = Path::new(&p).join("shot.jpg");
+    ffmpeg(&[
+        "-f",
+        "lavfi",
+        "-i",
+        "color=c=0x00c000:size=320x180",
+        "-frames:v",
+        "1",
+        &shot.to_string_lossy(),
+    ]);
+    ok("add", json!({ "project": p, "paths": [shot] }));
+    let look = |image: &str| {
+        let drawing =
+            json!({ "parts": [{ "image": image, "rect": [480, 270, 960, 540], "radius": 30 }] });
+        ok(
+            "graphic-preview",
+            json!({ "project": p, "layout": "drawing", "drawing": drawing, "still": true }),
+        )
+    };
+    for given in ["m2", "shot.jpg"] {
+        let still = look(given);
+        let [r, g, b] = picture_pixel(still["frames"][0].as_str().unwrap(), (478, 268));
+        assert!(g > 150 && r < 60 && b < 60, "{given}: {r},{g},{b}");
+    }
+    let bad = |image: &str| {
+        let drawing = json!({ "parts": [{ "image": image, "rect": [0, 0, 100, 100] }] });
+        fails(
+            "graphic",
+            json!({ "project": p, "at": 0.4, "layout": "drawing", "drawing": drawing, "apply": true }),
+        )
+    };
+    let (code, why) = bad("gone.png");
+    assert_eq!(code, "not_found", "{why}");
+    assert!(why.starts_with("part 1: there's no picture at"), "{why}");
+    let (code, why) = bad("m1");
+    assert_eq!(code, "invalid_input", "{why}");
+    assert!(why.contains("isn't a picture"), "{why}");
+}
+
+#[test]
+fn a_drawings_parts_come_in_as_their_words_are_said_even_after_a_cut() {
+    let p = project("drawing-words");
+    // "grew" and "40%" are said at 1.05 and 1.55 s: 0.65 and 1.15 s into a
+    // drawing that starts at 0.4.
+    let block = |x: i32, on: &str| json!({ "rect": [x, 300, 400, 400], "fill": "ink", "enter": "cut", "on": on });
+    let placed = ok(
+        "graphic",
+        json!({ "project": p, "at": 0.4, "layout": "drawing", "seconds": 3, "apply": true,
+            "drawing": { "parts": [block(200, "grew"), block(1200, "40%")] } }),
+    );
+    assert_eq!(placed["warnings"], Value::Null);
+    let id = placed["item"].as_str().unwrap().to_string();
+    let before = drawn_at(&p, &id);
+    let (none, one, both) = (before(0.5), before(0.9), before(1.5));
+    assert!(
+        none == 0.0 && one > 0.0 && both > one * 1.8,
+        "{none} {one} {both}"
+    );
+
+    ok(
+        "cut",
+        json!({ "project": p, "words": "m1.w2", "apply": true }),
+    );
+    let after = drawn_at(&p, &id);
+    assert!(
+        after(0.5) > 0.0 && after(0.9) > one * 1.8,
+        "{} {}",
+        after(0.5),
+        after(0.9)
+    );
+
+    let unsaid = ok(
+        "graphic",
+        json!({ "project": p, "at": 5.0, "layout": "drawing", "seconds": 2,
+            "drawing": { "parts": [block(200, "banana")] } }),
+    );
+    let warning = unsaid["warnings"][0].as_str().unwrap();
+    assert!(warning.contains("\"banana\""), "{warning}");
+}
+
+#[test]
+fn a_drawings_own_step_waits_for_its_word_and_a_link_follows_its_parts() {
+    let p = project("drawing-own-step");
+    // "40%" is said at 1.55 s: 1.15 s into a drawing that starts at 0.4.
+    let drawing = json!({ "parts": [
+            { "id": "a", "node": "Before", "fill": "ink", "enter": "cut" },
+            { "id": "b", "node": "After", "fill": "ink", "enter": "cut" },
+            { "row": ["a", "b"], "gap": 400, "every": 0 },
+            { "link": ["a", "b"], "arrow": true, "at": 0, "enter": "cut" }],
+        "then": [{ "on": "40%", "over": 0.1, "except": ["a"], "opacity": 0 }] });
+    let placed = ok(
+        "graphic",
+        json!({ "project": p, "at": 0.4, "layout": "drawing", "seconds": 3, "apply": true, "drawing": drawing }),
+    );
+    assert_eq!(placed["warnings"], Value::Null);
+    let id = placed["item"].as_str().unwrap().to_string();
+    let drawn = drawn_at(&p, &id);
+    let (all, spot) = (drawn(0.9), drawn(1.5));
+    assert!(spot > 0.0 && all > spot * 1.8, "{all} {spot}");
+
+    let unsaid = ok(
+        "graphic",
+        json!({ "project": p, "at": 5.0, "layout": "drawing", "seconds": 2,
+            "drawing": { "parts": [{ "id": "a", "node": "A", "xy": [500, 500] }],
+                "then": [{ "on": "banana", "opacity": 0 }] } }),
+    );
+    let warning = unsaid["warnings"][0].as_str().unwrap();
+    assert!(warning.contains("\"banana\""), "{warning}");
+
+    let (code, message) = fails(
+        "graphic",
+        json!({ "project": p, "at": 5.0, "layout": "drawing",
+            "drawing": { "parts": [{ "link": ["a", "nobody"] }, { "id": "a", "node": "A", "xy": [500, 500] }] } }),
+    );
+    assert_eq!(code, "invalid_input");
+    assert!(
+        message.contains("part 1") && message.contains("\"nobody\""),
+        "{message}"
+    );
 }
 
 #[test]
@@ -1304,4 +1586,69 @@ fn blending_changes_the_graphics_filters_and_checks_join_the_export() {
         item["detail"].as_str().unwrap().contains("contrast: 2.1:1"),
         "{item}"
     );
+}
+
+#[test]
+fn a_vertical_videos_graphic_checked_in_16x9_by_default_says_to_check_9x16() {
+    let warned = |p: &str, target: Option<&str>| {
+        let id = ok(
+            "graphic",
+            json!({ "project": p, "at": 1.0, "layout": "title", "main": "Hello", "apply": true }),
+        )["item"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        let mut args = json!({ "project": p, "item": id });
+        if let Some(t) = target {
+            args["target"] = json!(t);
+        }
+        ok("graphic-render", args)["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|w| w.as_str().unwrap().contains("--target 9x16"))
+    };
+    let tall = project_sized("tall-video-check", "gray", "360x640");
+    assert!(warned(&tall, None));
+    assert!(!warned(&tall, Some("16x9")), "asked for: nothing to add");
+    assert!(!warned(&tall, Some("9x16")));
+    let wide = project("wide-video-check");
+    assert!(!warned(&wide, None));
+}
+
+#[test]
+fn a_drawing_beside_the_speaker_takes_part_of_the_frame_and_moves_the_shot_aside() {
+    let p = project("drawing-beside");
+    let drawing = json!({ "backdrop": "surface", "parts": [
+        { "node": "Build", "xy": [960, 540] }
+    ]});
+    let id = ok(
+        "graphic",
+        json!({ "project": p, "at": 1.0, "layout": "drawing", "drawing": drawing,
+                "seconds": 4, "blend": "beside", "apply": true }),
+    )["item"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let rendered = ok("graphic-render", json!({ "project": p, "item": id }));
+    assert_eq!(
+        rendered["place"],
+        json!({ "beside": { "x": 420, "y": 0, "w": 580, "h": 1000 } }),
+        "nobody found: the speaker is taken to be in the middle, the drawing on the right"
+    );
+    let looked = ok(
+        "graphic-preview",
+        json!({ "project": p, "item": id, "still": true }),
+    );
+    let room = &looked["stills"][0]["room"];
+    assert_eq!(
+        (room["x"].as_f64(), room["y"].as_f64()),
+        (Some(-29.0), Some(0.0))
+    );
+    let (code, why) = fails(
+        "graphic",
+        json!({ "project": p, "at": 1.0, "layout": "title", "main": "Hi", "blend": "beside" }),
+    );
+    assert_eq!(code, "invalid_input");
+    assert!(why.contains("beside is for a drawing"), "{why}");
 }

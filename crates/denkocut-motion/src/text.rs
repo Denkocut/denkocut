@@ -3,6 +3,7 @@
 //! text renderer, so frames match everywhere.
 
 use std::collections::HashMap;
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -11,18 +12,21 @@ use parley::{
     Alignment, AlignmentOptions, FontContext, FontFamily, FontFeatures, FontStyle, FontWeight,
     Layout, LayoutContext, LineHeight, PositionedLayoutItem, StyleProperty,
 };
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
 use vello_cpu::kurbo::Rect;
 use vello_cpu::peniko::FontData;
 use vello_cpu::Glyph;
 
-use crate::look::Type;
+use crate::look::{Color, Type};
 use crate::Error;
 
-const BUNDLED: [&[u8]; 4] = [
+const BUNDLED: [&[u8]; 5] = [
     include_bytes!("../fonts/Geist.ttf"),
     include_bytes!("../fonts/GeistMono.ttf"),
     include_bytes!("../fonts/InstrumentSerif-Regular.ttf"),
     include_bytes!("../fonts/InstrumentSerif-Italic.ttf"),
+    include_bytes!("../fonts/Oswald.ttf"),
 ];
 
 #[derive(Clone, Debug)]
@@ -46,6 +50,10 @@ pub(crate) struct Run {
     pub size: f32,
     pub coords: Arc<[i16]>,
     pub glyphs: Arc<[Glyph]>,
+    /// In place of its word's colour.
+    pub ink: Option<Color>,
+    /// Degrees, leaning right: a face with no italic of its own is slanted.
+    pub slant: f32,
 }
 
 #[derive(Clone, Debug)]
@@ -86,8 +94,12 @@ impl Block {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) enum Align {
+/// Which edge of a block of text a point is: where it starts, its centre
+/// or where it ends.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+#[schemars(inline)]
+pub enum Align {
     Start,
     Center,
     End,
@@ -101,7 +113,9 @@ pub fn font_family(file: &Path) -> Result<String, Error> {
 
 pub(crate) struct Fonts {
     cx: FontContext,
-    layout: LayoutContext<()>,
+    /// Each range's brush is its colour's place in a palette, 1 up; 0 is
+    /// the word's own colour.
+    layout: LayoutContext<u8>,
     files: HashMap<PathBuf, String>,
 }
 
@@ -163,7 +177,34 @@ impl Fonts {
     }
 
     pub fn lay_out(&mut self, text: &str, style: &Style, wrap: Option<f64>, align: Align) -> Block {
+        self.lay_out_inked(text, style, wrap, align, &[])
+    }
+
+    /// As `lay_out`, each of `inks` (byte ranges of `text`) in its colour.
+    pub fn lay_out_inked(
+        &mut self,
+        text: &str,
+        style: &Style,
+        wrap: Option<f64>,
+        align: Align,
+        inks: &[(Range<usize>, Color)],
+    ) -> Block {
+        self.lay_out_justified(text, style, wrap, align, inks, false)
+    }
+
+    pub fn lay_out_justified(
+        &mut self,
+        text: &str,
+        style: &Style,
+        wrap: Option<f64>,
+        align: Align,
+        inks: &[(Range<usize>, Color)],
+        justify: bool,
+    ) -> Block {
         let mut builder = self.layout.ranged_builder(&mut self.cx, text, 1.0, false);
+        for (i, (range, _)) in inks.iter().enumerate().take(u8::MAX as usize) {
+            builder.push(StyleProperty::Brush(i as u8 + 1), range.clone());
+        }
         builder.push_default(StyleProperty::FontFamily(FontFamily::named(&style.family)));
         builder.push_default(StyleProperty::FontSize(style.size as f32));
         builder.push_default(StyleProperty::FontWeight(FontWeight::new(
@@ -183,15 +224,17 @@ impl Fonts {
                 "\"tnum\" 1",
             )));
         }
-        let mut layout: Layout<()> = builder.build(text);
+        let mut layout: Layout<u8> = builder.build(text);
         let alignment = match align {
+            _ if justify => Alignment::Justify,
             Align::Start => Alignment::Start,
             Align::Center => Alignment::Center,
             Align::End => Alignment::End,
         };
         layout.set_alignment(alignment, AlignmentOptions::default());
         layout.break_all_lines(wrap.map(|w| w as f32));
-        words(&layout, text, style)
+        let palette: Vec<Color> = inks.iter().map(|(_, c)| *c).collect();
+        words(&layout, text, style, &palette)
     }
 
     /// As even in length as they can be in as few lines as `wrap` allows (a
@@ -227,7 +270,7 @@ impl Fonts {
 
 /// Walk a layout into words: every cluster that isn't a space joins the
 /// word it touches.
-fn words(layout: &Layout<()>, text: &str, style: &Style) -> Block {
+fn words(layout: &Layout<u8>, text: &str, style: &Style, palette: &[Color]) -> Block {
     // Lines are aligned within the width text wraps at; a block is only as
     // wide as its longest line, so that line starts at 0.
     let shift = layout
@@ -248,11 +291,22 @@ fn words(layout: &Layout<()>, text: &str, style: &Style) -> Block {
         let bottom = m.content_block_max_coord.max(m.baseline) as f64;
         let first = block.words.len();
         let mut current: Option<Word> = None;
+        // A run is split into a glyph run per colour, each walking the
+        // run's clusters: count glyphs to take each cluster once.
+        let mut last_run: Option<Range<usize>> = None;
+        let mut taken = 0;
         for item in line.items() {
             let PositionedLayoutItem::GlyphRun(glyph_run) = item else {
                 continue;
             };
             let run = glyph_run.run();
+            if last_run.as_ref() != Some(&run.text_range()) {
+                last_run = Some(run.text_range());
+                taken = 0;
+            }
+            let (from, to) = (taken, taken + glyph_run.glyphs().count());
+            taken = to;
+            let mut counted = 0;
             let baseline = glyph_run.baseline();
             let mut x = glyph_run.offset() - shift;
             let coords: Arc<[i16]> = run
@@ -260,14 +314,24 @@ fn words(layout: &Layout<()>, text: &str, style: &Style) -> Block {
                 .iter()
                 .map(|c| c.to_bits())
                 .collect();
+            let ink = (glyph_run.style().brush as usize)
+                .checked_sub(1)
+                .and_then(|i| palette.get(i).copied());
             let piece = |glyphs: Vec<Glyph>| Run {
                 font: run.font().clone(),
                 size: run.font_size(),
                 coords: coords.clone(),
                 glyphs: glyphs.into(),
+                ink,
+                slant: run.synthesis().skew().unwrap_or(0.0),
             };
             let mut glyphs: Vec<Glyph> = Vec::new();
             for cluster in run.visual_clusters() {
+                let at = counted;
+                counted += cluster.glyphs().count();
+                if at < from || at >= to {
+                    continue;
+                }
                 let part = text.get(cluster.text_range()).unwrap_or_default();
                 if cluster.is_space_or_nbsp() || part.chars().all(char::is_whitespace) {
                     if let Some(mut word) = current.take() {
@@ -367,6 +431,28 @@ mod tests {
                 block.width
             );
         }
+    }
+
+    #[test]
+    fn text_coloured_in_places_keeps_each_word_once_in_order() {
+        let mut fonts = Fonts::new();
+        let ink = Color::rgba(255, 0, 0, 255);
+        let text = "$ npm run build";
+        let b = fonts.lay_out_inked(
+            text,
+            &style("Geist Mono", 40.0),
+            None,
+            Align::Start,
+            &[(0..1, ink), (6..9, ink)],
+        );
+        let said: Vec<_> = b.words.iter().map(|w| w.text.as_str()).collect();
+        assert_eq!(said, ["$", "npm", "run", "build"]);
+        assert!(
+            b.words.windows(2).all(|w| w[0].rect.x1 < w[1].rect.x0),
+            "left to right, apart"
+        );
+        let inks: Vec<_> = b.words.iter().map(|w| w.runs[0].ink).collect();
+        assert_eq!(inks, [Some(ink), None, Some(ink), None]);
     }
 
     #[test]

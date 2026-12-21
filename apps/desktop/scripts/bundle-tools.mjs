@@ -168,6 +168,7 @@ for (const [from, name] of [
   ["LICENSE", "DenkoCut-AGPL-3.0.txt"],
   ["crates/denkocut-motion/fonts/OFL-Geist.txt", "OFL-Geist.txt"],
   ["crates/denkocut-motion/fonts/OFL-InstrumentSerif.txt", "OFL-InstrumentSerif.txt"],
+  ["crates/denkocut-motion/fonts/OFL-Oswald.txt", "OFL-Oswald.txt"],
   ["crates/denkocut-motion/icons/LICENSE-phosphor.txt", "LICENSE-phosphor.txt"],
   ["apps/desktop/src/ui/LICENSE-lobe-icons.txt", "LICENSE-lobe-icons.txt"],
 ]) {

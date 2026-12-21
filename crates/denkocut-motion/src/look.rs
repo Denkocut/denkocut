@@ -126,6 +126,52 @@ pub struct Type {
     pub tracking: f64,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[schemars(inline)]
+#[serde(rename_all = "snake_case")]
+pub enum Ground {
+    /// One solid colour.
+    #[default]
+    Flat,
+    /// Soft fields of the accent drifting slowly, with film grain.
+    Gradient,
+    /// Paper: a faint mottle and grain, still.
+    Paper,
+    /// Thin contour lines, as on a map, slowly shifting.
+    Contour,
+    /// Light from above the frame, slow rays turning through it, with grain:
+    /// on a dark backdrop.
+    Rays,
+}
+
+impl Ground {
+    pub const ALL: [Ground; 5] = [
+        Ground::Flat,
+        Ground::Gradient,
+        Ground::Paper,
+        Ground::Contour,
+        Ground::Rays,
+    ];
+
+    pub fn id(self) -> &'static str {
+        match self {
+            Ground::Flat => "flat",
+            Ground::Gradient => "gradient",
+            Ground::Paper => "paper",
+            Ground::Contour => "contour",
+            Ground::Rays => "rays",
+        }
+    }
+
+    pub fn parse(id: &str) -> Option<Ground> {
+        Ground::ALL.into_iter().find(|g| g.id() == id)
+    }
+
+    pub fn is_flat(&self) -> bool {
+        *self == Ground::Flat
+    }
+}
+
 /// A look: what every graphic in a video is drawn with.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct Look {
@@ -149,6 +195,8 @@ pub struct Look {
     pub ease: [f64; 4],
     /// The pace: 1 is standard, higher is sooner and quicker (0.5 to 2).
     pub speed: f64,
+    #[serde(default, skip_serializing_if = "Ground::is_flat")]
+    pub ground: Ground,
 }
 
 pub const LOOKS: [&str; 3] = ["editorial", "punchy", "clean"];
@@ -283,26 +331,36 @@ impl Look {
             radius,
             ease,
             speed,
+            ground: Ground::Flat,
         }
     }
 
     pub fn built_in(id: &str) -> Option<Look> {
         Some(match id {
-            "editorial" => Look::default(),
-            "punchy" => Look::from_parts(
-                Pairing::Bold,
-                Motion::Snappy,
-                hex(0xff, 0xff, 0xff, 0xff),
-                hex(0xff, 0xd6, 0x0a, 0xff),
-                hex(0x0a, 0x0a, 0x0a, 0xe6),
-            ),
-            "clean" => Look::from_parts(
-                Pairing::Sans,
-                Motion::Smooth,
-                hex(0x11, 0x11, 0x11, 0xff),
-                hex(0x25, 0x63, 0xeb, 0xff),
-                hex(0xff, 0xff, 0xff, 0xf2),
-            ),
+            "editorial" => Look {
+                ground: Ground::Paper,
+                ..Look::default()
+            },
+            "punchy" => Look {
+                ground: Ground::Gradient,
+                ..Look::from_parts(
+                    Pairing::Bold,
+                    Motion::Snappy,
+                    hex(0xff, 0xff, 0xff, 0xff),
+                    hex(0xff, 0xd6, 0x0a, 0xff),
+                    hex(0x0a, 0x0a, 0x0a, 0xe6),
+                )
+            },
+            "clean" => Look {
+                ground: Ground::Contour,
+                ..Look::from_parts(
+                    Pairing::Sans,
+                    Motion::Smooth,
+                    hex(0x11, 0x11, 0x11, 0xff),
+                    hex(0x25, 0x63, 0xeb, 0xff),
+                    hex(0xff, 0xff, 0xff, 0xf2),
+                )
+            },
             _ => return None,
         })
     }

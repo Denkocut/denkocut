@@ -2,9 +2,11 @@
 //! after another, the whole graphic drifts very slightly while it holds,
 //! and it leaves quicker than it came.
 
+mod arrange;
 mod art;
 mod chart;
 mod compare;
+mod drawing;
 mod flow;
 mod icon;
 mod list;
@@ -22,12 +24,16 @@ use vello_cpu::kurbo::{Affine, Point, Rect, Vec2};
 
 use crate::draw::Item;
 use crate::ease::{progress, Ease};
-use crate::look::{Color, Look, Type};
+use crate::look::{Color, Ground, Look, Type};
 use crate::text::{Align, Block, Fonts, Style};
 use crate::{Error, Graphic, Place};
 pub use art::art_names;
 use chart::Chart;
 pub use chart::{chart_value, Bar};
+pub use drawing::{
+    Bend, Clip, Drawing, Enter, Font, Glow, Gradient, NodeShape, Part as DrawingPart, Repeat, Side,
+    Step,
+};
 pub use icon::icon_names;
 use list::List;
 use lower::Lower;
@@ -152,6 +158,9 @@ pub enum Scene {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         beats: Vec<f64>,
     },
+    /// A picture drawn part by part, for what no other component shows: a
+    /// diagram, a callout, a build of shapes and words.
+    Drawing(Drawing),
 }
 
 /// Its text is laid out once, so each frame only places things.
@@ -173,6 +182,7 @@ enum Part {
     Compare(compare::Compare),
     Chart(chart::Chart),
     Stage(stage::Stage),
+    Drawing(drawing::Drawn),
 }
 
 impl Component {
@@ -270,6 +280,9 @@ impl Component {
                 g.place,
                 fonts,
             )?),
+            Scene::Drawing(d) => {
+                Part::Drawing(drawing::Drawn::new(kit.clone(), d, g.place, fonts)?)
+            }
         };
         Ok(Component {
             part,
@@ -291,6 +304,7 @@ impl Component {
             Part::Compare(c) => c.plate,
             Part::Chart(c) => c.plate,
             Part::Stage(c) => c.plate,
+            Part::Drawing(c) => c.plate,
         }
     }
 
@@ -307,6 +321,7 @@ impl Component {
             Part::Compare(c) => c.draw(t),
             Part::Chart(c) => c.draw(t, fonts),
             Part::Stage(c) => c.draw(t),
+            Part::Drawing(c) => c.draw(t, fonts),
         };
         let kit = &self.kit;
         match (self.place, &self.part) {
@@ -346,11 +361,15 @@ impl Component {
                     a: 255,
                     ..kit.look.surface
                 };
-                let mut out = vec![Item::Plate {
-                    rect: Rect::new(0.0, 0.0, kit.width, kit.height),
-                    radius: 0.0,
-                    color: solid.fade(shown),
-                }];
+                let frame = Rect::new(0.0, 0.0, kit.width, kit.height);
+                let mut out = vec![
+                    Item::Plate {
+                        rect: frame,
+                        radius: 0.0,
+                        color: solid.fade(shown),
+                    },
+                    kit.ground(kit.look.ground, solid, frame, t, shown),
+                ];
                 out.extend(items);
                 out
             }
@@ -420,7 +439,7 @@ pub(crate) struct Kit {
 }
 
 impl Kit {
-    fn new(g: &Graphic, fonts: &mut Fonts) -> Result<Kit, Error> {
+    pub(crate) fn new(g: &Graphic, fonts: &mut Fonts) -> Result<Kit, Error> {
         let (width, height) = (g.width as f64, g.height as f64);
         Ok(Kit {
             display: fonts.family(&g.look.display)?,
@@ -466,6 +485,10 @@ impl Kit {
         self.ease.at(progress(t, at, self.k(length)))
     }
 
+    pub fn eased(&self, p: f64) -> f64 {
+        self.ease.at(p)
+    }
+
     /// When each of `n` things arrives: on its beat of the voice when the
     /// engine gave one, else one after another `step` seconds apart (at the
     /// look's pace) from `first`, or from the beat before. Never before the
@@ -504,6 +527,15 @@ impl Kit {
 
     pub fn body(&self, size: f64) -> Style {
         self.style(&self.look.text, &self.text, size)
+    }
+
+    pub fn mono(&self, size: f64) -> Style {
+        Style {
+            family: "Geist Mono".into(),
+            tracking: 0.0,
+            leading: 1.3,
+            ..self.style(&self.look.text, "", size)
+        }
     }
 
     fn style(&self, role: &Type, family: &str, size: f64) -> Style {
@@ -565,6 +597,19 @@ impl Kit {
             radius,
             color: self.look.surface.fade(opacity),
         });
+    }
+
+    pub fn ground(&self, kind: Ground, base: Color, area: Rect, t: f64, opacity: f64) -> Item {
+        Item::Ground(std::sync::Arc::new(crate::ground::Spec {
+            kind,
+            base,
+            accent: self.look.accent,
+            ink: self.look.ink,
+            area,
+            t,
+            frame: (t * self.fps).round().max(0.0) as u64,
+            opacity,
+        }))
     }
 
     /// Close it with `Item::Pop`.

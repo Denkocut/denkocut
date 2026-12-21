@@ -7,9 +7,10 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
 
 use vello_cpu::color::AlphaColor;
-use vello_cpu::kurbo::{Affine, BezPath, Point, Rect, RoundedRect, Shape, Vec2};
+use vello_cpu::kurbo::{Affine, BezPath, Cap, Join, Point, Rect, RoundedRect, Shape, Stroke, Vec2};
 
-use vello_cpu::peniko::{ImageQuality, ImageSampler};
+use vello_cpu::filter_effects::{EdgeMode, Filter, FilterPrimitive};
+use vello_cpu::peniko::{BlendMode, Compose, Gradient, ImageQuality, ImageSampler, Mix};
 use vello_cpu::{Image, ImageSource, Pixmap, RenderContext, Resources};
 
 use crate::look::Color;
@@ -46,8 +47,46 @@ pub(crate) enum Item {
         transform: Affine,
         color: Color,
     },
+    /// Its end is cut square when an arrowhead covers it.
+    Stroke {
+        path: Arc<BezPath>,
+        color: Color,
+        width: f64,
+        flat_end: bool,
+    },
+    Graded {
+        path: Arc<BezPath>,
+        blend: Arc<Blend>,
+    },
+    /// Cropped to fill `rect`, shown inside `path`.
+    Picture {
+        image: Arc<Pixmap>,
+        path: Arc<BezPath>,
+        rect: Rect,
+    },
+    Glow {
+        sprite: Arc<Pixmap>,
+        area: Rect,
+        opacity: f64,
+    },
+    Ground(Arc<crate::ground::Spec>),
+    /// `outline` is already turned; `rect` isn't.
+    Warped {
+        image: Arc<Pixmap>,
+        rect: Rect,
+        outline: Arc<BezPath>,
+        turn: Turn,
+        alpha: f64,
+    },
+    /// `drawn` below 1 is how far its outlines have drawn on.
+    Vector {
+        art: Arc<crate::vector::Vector>,
+        drawn: f64,
+    },
     /// Only what's inside `rect` shows, until the matching `Pop`.
     Clip(Rect),
+    /// As `Clip`, for a shape that isn't a box; the checks read its box.
+    ClipPath(Arc<BezPath>),
     /// Everything until the matching `Pop` is moved by `transform` and
     /// faded by `opacity`.
     Group {
@@ -57,8 +96,110 @@ pub(crate) enum Item {
     Pop,
 }
 
+/// `pivot` and `depth`, the eye's distance from the frame, are in frame pixels.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Turn {
+    pub pivot: Point,
+    /// Degrees: its top away, then its right side away.
+    pub tilt: [f64; 2],
+    pub depth: f64,
+}
+
+impl Turn {
+    pub fn at(&self, p: Point) -> Point {
+        let (sx, cx) = self.tilt[0].to_radians().sin_cos();
+        let (sy, cy) = self.tilt[1].to_radians().sin_cos();
+        let (x, y) = (p.x - self.pivot.x, p.y - self.pivot.y);
+        let z = -y * sx;
+        let (x2, z2) = (x * cy - z * sy, z * cy + x * sy);
+        // Past the eye, the projection would turn inside out.
+        let s = self.depth / (self.depth + z2).max(0.05 * self.depth);
+        Point::new(self.pivot.x + x2 * s, self.pivot.y + y * cx * s)
+    }
+
+    pub fn path(&self, path: &BezPath) -> BezPath {
+        use vello_cpu::kurbo::PathEl;
+        path.elements()
+            .iter()
+            .map(|el| match *el {
+                PathEl::MoveTo(a) => PathEl::MoveTo(self.at(a)),
+                PathEl::LineTo(a) => PathEl::LineTo(self.at(a)),
+                PathEl::QuadTo(a, b) => PathEl::QuadTo(self.at(a), self.at(b)),
+                PathEl::CurveTo(a, b, c) => PathEl::CurveTo(self.at(a), self.at(b), self.at(c)),
+                PathEl::ClosePath => PathEl::ClosePath,
+            })
+            .collect()
+    }
+}
+
+/// Image paints are affine, so a turned picture is laid in small cells,
+/// each near enough to flat.
+const CELLS: usize = 12;
+
+fn warped(ctx: &mut RenderContext, image: &Arc<Pixmap>, rect: Rect, turn: &Turn, alpha: f64) {
+    let (w, h) = (image.width() as f64, image.height() as f64);
+    let k = (rect.width() / w).max(rect.height() / h);
+    let corner = rect.center() - Vec2::new(w * k, h * k) / 2.0;
+    let onto = Affine::translate(corner.to_vec2()) * Affine::scale(k);
+    let (cw, ch) = (rect.width() / CELLS as f64, rect.height() / CELLS as f64);
+    // Cells overlap by a pixel to hide their seams, and replace what's under them so a
+    // see-through shadow isn't darker there.
+    ctx.set_blend_mode(BlendMode::new(Mix::Normal, Compose::Copy));
+    for j in 0..CELLS {
+        for i in 0..CELLS {
+            let (u, v) = (rect.x0 + i as f64 * cw, rect.y0 + j as f64 * ch);
+            let p = [
+                turn.at(Point::new(u, v)),
+                turn.at(Point::new(u + cw, v)),
+                turn.at(Point::new(u + cw, v + ch)),
+                turn.at(Point::new(u, v + ch)),
+            ];
+            let (ex, ey) = ((p[1] - p[0]) / cw, (p[3] - p[0]) / ch);
+            let cell =
+                Affine::new([ex.x, ex.y, ey.x, ey.y, p[0].x, p[0].y]) * Affine::translate((-u, -v));
+            let (across, down) = (ex / ex.hypot().max(1e-6), ey / ey.hypot().max(1e-6));
+            let mut quad = BezPath::new();
+            quad.move_to(p[0] - across - down);
+            quad.line_to(p[1] + across - down);
+            quad.line_to(p[2] + across + down);
+            quad.line_to(p[3] - across + down);
+            quad.close_path();
+            laid(ctx, image, cell * onto, ImageQuality::Medium, alpha);
+            ctx.fill_path(&quad);
+        }
+    }
+    ctx.set_blend_mode(BlendMode::default());
+    ctx.reset_paint_transform();
+}
+
+/// Colours blending from `from` to `to`, or out from `from` to as far as
+/// `to` when radial.
+#[derive(Clone, Debug)]
+pub(crate) struct Blend {
+    pub from: Point,
+    pub to: Point,
+    pub radial: bool,
+    pub colors: Vec<Color>,
+}
+
 fn paint_of(c: Color) -> AlphaColor<vello_cpu::color::Srgb> {
     AlphaColor::from_rgba8(c.r, c.g, c.b, c.a)
+}
+
+fn laid(
+    ctx: &mut RenderContext,
+    sprite: &Arc<Pixmap>,
+    place: Affine,
+    quality: ImageQuality,
+    alpha: f64,
+) {
+    ctx.set_paint_transform(place);
+    ctx.set_paint(Image {
+        image: ImageSource::Pixmap(sprite.clone()),
+        sampler: ImageSampler::new()
+            .with_quality(quality)
+            .with_alpha(alpha.clamp(0.0, 1.0) as f32),
+    });
 }
 
 /// A soft shadow's blur, drawn once at a quarter of the resolution (a blur
@@ -102,6 +243,55 @@ impl Shadows {
     }
 }
 
+/// Blurred at a quarter of the size, then made full size once: sampling a
+/// small sprite up every frame costs several times more than copying one.
+pub(crate) fn glow(items: &[Item], area: Rect, blur: f64) -> (Arc<Pixmap>, Rect) {
+    let k = SHADOW_SCALE;
+    let area = area.inflate(3.0 * blur, 3.0 * blur);
+    let w = (area.width() / k).ceil().clamp(1.0, 2048.0) as u16;
+    let h = (area.height() / k).ceil().clamp(1.0, 2048.0) as u16;
+    let mut ctx = RenderContext::new(w, h);
+    let mut resources = Resources::new();
+    ctx.push_filter_layer(Filter::from_primitive(FilterPrimitive::gaussian_blur(
+        (blur / k) as f32,
+        EdgeMode::None,
+    )));
+    let mut moved = vec![Item::Group {
+        transform: Affine::translate(-area.origin().to_vec2()),
+        opacity: 1.0,
+    }];
+    moved.extend(items.iter().cloned());
+    moved.push(Item::Pop);
+    paint(
+        &mut ctx,
+        &mut resources,
+        &mut Shadows::default(),
+        &moved,
+        1.0 / k,
+    );
+    ctx.pop_layer();
+    ctx.flush();
+    let mut small = Pixmap::new(w, h);
+    ctx.render(&mut small, &mut resources);
+    let (fw, fh) = (
+        (area.width().ceil() as u16).max(1),
+        (area.height().ceil() as u16).max(1),
+    );
+    let mut ctx = RenderContext::new(fw, fh);
+    laid(
+        &mut ctx,
+        &Arc::new(small),
+        Affine::scale(k),
+        ImageQuality::Medium,
+        1.0,
+    );
+    ctx.fill_rect(&Rect::new(0.0, 0.0, fw as f64, fh as f64));
+    ctx.flush();
+    let mut full = Pixmap::new(fw, fh);
+    ctx.render(&mut full, &mut resources);
+    (Arc::new(full), area)
+}
+
 pub(crate) fn paint(
     ctx: &mut RenderContext,
     resources: &mut Resources,
@@ -132,18 +322,73 @@ pub(crate) fn paint(
                 let pad = 3.0 * blur;
                 let area = rect.inflate(pad, pad);
                 ctx.set_transform(transform);
-                ctx.set_paint_transform(
-                    Affine::translate(area.origin().to_vec2()) * Affine::scale(SHADOW_SCALE),
-                );
                 // The shadow is black: its colour is how dark it is.
-                ctx.set_paint(Image {
-                    image: ImageSource::Pixmap(sprite),
-                    sampler: ImageSampler::new()
-                        .with_quality(ImageQuality::Medium)
-                        .with_alpha(color.opacity() as f32),
-                });
+                laid(
+                    ctx,
+                    &sprite,
+                    Affine::translate(area.origin().to_vec2()) * Affine::scale(SHADOW_SCALE),
+                    ImageQuality::Medium,
+                    color.opacity(),
+                );
                 ctx.fill_rect(&area);
                 ctx.reset_paint_transform();
+            }
+            Item::Graded { path, blend } => {
+                ctx.set_transform(transform);
+                let stops: Vec<_> = blend.colors.iter().map(|c| paint_of(*c)).collect();
+                let gradient = if blend.radial {
+                    Gradient::new_radial(blend.from, blend.from.distance(blend.to) as f32)
+                } else {
+                    Gradient::new_linear(blend.from, blend.to)
+                };
+                ctx.set_paint(gradient.with_stops(stops.as_slice()));
+                ctx.fill_path(path);
+            }
+            Item::Picture { image, path, rect } => {
+                let (w, h) = (image.width() as f64, image.height() as f64);
+                let k = (rect.width() / w).max(rect.height() / h);
+                let corner = rect.center() - Vec2::new(w * k, h * k) / 2.0;
+                ctx.set_transform(transform);
+                laid(
+                    ctx,
+                    image,
+                    Affine::translate(corner.to_vec2()) * Affine::scale(k),
+                    ImageQuality::Medium,
+                    1.0,
+                );
+                ctx.fill_path(path);
+                ctx.reset_paint_transform();
+            }
+            Item::Glow {
+                sprite,
+                area,
+                opacity,
+            } => {
+                ctx.set_transform(transform);
+                // A blur has no edges for nearest sampling to step on.
+                laid(
+                    ctx,
+                    sprite,
+                    Affine::translate(area.origin().to_vec2()),
+                    ImageQuality::Low,
+                    *opacity,
+                );
+                ctx.fill_rect(area);
+                ctx.reset_paint_transform();
+            }
+            Item::Ground(spec) => crate::ground::paint(ctx, spec, transform),
+            Item::Vector { art, drawn } => crate::vector::paint(ctx, art, transform, *drawn),
+            Item::Warped {
+                image,
+                rect,
+                outline,
+                turn,
+                alpha,
+            } => {
+                ctx.set_transform(transform);
+                ctx.push_clip_layer(outline);
+                warped(ctx, image, *rect, turn, *alpha);
+                ctx.pop_layer();
             }
             Item::Word {
                 word,
@@ -151,9 +396,16 @@ pub(crate) fn paint(
                 color,
                 ..
             } => {
-                ctx.set_transform(transform * Affine::translate(*offset));
-                ctx.set_paint(paint_of(*color));
                 for run in &word.runs {
+                    let own = run.ink.map_or(*color, |c| c.fade(color.opacity()));
+                    ctx.set_paint(paint_of(own));
+                    let lean = (run.slant as f64).to_radians().tan();
+                    let baseline = run.glyphs.first().map_or(0.0, |g| g.y as f64);
+                    ctx.set_transform(
+                        transform
+                            * Affine::translate(*offset)
+                            * Affine::new([1.0, 0.0, -lean, 1.0, lean * baseline, 0.0]),
+                    );
                     // Unhinted outlines: hinting snaps to pixels, which
                     // makes moving text shimmer. A glyph a font can't draw
                     // is left out rather than failing the frame.
@@ -174,9 +426,31 @@ pub(crate) fn paint(
                 ctx.set_paint(paint_of(*color));
                 ctx.fill_path(path);
             }
+            Item::Stroke {
+                path,
+                color,
+                width,
+                flat_end,
+            } => {
+                ctx.set_transform(transform);
+                ctx.set_paint(paint_of(*color));
+                let end = if *flat_end { Cap::Butt } else { Cap::Round };
+                ctx.set_stroke(
+                    Stroke::new(*width)
+                        .with_join(Join::Round)
+                        .with_start_cap(Cap::Round)
+                        .with_end_cap(end),
+                );
+                ctx.stroke_path(path);
+            }
             Item::Clip(rect) => {
                 ctx.set_transform(transform);
                 ctx.push_clip_layer(&rect.to_path(0.05));
+                stack.push((transform, true));
+            }
+            Item::ClipPath(path) => {
+                ctx.set_transform(transform);
+                ctx.push_clip_layer(path);
                 stack.push((transform, true));
             }
             Item::Group {
@@ -231,9 +505,9 @@ fn walk(items: &[Item], mut each: impl FnMut(&Item, Affine, Option<Rect>, f64)) 
     for item in items {
         each(item, transform, clip, opacity);
         match item {
-            Item::Clip(rect) => {
+            Item::Clip(_) | Item::ClipPath(_) => {
                 stack.push((transform, clip, opacity));
-                let r = transform.transform_rect_bbox(*rect);
+                let r = transform.transform_rect_bbox(box_of(item));
                 clip = Some(clip.map_or(r, |c| c.intersect(r)));
             }
             Item::Group {
@@ -253,6 +527,14 @@ fn walk(items: &[Item], mut each: impl FnMut(&Item, Affine, Option<Rect>, f64)) 
             }
             _ => {}
         }
+    }
+}
+
+fn box_of(item: &Item) -> Rect {
+    match item {
+        Item::ClipPath(path) => path.bounding_box(),
+        Item::Clip(rect) => *rect,
+        _ => Rect::ZERO,
     }
 }
 
@@ -296,6 +578,14 @@ fn corners(items: &[Item]) -> Vec<Point> {
             Item::Shape {
                 path, transform: t, ..
             } => t.transform_rect_bbox(path.bounding_box()),
+            Item::Stroke { path, .. }
+            | Item::Graded { path, .. }
+            | Item::Picture { path, .. }
+            | Item::ClipPath(path) => path.bounding_box(),
+            Item::Glow { area, .. } => *area,
+            Item::Ground(spec) => spec.area,
+            Item::Vector { art, .. } => art.bounds,
+            Item::Warped { outline, .. } => outline.bounding_box(),
             _ => return,
         };
         for p in [
@@ -360,8 +650,49 @@ pub(crate) fn signature(items: &[Item]) -> u64 {
                 let r = (transform * *t).transform_rect_bbox(path.bounding_box());
                 (q(r.x0), q(r.y0), q(r.x1), q(r.y1), opaque(color)).hash(&mut h);
             }
-            Item::Clip(rect) => {
-                let r = transform.transform_rect_bbox(*rect);
+            Item::Stroke {
+                path, color, width, ..
+            } => {
+                let r = transform.transform_rect_bbox(path.bounding_box());
+                (q(r.x0), q(r.y0), q(r.x1), q(r.y1), q(*width), opaque(color)).hash(&mut h);
+            }
+            Item::Graded { path, .. } | Item::Picture { path, .. } => {
+                let r = transform.transform_rect_bbox(path.bounding_box());
+                let shown = (fade * 255.0).round() as i64;
+                (q(r.x0), q(r.y0), q(r.x1), q(r.y1), shown).hash(&mut h);
+            }
+            Item::Glow { area, opacity, .. } => {
+                let r = transform.transform_rect_bbox(*area);
+                let shown = (fade * opacity * 255.0).round() as i64;
+                (q(r.x0), q(r.y0), q(r.x1), q(r.y1), shown).hash(&mut h);
+            }
+            Item::Ground(spec) => {
+                let r = transform.transform_rect_bbox(spec.area);
+                let shown = (fade * spec.opacity * 255.0).round() as i64;
+                let frame = if spec.moving() { spec.frame } else { 0 };
+                (q(r.x0), q(r.y0), q(r.x1), q(r.y1), shown, frame).hash(&mut h);
+            }
+            Item::Warped {
+                outline,
+                turn,
+                alpha,
+                ..
+            } => {
+                let r = transform.transform_rect_bbox(outline.bounding_box());
+                let shown = (fade * alpha * 255.0).round() as i64;
+                let tilt = (q(turn.tilt[0]), q(turn.tilt[1]));
+                (q(r.x0), q(r.y0), q(r.x1), q(r.y1), shown, tilt).hash(&mut h);
+            }
+            Item::Vector { art, drawn } => {
+                let r = transform.transform_rect_bbox(art.bounds);
+                let shown = (
+                    (fade * 255.0).round() as i64,
+                    (drawn * 255.0).round() as i64,
+                );
+                (q(r.x0), q(r.y0), q(r.x1), q(r.y1), shown).hash(&mut h);
+            }
+            Item::Clip(_) | Item::ClipPath(_) => {
+                let r = transform.transform_rect_bbox(box_of(item));
                 (q(r.x0), q(r.y0), q(r.x1), q(r.y1)).hash(&mut h);
             }
             Item::Group { .. } | Item::Pop => {}

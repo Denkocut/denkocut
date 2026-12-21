@@ -192,25 +192,36 @@ fn note_seen(
     }
 }
 
-/// Only when the person allowed it for this video. A still that can't be
-/// read is left out; its path is still in the text.
+/// A strip or sheet marked `"footage": false` shows nothing of the video, so
+/// it needs no permission. A picture that can't be read is still named in the
+/// text by its path.
 fn stills(value: &Value) -> Vec<Value> {
     use base64::Engine as _;
-    if value["stills_allowed"] != true {
-        return Vec::new();
-    }
-    value["stills"]
-        .as_array()
-        .map(Vec::as_slice)
-        .unwrap_or(&[])
+    let allowed = value["stills_allowed"] == true;
+    let stills = value["stills"].as_array().map(Vec::as_slice).unwrap_or(&[]);
+    let pictures = value
+        .get("sheet")
+        .into_iter()
+        .chain(value.get("strip"))
+        .filter(|s| s.is_object());
+    stills
         .iter()
-        .chain(value.get("sheet").filter(|s| s.is_object()))
-        .filter_map(|s| std::fs::read(s["path"].as_str()?).ok())
-        .map(|bytes| {
+        .filter(|_| allowed)
+        .chain(pictures.filter(|s| allowed || s["footage"] == false))
+        .filter_map(|s| {
+            let path = s["path"].as_str()?;
+            let mime = if path.ends_with(".png") {
+                "image/png"
+            } else {
+                "image/jpeg"
+            };
+            Some((std::fs::read(path).ok()?, mime))
+        })
+        .map(|(bytes, mime)| {
             json!({
                 "type": "image",
                 "data": base64::engine::general_purpose::STANDARD.encode(bytes),
-                "mimeType": "image/jpeg",
+                "mimeType": mime,
             })
         })
         .collect()

@@ -22,11 +22,31 @@ export type ChatEntry =
 
 const DEFAULT_AUTHOR = "agent:claude" as const;
 const PICTURE_TOOLS = new Set(["shots", "graphic-preview"]);
-const StillsSchema = z.object({
+const Picture = z.object({ path: z.string() });
+const PicturesSchema = z.object({
   stills_allowed: z.boolean(),
-  stills: z.array(z.object({ path: z.string() })),
-  sheet: z.object({ path: z.string() }).nullish(),
+  stills: z.array(Picture).default([]),
+  sheet: Picture.nullish(),
+  strip: Picture.nullish(),
 });
+
+export interface AgentPicture {
+  path: string;
+  media_type: "image/jpeg" | "image/png";
+}
+
+export function picturesIn(text: string): AgentPicture[] {
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    return [];
+  }
+  const parsed = PicturesSchema.safeParse(json);
+  if (!parsed.success || !parsed.data.stills_allowed) return [];
+  const { stills, sheet, strip } = parsed.data;
+  return [...stills, sheet, strip].flatMap((p) => (p ? [{ path: p.path, media_type: p.path.toLowerCase().endsWith(".png") ? ("image/png" as const) : ("image/jpeg" as const) }] : []));
+}
 
 const MAX_STEPS = 30;
 const MAX_RESULT_CHARS = 20000;
@@ -443,16 +463,12 @@ export class EditorAgent {
     return this.messages[this.messages.length - 1]?.role === "user";
   }
 
-  /** Unless the person turned them off for this video. One that can't be read is left out. */
   private async stillsIn(text: string): Promise<Anthropic.Beta.BetaImageBlockParam[]> {
-    const parsed = StillsSchema.safeParse(JSON.parse(text));
-    if (!parsed.success || !parsed.data.stills_allowed) return [];
     const images: Anthropic.Beta.BetaImageBlockParam[] = [];
-    const sheet = parsed.data.sheet;
-    for (const still of sheet ? [...parsed.data.stills, sheet] : parsed.data.stills) {
+    for (const picture of picturesIn(text)) {
       try {
-        const data = z.string().parse(await call("read_still", { project: this.project, path: still.path }));
-        images.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data } });
+        const data = z.string().parse(await call("read_still", { project: this.project, path: picture.path }));
+        images.push({ type: "image", source: { type: "base64", media_type: picture.media_type, data } });
       } catch {
         // Its path is still in the text.
       }

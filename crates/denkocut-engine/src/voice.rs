@@ -415,6 +415,7 @@ mod tests {
     #[test]
     fn loudness_of_a_long_clip_is_measured() {
         let tools = Tools::locate();
+        // Five minutes: FFmpeg logs a line every 100 ms, far more than a pipe holds.
         let samples: Vec<f32> = (0..RATE as usize * 300)
             .map(|i| (i as f32 * 0.05).sin() * 8000.0)
             .collect();

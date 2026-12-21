@@ -14,7 +14,13 @@ serde.workspace = true
 serde_json.workspace = true
 schemars.workspace = true
 thiserror.workspace = true
-vello_cpu = "0.4"
+vello_cpu = "0.5"
 parley = "0.14"
 # Preview frames as PNG files (already in the tree through vello_cpu).
 png = "0.18"
+# Pictures in drawings: PNG comes with vello_cpu, JPEG needs its own decoder.
+zune-jpeg = "0.5"
+# Colours code in drawings; the bundled grammars, read with the pure-Rust regex engine.
+syntect = { version = "5.3", default-features = false, features = ["default-syntaxes", "regex-fancy"] }
+# Logos given as SVG; no text features, so it brings no fonts or shaping.
+usvg = { version = "0.51", default-features = false }

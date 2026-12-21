@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agentInputs, agentInstructions } from "./agent";
+import { agentInputs, agentInstructions, picturesIn } from "./agent";
 import engineTools from "./dev/fixtures/engine-tools.json";
 
 describe("agentInputs", () => {
@@ -77,5 +77,28 @@ describe("agentInstructions", () => {
     expect(agentInstructions({ intro: "INTRO", guide: "GUIDE", taste: null, broll: null, color: null, captions: null, sound: null, preferences: null })).toBe(
       "INTRO\n\nGUIDE",
     );
+  });
+});
+
+describe("picturesIn", () => {
+  const result = (r: Record<string, unknown>) => JSON.stringify(r);
+
+  it("finds a graphic's stills and its strip", () => {
+    const text = result({ stills_allowed: true, stills: [{ path: "a-over.jpg", target: "16x9" }], strip: { path: "a-strip-400x225.png", footage: false } });
+    expect(picturesIn(text)).toEqual([
+      { path: "a-over.jpg", media_type: "image/jpeg" },
+      { path: "a-strip-400x225.png", media_type: "image/png" },
+    ]);
+  });
+
+  it("finds the sheet of every graphic, which comes with no stills", () => {
+    const text = result({ target: "16x9", stills_allowed: true, sheet: { path: "sheet-1a2b.png", items: ["p2"], footage: false } });
+    expect(picturesIn(text)).toEqual([{ path: "sheet-1a2b.png", media_type: "image/png" }]);
+  });
+
+  it("finds none when the person turned stills off, or in a result with no pictures", () => {
+    expect(picturesIn(result({ stills_allowed: false, stills: [{ path: "a.jpg" }], strip: { path: "a-strip.png" } }))).toEqual([]);
+    expect(picturesIn(result({ proposal: { id: "p1" } }))).toEqual([]);
+    expect(picturesIn("not JSON")).toEqual([]);
   });
 });

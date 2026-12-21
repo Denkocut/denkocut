@@ -2935,7 +2935,7 @@
     "name": "moments"
   },
   {
-    "description": "The project's graphics style: the look every graphic is drawn in (type, colours, corners and how things move). \"video\" (Made for this video) is a look made for this video from parts: a type (--type), a motion (--motion) and three colours, which start as the video's own, worked out from its graded frames (a dark surface tinted like its shadows, a near-white ink, and an accent opposite its colour cast, amber when it has none). Each part left out keeps the current look's, so you can change one at a time; giving any part without --style chooses \"video\". The built-in looks are \"editorial\" (Quiet editorial: serif, calm, gold), \"punchy\" (Bold and fast), \"clean\" (Clean and clear, on white) and \"brand\" (Your brand: Clean and clear in the brand kit's font and colours; `conflict` when there's no kit on this computer). Before a video's first graphic, when no look was ever chosen, `graphic` proposes one itself: the brand's when there's a kit, else one made for the video, sans and smooth, for you to fit to the video. Choosing proposes the change, which restyles graphics already placed (they're drawn again when next needed); Undo brings the old style back. Without --style or a part it shows the current style. `result.graphics_style`: {id, name, parts? (for \"video\": {type, motion, ink, accent, surface}), look: {display, text (each {family, file?, weight, tracking}), italic_quotes, ink, accent, surface (colours as #rrggbb or #rrggbbaa), radius, ease ([x1, y1, x2, y2], a CSS cubic-bezier), speed}, warning? (when it can't be drawn as chosen)}; `result.warnings` when the video's colours couldn't be read.",
+    "description": "The project's graphics style: the look every graphic is drawn in (type, colours, corners, how things move and the ground behind full-frame graphics). \"video\" (Made for this video) is a look made for this video from parts: a type (--type), a motion (--motion) and three colours, which start as the video's own, worked out from its graded frames (a dark surface tinted like its shadows, a near-white ink, and an accent opposite its colour cast, amber when it has none). Each part left out keeps the current look's, so you can change one at a time; giving any part without --style chooses \"video\". The built-in looks are \"editorial\" (Quiet editorial: serif, calm, gold, on paper), \"punchy\" (Bold and fast, on a gradient), \"clean\" (Clean and clear, on white with contour lines) and \"brand\" (Your brand: Clean and clear in the brand kit's font and colours; `conflict` when there's no kit on this computer). Before a video's first graphic, when no look was ever chosen, `graphic` proposes one itself: the brand's when there's a kit, else one made for the video, sans and smooth, for you to fit to the video. Choosing proposes the change, which restyles graphics already placed (they're drawn again when next needed); Undo brings the old style back. --ground changes the ground of any style, and alone keeps the current style. Without --style, a part or --ground it shows the current style. `result.graphics_style`: {id, name, parts? (for \"video\": {type, motion, ink, accent, surface}), look: {display, text (each {family, file?, weight, tracking}), italic_quotes, ink, accent, surface (colours as #rrggbb or #rrggbbaa), radius, ease ([x1, y1, x2, y2], a CSS cubic-bezier), speed, ground? (left out when flat)}, warning? (when it can't be drawn as chosen)}; `result.warnings` when the video's colours couldn't be read.",
     "input_schema": {
       "properties": {
         "accent": {
@@ -2945,6 +2945,17 @@
         "apply": {
           "description": "Apply straight away instead of only proposing.",
           "type": "boolean"
+        },
+        "ground": {
+          "description": "What fills the frame behind a graphic that covers it (a full-frame title, or a drawing with a backdrop, full-frame or beside the speaker), drawn from the look's surface, accent and ink: \"flat\" (the surface alone), \"gradient\" (soft fields of the accent drifting slowly, with film grain), \"paper\" (a still mottle with grain), \"contour\" (thin lines as on a map, slowly shifting) or \"rays\" (light from above the frame, slow rays turning through it). Left out: the style's own (editorial paper, punchy gradient, clean and brand contour, a look made for the video gradient), or the one given before for the same style. A drawing's own `ground` overrides it.",
+          "enum": [
+            "flat",
+            "gradient",
+            "paper",
+            "contour",
+            "rays"
+          ],
+          "type": "string"
         },
         "ink": {
           "description": "The text colour of a look made for this video: #rrggbb, or \"video\".",
@@ -3265,7 +3276,7 @@
     "name": "transcription"
   },
   {
-    "description": "Put a graphic on a video track over the main video (V2 by default), or change one (--item): a stat, title, lower third, quote, key phrase or list (--layout) with its main and small text; an illustration: a flow (steps joined by arrows), a before and after (compare) or a bar chart, with icons (--icon) on titles, lists, flows and before and afters; or a mark: the highlighter over a box of a picture the person placed (--on, --box). A key phrase's words, a list's points, a flow's steps, the after of a before and after and a chart's bars come up as the voice says them while it's on screen (matched to the transcript, so they follow cuts): start it just before the first is said. It starts on a B-roll moment's first kept word (--moment) or at an output time (--at) and stays with that moment when the edit changes. The engine draws it in the project's graphics style: export draws every graphic it needs, and `graphic-render` draws one now to check it; `timeline` shows each graphic's render as \"ready\" or \"missing\". Blend with the shot: grade (the shot's colour grade), drift (a slow, slight move, like a handheld camera), grain (the shot's grain, or a light one). It keeps off the speaker's face in each format (from `faces`): a stat or lower third sits on the left, or the right when the face is on the left; a list or chart sits on the left too, or the right; a title, quote, flow or before and after sits on a centred card; a key phrase sits across the lower middle, above the captions; a stage fills the frame with its headline and illustration on the side away from the speaker, who is always cut out to stand in front of it (needs the person cut-out model; move their piece to the other side with `transform --key` first when they're centred); a mark stays on its picture; one that would still cover the face fills the frame instead (`timeline`'s `render.place`: usual, right or full). --over-face true lets it sit over the face, only when the person asks. Placing it yourself in the app applies at once (\"Placed by you\"); an agent's graphic waits for review.",
+    "description": "Put a graphic on a video track over the main video (V2 by default), or change one (--item): a stat, title, lower third, quote, key phrase or list (--layout) with its main and small text; an illustration: a flow (steps joined by arrows), a before and after (compare) or a bar chart, with icons (--icon) on titles, lists, flows and before and afters; or a mark: the highlighter over a box of a picture the person placed (--on, --box); or a drawing (--layout drawing, --drawing): a picture you draw part by part, for what no layout shows, such as a diagram. A key phrase's words, a list's points, a flow's steps, the after of a before and after and a chart's bars come up as the voice says them while it's on screen (matched to the transcript, so they follow cuts): start it just before the first is said. It starts on a B-roll moment's first kept word (--moment) or at an output time (--at) and stays with that moment when the edit changes. The engine draws it in the project's graphics style: export draws every graphic it needs, and `graphic-render` draws one now to check it; `timeline` shows each graphic's render as \"ready\" or \"missing\". Blend with the shot: grade (the shot's colour grade), drift (a slow, slight move, like a handheld camera), grain (the shot's grain, or a light one). It keeps off the speaker's face in each format (from `faces`): a stat or lower third sits on the left, or the right when the face is on the left; a list or chart sits on the left too, or the right; a title, quote, flow or before and after sits on a centred card; a key phrase sits across the lower middle, above the captions; a stage fills the frame with its headline and illustration on the side away from the speaker, who is always cut out to stand in front of it (needs the person cut-out model; move their piece to the other side with `transform --key` first when they're centred); a mark stays on its picture; one that would still cover the face fills the frame instead (`timeline`'s `render.place`: usual, right or full). --over-face true lets it sit over the face, only when the person asks. Placing it yourself in the app applies at once (\"Placed by you\"); an agent's graphic waits for review.",
     "input_schema": {
       "properties": {
         "apply": {
@@ -3277,12 +3288,687 @@
           "type": "number"
         },
         "blend": {
-          "description": "How it blends with the shot, comma-separated: grade, drift, grain, behind (or none). behind: the speaker stands in front of it, cut out of the picture on this computer (needs the person cut-out model; not with drift); a key phrase behind them is set large across the room, which dims, its marked words kept clear of them.",
+          "description": "How it blends with the shot, comma-separated: grade, drift, grain, behind, beside (or none). behind: the speaker stands in front of it, cut out of the picture on this computer (needs the person cut-out model; not with drift); a key phrase behind them is set large across the room, which dims, its marked words kept clear of them. beside (a drawing only; not with drift or behind): it takes the part of the frame away from the speaker while the shot moves aside to keep them in the rest.",
           "type": "string"
         },
         "box": {
           "description": "A mark's box on its picture: x,y,w,h as fractions of the picture (0,0 is its top left), e.g. 0.1,0.42,0.5,0.08 for a line of a screenshot. It follows the picture's framing, size and place in each format (not a turn or keyframed moves).",
           "type": "string"
+        },
+        "drawing": {
+          "additionalProperties": false,
+          "description": "A drawing's parts, with --layout drawing: boxes, ellipses, lines and arrows that draw on, outlines and words, each placed on a 1920 by 1080 canvas, coming in at its time (`at`) or as words of the voice are said (`on`), and changing in steps (`then`). On the command line, its JSON ({\"parts\": [...]}) or the path of a file that holds it. It stays where you draw it, face or not: look at it over the video (`graphic-preview --item <id> --still`). A part that can't be drawn is refused by its number (`invalid_input`).",
+          "properties": {
+            "backdrop": {
+              "description": "A colour that fills the frame behind the parts, written as a part's\n`fill` and always solid. Left out: the picture under the graphic\nshows between them.",
+              "type": "string"
+            },
+            "ground": {
+              "description": "What the backdrop is made of: \"flat\" (its colour), \"gradient\",\n\"paper\", \"contour\" or \"rays\", drawn from the backdrop's colour and\nthe look's accent and ink. Left out: the look's.",
+              "oneOf": [
+                {
+                  "const": "flat",
+                  "description": "One solid colour.",
+                  "type": "string"
+                },
+                {
+                  "const": "gradient",
+                  "description": "Soft fields of the accent drifting slowly, with film grain.",
+                  "type": "string"
+                },
+                {
+                  "const": "paper",
+                  "description": "Paper: a faint mottle and grain, still.",
+                  "type": "string"
+                },
+                {
+                  "const": "contour",
+                  "description": "Thin contour lines, as on a map, slowly shifting.",
+                  "type": "string"
+                },
+                {
+                  "const": "rays",
+                  "description": "Light from above the frame, slow rays turning through it, with grain:\non a dark backdrop.",
+                  "type": "string"
+                }
+              ]
+            },
+            "parts": {
+              "description": "1 to 200, each repeat's copies counted, drawn in order: the first is\nat the back.",
+              "items": {
+                "additionalProperties": false,
+                "description": "One thing in a drawing. Give exactly one of `rect`, `ellipse`, `line`,\n`path`, `text`, `image`, `icon`, `node`, `link`, `row`, `column` and\n`grid` (a node may also have an `icon`, and a `rect` to fix its box).",
+                "properties": {
+                  "align": {
+                    "description": "Text or a node: which of its edges `xy` is, across. Left out: its\ncentre.",
+                    "enum": [
+                      "start",
+                      "center",
+                      "end"
+                    ],
+                    "type": "string"
+                  },
+                  "arrow": {
+                    "description": "A line or a path ends in an arrowhead.",
+                    "type": "boolean"
+                  },
+                  "at": {
+                    "description": "When it comes in, in seconds from the graphic's start. Left out: at\nthe start. With `on`, seconds after that word.",
+                    "type": "number"
+                  },
+                  "bend": {
+                    "description": "How a link gets there. Left out: curve.",
+                    "oneOf": [
+                      {
+                        "enum": [
+                          "straight"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "const": "curve",
+                        "description": "Leaves and arrives square to the parts' edges, easing between them.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "elbow",
+                        "description": "Out, across and in at right angles, its corners rounded.",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "blur": {
+                    "description": "A PNG or JPEG: out of focus by this much, in units, 0 to 40: 4 a\nlittle, 16 well out, for pictures behind the one in focus.",
+                    "type": "number"
+                  },
+                  "clip": {
+                    "additionalProperties": false,
+                    "description": "The shape it shows through: what's outside is cut away. The shape\nstays where it's put while the part moves (`then` with `by`), so a\npart can slide into view through it.",
+                    "properties": {
+                      "ellipse": {
+                        "description": "An ellipse filling the box x, y, width, height.",
+                        "items": {
+                          "type": "number"
+                        },
+                        "maxItems": 4,
+                        "minItems": 4,
+                        "type": "array"
+                      },
+                      "radius": {
+                        "description": "The rect's corner radius.",
+                        "type": "number"
+                      },
+                      "rect": {
+                        "description": "A box: x, y, width and height.",
+                        "items": {
+                          "type": "number"
+                        },
+                        "maxItems": 4,
+                        "minItems": 4,
+                        "type": "array"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "column": {
+                    "description": "As `row`, top to bottom.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "columns": {
+                    "description": "How many cells across a grid is. Left out: as near square as it goes.",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "count": {
+                    "description": "Text: its number counts up from this as it comes in, written as the\ntext writes it (\"$1.2M\" from 0 goes $0.0M, $0.1M... $1.2M). The\nnumber is the text's first.",
+                    "type": "number"
+                  },
+                  "ellipse": {
+                    "description": "An ellipse filling the box x, y, width, height.",
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  },
+                  "enter": {
+                    "description": "How it comes in. Left out: an outline with no fill draws on,\neverything else rises.",
+                    "oneOf": [
+                      {
+                        "enum": [
+                          "fade"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "const": "rise",
+                        "description": "Fades in while moving up into place; text rises word by word from\nbehind its line's edge.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "pop",
+                        "description": "Fades in while growing to its size.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "draw",
+                        "description": "Its outline is drawn from its first point to its last.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "type",
+                        "description": "Text only: typed letter by letter, about 30 a second, with a block\ncursor that blinks once it's done.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "cut",
+                        "description": "There at once.",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "every": {
+                    "description": "A row, column or grid: how much later each member comes in than the\none before, in seconds. Left out: 0.15.",
+                    "type": "number"
+                  },
+                  "fill": {
+                    "description": "What it's filled with: one of the look's colours (`ink`, `accent`,\n`surface`) or a hex colour (\"#1F6FEB\"), with \"/40\" after it for 40%\nof it (\"accent/15\"). Text left without one is ink; a line has none.",
+                    "type": "string"
+                  },
+                  "font": {
+                    "description": "Text: the look's display or text face, a monospace face for code\nand terminals, or one face whatever the look: serif, sans or\ncondensed (tall and narrow, for big words stacked tight). Left out:\nthe text face.",
+                    "enum": [
+                      "text",
+                      "display",
+                      "mono",
+                      "serif",
+                      "sans",
+                      "condensed"
+                    ],
+                    "type": "string"
+                  },
+                  "gap": {
+                    "description": "A row, column or grid: the space between its members (left out: 64).\nA link: how far it stays from the parts it joins (left out: 14).\nWith `next_to`: how far it sits from that part (left out: 16).",
+                    "type": "number"
+                  },
+                  "glow": {
+                    "additionalProperties": false,
+                    "description": "A soft, blurred copy of it behind it.",
+                    "properties": {
+                      "blur": {
+                        "description": "How far it spreads, in units: 2 to 200. Left out: 24.",
+                        "type": "number"
+                      },
+                      "by": {
+                        "description": "Moved from the part by this much: [right, down]. Left out: right\nbehind it.",
+                        "items": {
+                          "type": "number"
+                        },
+                        "maxItems": 2,
+                        "minItems": 2,
+                        "type": "array"
+                      },
+                      "color": {
+                        "description": "Written as a `fill` (\"accent/60\", \"#000000/35\").",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "color"
+                    ],
+                    "type": "object"
+                  },
+                  "gradient": {
+                    "additionalProperties": false,
+                    "description": "Colours blending into each other across it, in place of `fill`.",
+                    "properties": {
+                      "angle": {
+                        "description": "Which way it runs, in degrees: 0 is left to right, 90 top to bottom.\nLeft out: 90.",
+                        "type": "number"
+                      },
+                      "colors": {
+                        "description": "2 to 4 colours, each written as a `fill`, evenly spread from its\nfirst edge to its last.",
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "radial": {
+                        "description": "From its centre out, in place of a direction.",
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "colors"
+                    ],
+                    "type": "object"
+                  },
+                  "grid": {
+                    "description": "As `row`, in equal cells filled left to right, then down.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "icon": {
+                    "description": "One of the built-in icons by name (\"browser\", \"server\", \"database\",\n\"cloud\", \"phone\", \"document\"...: the names `graphic --icon` takes),\nobjects and symbols drawn in outline over a soft tint. On its own,\nits middle sits on `xy` and `size` is its side (left out: 96), in\nits `fill` (left out: ink). In a node it sits above the words, in\nthe node's line colour.",
+                    "type": "string"
+                  },
+                  "id": {
+                    "description": "A name other parts point at: a link's ends, a row's members, a\ndrawing-level step's `parts`. Up to 40 letters, digits, \"-\" and \"_\".\nA repeated part has none.",
+                    "type": "string"
+                  },
+                  "image": {
+                    "description": "A picture filling `rect`: a PNG or JPEG file (a path from the\nproject's folder, or a full path) or the media id of a picture in the\nproject (\"m3\"). It's cropped to fill the box, its corners rounded by\n`radius`. An SVG file (a logo) is drawn whole instead, as large as\nfits and centred, from its shapes and colours (not its text, pictures\nor filters), and can draw on: its outlines traced, then filled.",
+                    "type": "string"
+                  },
+                  "italic": {
+                    "description": "Text or a node's words: italic. The serif has its own; the others\nlean.",
+                    "type": "boolean"
+                  },
+                  "justify": {
+                    "description": "Text with `wrap`: every line but the last spread to the full width.",
+                    "type": "boolean"
+                  },
+                  "lang": {
+                    "description": "Text: code in this language (\"rust\", \"py\", \"js\", \"ts\", \"go\", \"sh\",\n\"sql\", \"json\"...), coloured from the look: keywords in the accent,\nstrings and numbers in lighter shades of it, comments faded. Sets the\nmono face unless `font` says otherwise.",
+                    "type": "string"
+                  },
+                  "leading": {
+                    "description": "Text or a node's words: from one line to the next, in sizes, 0.7 to\n3. Left out: 1.15.",
+                    "type": "number"
+                  },
+                  "line": {
+                    "description": "A line through 2 to 64 points, each [x, y].",
+                    "items": {
+                      "items": {
+                        "type": "number"
+                      },
+                      "maxItems": 2,
+                      "minItems": 2,
+                      "type": "array"
+                    },
+                    "type": "array"
+                  },
+                  "link": {
+                    "description": "An arrow or line from one part to another, by their ids: [from,\nto]. It leaves the edge of the first and meets the edge of the\nsecond, wherever they are, so nothing is measured by hand. Give it\n`arrow` for an arrowhead. Left without a `stroke` it's a quiet grey;\nleft without `at` it draws on just before the part it points at\ncomes in.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  "next_to": {
+                    "description": "The id of a part this one sits next to, in place of `xy`: under it\nunless `side` says otherwise, their middles in line. For a label\nunder a node or a note beside a box, wherever a row put them. On a\nnode, an icon or a plain part that no row places.",
+                    "type": "string"
+                  },
+                  "node": {
+                    "description": "A labelled object that sizes itself to these words: a box around\nthem (`shape`), with an `icon` above them and a `note` under them if\ngiven. It sits with its middle on `xy`, or in a `rect`, or where a\nrow, column or grid puts it. Its `fill` and `stroke` colour the\nshape (left out: the look's surface with a quiet outline); the words\nare ink, or the surface colour on a fill they wouldn't read on.",
+                    "type": "string"
+                  },
+                  "note": {
+                    "description": "A node's smaller, quieter words under its label.",
+                    "type": "string"
+                  },
+                  "on": {
+                    "description": "A word or a few of the voice, as the transcript writes them: the part\ncomes in as they're said, and still does after the video is cut.",
+                    "type": "string"
+                  },
+                  "opacity": {
+                    "description": "0 (clear) to 1 (solid). Left out: 1.",
+                    "type": "number"
+                  },
+                  "path": {
+                    "description": "Any outline, as SVG path data (\"M 100 100 C 200 0 300 0 400 100\").",
+                    "type": "string"
+                  },
+                  "radius": {
+                    "description": "A rect's corner radius.",
+                    "type": "number"
+                  },
+                  "rect": {
+                    "description": "A box: x, y, width and height (x and y are its top left).",
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  },
+                  "repeat": {
+                    "additionalProperties": false,
+                    "description": "Drawn several times, each copy moved and coming in a little later:\nrows, columns and grids of boxes, bars or dots without writing each.",
+                    "properties": {
+                      "by": {
+                        "description": "How far each copy is from the one before: [right, down].",
+                        "items": {
+                          "type": "number"
+                        },
+                        "maxItems": 2,
+                        "minItems": 2,
+                        "type": "array"
+                      },
+                      "every": {
+                        "description": "How much later each copy comes in and changes, in seconds. Left out:\n0.1.",
+                        "type": "number"
+                      },
+                      "times": {
+                        "description": "How many copies, the part itself counted: 2 to 50.",
+                        "minimum": 0,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "times",
+                      "by"
+                    ],
+                    "type": "object"
+                  },
+                  "row": {
+                    "description": "Parts placed side by side, by their ids, middles in line: the whole\nrow is centred on `xy` (left out: the canvas's middle), `gap` apart.\nIts nodes take one size, the biggest's. A member needs no place of\nits own, and can be another row, column or grid. Left without their\nown `at`, members come in one after another from the row's `at`,\n`every` seconds apart.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "shape": {
+                    "description": "What a node's words sit in. Left out: a box.",
+                    "oneOf": [
+                      {
+                        "enum": [
+                          "pill",
+                          "circle"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "const": "box",
+                        "description": "A box with rounded corners (`radius` sets them).",
+                        "type": "string"
+                      },
+                      {
+                        "const": "window",
+                        "description": "An app or browser window: a box with a title bar and its three dots.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "cylinder",
+                        "description": "A database: an upright cylinder.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "message",
+                        "description": "A chat message: a round box with a tail at its bottom left, its\nwords from the left.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "reply",
+                        "description": "The other side of a chat: the tail at its bottom right, filled with\nthe accent unless `fill` says otherwise.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "none",
+                        "description": "Nothing around them: an icon three times the words' size with its\nlabel under it.",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "side": {
+                    "description": "Which side of its `next_to` part it sits on. Left out: below.",
+                    "enum": [
+                      "below",
+                      "above",
+                      "left",
+                      "right"
+                    ],
+                    "type": "string"
+                  },
+                  "size": {
+                    "description": "Text: its size in units. Left out: 40.",
+                    "type": "number"
+                  },
+                  "spacing": {
+                    "description": "Text or a node's words: space added between letters, in sizes: -0.05\nto set big words tight, 0.1 to 0.3 for small capitals. Left out: the\nface's.",
+                    "type": "number"
+                  },
+                  "stroke": {
+                    "description": "The colour of its outline, written as `fill`. A line left without one\nis ink; text has none.",
+                    "type": "string"
+                  },
+                  "text": {
+                    "description": "Words, placed by `xy`: 1 to 2000 characters. A new line starts at\neach \"\\n\", and spaces keep their width, so code keeps its indents.",
+                    "type": "string"
+                  },
+                  "then": {
+                    "description": "Changes after it has come in, up to 16.",
+                    "items": {
+                      "additionalProperties": false,
+                      "description": "A change to a part: from `at` (or `on`), each thing it names goes from\nwhat it was to the value given, over `over` seconds, on the look's\neasing. Name at least one. A part takes about 0.45 seconds to come in,\nso its first step usually starts at least that long after its `at`.",
+                      "properties": {
+                        "along": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            }
+                          ],
+                          "description": "The id of a link, a line or a path: it travels along it, its middle\non the line, from the line's first point to its last, easing in and\nout. A list of ids is one trip down each in turn, straight across\nwhatever lies between them. A dot sent down the arrows shows\nsomething moving through a system; give the dot the step's `at` as\nits own so it first shows at the line's start."
+                        },
+                        "at": {
+                          "description": "When it starts, in seconds from the graphic's start. With `on`,\nseconds after that word.",
+                          "type": "number"
+                        },
+                        "by": {
+                          "description": "Moved from where it was placed by this much: [right, down].",
+                          "items": {
+                            "type": "number"
+                          },
+                          "maxItems": 2,
+                          "minItems": 2,
+                          "type": "array"
+                        },
+                        "draw": {
+                          "description": "How much of its outline is drawn, from its first point: 0 to 1.",
+                          "type": "number"
+                        },
+                        "except": {
+                          "description": "In the drawing's own `then` only: it changes every part but these.",
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "fill": {
+                          "type": "string"
+                        },
+                        "on": {
+                          "description": "As a part's `on`.",
+                          "type": "string"
+                        },
+                        "opacity": {
+                          "type": "number"
+                        },
+                        "over": {
+                          "description": "How long it takes, in seconds. Left out: 0.4 at the look's pace.",
+                          "type": "number"
+                        },
+                        "parts": {
+                          "description": "In the drawing's own `then` only: the ids of the parts it changes (a\nrow, column or grid's id is all its members).",
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "scale": {
+                          "description": "Its size, about its centre: 1 is as placed.",
+                          "type": "number"
+                        },
+                        "stroke": {
+                          "type": "string"
+                        },
+                        "tilt": {
+                          "description": "Turned in depth to this, as a part's `tilt`. A step of the drawing's\nown `then` naming a row turns the row as one plane.",
+                          "items": {
+                            "type": "number"
+                          },
+                          "maxItems": 2,
+                          "minItems": 2,
+                          "type": "array"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "tilt": {
+                    "description": "A rect, ellipse, path or PNG or JPEG: turned in depth and seen in\nperspective, [top away, right side away] in degrees, each -80 to 80:\n[0, -25] turns a screenshot to face right, [20, 0] lays it back. On\na row, column or grid, its members turn together as one plane about\nits middle. Text, nodes, icons and SVGs don't turn.",
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  "tint": {
+                    "description": "An image: one colour for all of it, written as a fill, its shape and\nsee-through parts kept: a logo in the look's ink.",
+                    "type": "string"
+                  },
+                  "weight": {
+                    "description": "Text or a node's words: how heavy, 100 to 900. Left out: the face's\nin the look. The serif has one weight.",
+                    "type": "number"
+                  },
+                  "width": {
+                    "description": "How thick its outline is. Left out: 4.",
+                    "type": "number"
+                  },
+                  "wrap": {
+                    "description": "Text: the width it wraps at. Left out: one line.",
+                    "type": "number"
+                  },
+                  "xy": {
+                    "description": "Text: the point its middle sits on, top to bottom; across, the point\n`align` names.",
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "size": {
+              "description": "The canvas the parts are measured on: its width and height in units.\nLeft out: 1920 by 1080. The whole canvas is fitted into the frame and\ncentred, so a drawing made for a wide frame sits smaller in a tall\none.",
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "then": {
+              "description": "Changes to several parts at once, up to 16: each step names its\n`parts` or all `except` some, and is otherwise a part's own step. A\nspotlight is one step: {\"at\": 6, \"except\": [\"answer\"], \"opacity\": 0.3}.",
+              "items": {
+                "additionalProperties": false,
+                "description": "A change to a part: from `at` (or `on`), each thing it names goes from\nwhat it was to the value given, over `over` seconds, on the look's\neasing. Name at least one. A part takes about 0.45 seconds to come in,\nso its first step usually starts at least that long after its `at`.",
+                "properties": {
+                  "along": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      }
+                    ],
+                    "description": "The id of a link, a line or a path: it travels along it, its middle\non the line, from the line's first point to its last, easing in and\nout. A list of ids is one trip down each in turn, straight across\nwhatever lies between them. A dot sent down the arrows shows\nsomething moving through a system; give the dot the step's `at` as\nits own so it first shows at the line's start."
+                  },
+                  "at": {
+                    "description": "When it starts, in seconds from the graphic's start. With `on`,\nseconds after that word.",
+                    "type": "number"
+                  },
+                  "by": {
+                    "description": "Moved from where it was placed by this much: [right, down].",
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  "draw": {
+                    "description": "How much of its outline is drawn, from its first point: 0 to 1.",
+                    "type": "number"
+                  },
+                  "except": {
+                    "description": "In the drawing's own `then` only: it changes every part but these.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "fill": {
+                    "type": "string"
+                  },
+                  "on": {
+                    "description": "As a part's `on`.",
+                    "type": "string"
+                  },
+                  "opacity": {
+                    "type": "number"
+                  },
+                  "over": {
+                    "description": "How long it takes, in seconds. Left out: 0.4 at the look's pace.",
+                    "type": "number"
+                  },
+                  "parts": {
+                    "description": "In the drawing's own `then` only: the ids of the parts it changes (a\nrow, column or grid's id is all its members).",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "scale": {
+                    "description": "Its size, about its centre: 1 is as placed.",
+                    "type": "number"
+                  },
+                  "stroke": {
+                    "type": "string"
+                  },
+                  "tilt": {
+                    "description": "Turned in depth to this, as a part's `tilt`. A step of the drawing's\nown `then` naming a row turns the row as one plane.",
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "parts"
+          ],
+          "type": "object"
         },
         "dry_run": {
           "description": "Show what would be recorded without recording anything.",
@@ -3297,7 +3983,7 @@
           "type": "string"
         },
         "layout": {
-          "description": "\"stat\", \"title\", \"lower\" (a lower third), \"quote\", \"phrase\" (a key phrase of a few words, on the picture with no card), \"list\" (2 to 6 points, numbered or with icons), \"flow\" (how something works: 2 to 4 steps joined by arrows), \"compare\" (a before and an after, an arrow between), \"chart\" (2 to 6 bars on one scale from zero; the last is the answer, in the accent), \"stage\" (a designed set that fills the frame for the speaker to stand in front of: a headline of a few words, with --small's words marked, and an illustration named in --icon) or \"mark\" (the highlighter over a box of one of the person's own pictures: --on and --box, no text). Defaults to title; --item keeps its own.",
+          "description": "\"stat\", \"title\", \"lower\" (a lower third), \"quote\", \"phrase\" (a key phrase of a few words, on the picture with no card), \"list\" (2 to 6 points, numbered or with icons), \"flow\" (how something works: 2 to 4 steps joined by arrows), \"compare\" (a before and an after, an arrow between), \"chart\" (2 to 6 bars on one scale from zero; the last is the answer, in the accent), \"stage\" (a designed set that fills the frame for the speaker to stand in front of: a headline of a few words, with --small's words marked, and an illustration named in --icon) \"mark\" (the highlighter over a box of one of the person's own pictures: --on and --box, no text) or \"drawing\" (the parts in --drawing, no --main or --small). Defaults to title; --item keeps its own.",
           "enum": [
             "stat",
             "title",
@@ -3309,7 +3995,8 @@
             "flow",
             "compare",
             "chart",
-            "stage"
+            "stage",
+            "drawing"
           ],
           "type": "string"
         },
@@ -3374,8 +4061,7 @@
           "type": "string"
         },
         "target": {
-          "default": "16x9",
-          "description": "\"16x9\", \"9x16\", \"1x1\" or \"4x5\" (the Square and Instagram feed presets' shapes): each has its own render, at the full size of that shape.",
+          "description": "\"16x9\", \"9x16\", \"1x1\" or \"4x5\" (the Square and Instagram feed presets' shapes): each has its own render and its own checks, at the full size of that shape. Left out: 16x9, and on a vertical video `warnings` says to check 9x16 too, where text must be bigger and clear of the apps' buttons.",
           "type": "string"
         }
       },
@@ -3388,9 +4074,688 @@
     "name": "graphic-render"
   },
   {
-    "description": "Draw a graphic small, as PNG pictures, to look at it or play it: every frame, or with --still only the one where everything is on screen (the last before it leaves). A graphic on the timeline (--item, placed or waiting for review) or one not placed yet (--main, with --layout, --small and --seconds as `graphic` takes them), in the project's graphics style, exactly as export draws it but smaller. Pictures drawn before are reused, in `.denkocut/cache/graphics/`; drawing new frames clears away those of graphics that left the edit. With --item and --still it's also drawn over the main video's frame under it, where it lands in each of the project's formats, so you see it as the viewer will: look at those (`stills`) before showing the graphic to the person. `result`: {item (with --item), target, width, height, fps, seconds, still, frames (each picture's path, one per frame; with --still only that one), shown (without --still: the index of the frame where everything is on screen), stills (with --item and --still: [{target, path}], a JPEG per format; over MCP they come as images when `stills_allowed`), stills_allowed (whether the person lets pictures of this video go to an agent's AI service), warnings}.",
+    "description": "Draw a graphic small, as PNG pictures, to look at it or play it: every frame, or with --still only the one where everything is on screen (the last before it leaves). A graphic on the timeline (--item, placed or waiting for review) or one not placed yet (--main, with --layout, --small and --seconds as `graphic` takes them), in the project's graphics style, exactly as export draws it but smaller. Pictures drawn before are reused, in `.denkocut/cache/graphics/`; drawing new frames clears away those of graphics that left the edit. With --item and --still it's also drawn over the main video's frame under it, where it lands in each of the project's formats, so you see it as the viewer will: look at those (`stills`) before showing the graphic to the person. `result`: {item (with --item), target, width, height, fps, seconds, still, frames (each picture's path, one per frame; with --still only that one), shown (without --still: the index of the frame where everything is on screen), stills (with --item and --still: [{target, path}], a JPEG per format; over MCP they come as images when `stills_allowed`), stills_allowed (whether the person lets pictures of this video go to an agent's AI service), strip (with --strip: {path, times (seconds into the graphic of each moment, in order), footage}), warnings}. With --sheet: {target, sheet: {path, items (the graphics' ids, in the order they're laid out, row by row), footage}, stills_allowed, warnings}. `footage` is true when a picture holds one of the project's pictures (a drawing's image); over MCP a strip or a sheet comes as an image unless it holds footage and stills aren't allowed.",
     "input_schema": {
       "properties": {
+        "at": {
+          "description": "With --still: the frame this many seconds in, instead of the one where everything is on screen. To look at one moment of a build: a step landing, a part arriving.",
+          "type": "number"
+        },
+        "drawing": {
+          "additionalProperties": false,
+          "description": "A drawing's parts, as `graphic` takes them, with --layout drawing. Words its parts wait for (`on`) aren't matched to the voice until it's placed.",
+          "properties": {
+            "backdrop": {
+              "description": "A colour that fills the frame behind the parts, written as a part's\n`fill` and always solid. Left out: the picture under the graphic\nshows between them.",
+              "type": "string"
+            },
+            "ground": {
+              "description": "What the backdrop is made of: \"flat\" (its colour), \"gradient\",\n\"paper\", \"contour\" or \"rays\", drawn from the backdrop's colour and\nthe look's accent and ink. Left out: the look's.",
+              "oneOf": [
+                {
+                  "const": "flat",
+                  "description": "One solid colour.",
+                  "type": "string"
+                },
+                {
+                  "const": "gradient",
+                  "description": "Soft fields of the accent drifting slowly, with film grain.",
+                  "type": "string"
+                },
+                {
+                  "const": "paper",
+                  "description": "Paper: a faint mottle and grain, still.",
+                  "type": "string"
+                },
+                {
+                  "const": "contour",
+                  "description": "Thin contour lines, as on a map, slowly shifting.",
+                  "type": "string"
+                },
+                {
+                  "const": "rays",
+                  "description": "Light from above the frame, slow rays turning through it, with grain:\non a dark backdrop.",
+                  "type": "string"
+                }
+              ]
+            },
+            "parts": {
+              "description": "1 to 200, each repeat's copies counted, drawn in order: the first is\nat the back.",
+              "items": {
+                "additionalProperties": false,
+                "description": "One thing in a drawing. Give exactly one of `rect`, `ellipse`, `line`,\n`path`, `text`, `image`, `icon`, `node`, `link`, `row`, `column` and\n`grid` (a node may also have an `icon`, and a `rect` to fix its box).",
+                "properties": {
+                  "align": {
+                    "description": "Text or a node: which of its edges `xy` is, across. Left out: its\ncentre.",
+                    "enum": [
+                      "start",
+                      "center",
+                      "end"
+                    ],
+                    "type": "string"
+                  },
+                  "arrow": {
+                    "description": "A line or a path ends in an arrowhead.",
+                    "type": "boolean"
+                  },
+                  "at": {
+                    "description": "When it comes in, in seconds from the graphic's start. Left out: at\nthe start. With `on`, seconds after that word.",
+                    "type": "number"
+                  },
+                  "bend": {
+                    "description": "How a link gets there. Left out: curve.",
+                    "oneOf": [
+                      {
+                        "enum": [
+                          "straight"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "const": "curve",
+                        "description": "Leaves and arrives square to the parts' edges, easing between them.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "elbow",
+                        "description": "Out, across and in at right angles, its corners rounded.",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "blur": {
+                    "description": "A PNG or JPEG: out of focus by this much, in units, 0 to 40: 4 a\nlittle, 16 well out, for pictures behind the one in focus.",
+                    "type": "number"
+                  },
+                  "clip": {
+                    "additionalProperties": false,
+                    "description": "The shape it shows through: what's outside is cut away. The shape\nstays where it's put while the part moves (`then` with `by`), so a\npart can slide into view through it.",
+                    "properties": {
+                      "ellipse": {
+                        "description": "An ellipse filling the box x, y, width, height.",
+                        "items": {
+                          "type": "number"
+                        },
+                        "maxItems": 4,
+                        "minItems": 4,
+                        "type": "array"
+                      },
+                      "radius": {
+                        "description": "The rect's corner radius.",
+                        "type": "number"
+                      },
+                      "rect": {
+                        "description": "A box: x, y, width and height.",
+                        "items": {
+                          "type": "number"
+                        },
+                        "maxItems": 4,
+                        "minItems": 4,
+                        "type": "array"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "column": {
+                    "description": "As `row`, top to bottom.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "columns": {
+                    "description": "How many cells across a grid is. Left out: as near square as it goes.",
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "count": {
+                    "description": "Text: its number counts up from this as it comes in, written as the\ntext writes it (\"$1.2M\" from 0 goes $0.0M, $0.1M... $1.2M). The\nnumber is the text's first.",
+                    "type": "number"
+                  },
+                  "ellipse": {
+                    "description": "An ellipse filling the box x, y, width, height.",
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  },
+                  "enter": {
+                    "description": "How it comes in. Left out: an outline with no fill draws on,\neverything else rises.",
+                    "oneOf": [
+                      {
+                        "enum": [
+                          "fade"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "const": "rise",
+                        "description": "Fades in while moving up into place; text rises word by word from\nbehind its line's edge.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "pop",
+                        "description": "Fades in while growing to its size.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "draw",
+                        "description": "Its outline is drawn from its first point to its last.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "type",
+                        "description": "Text only: typed letter by letter, about 30 a second, with a block\ncursor that blinks once it's done.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "cut",
+                        "description": "There at once.",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "every": {
+                    "description": "A row, column or grid: how much later each member comes in than the\none before, in seconds. Left out: 0.15.",
+                    "type": "number"
+                  },
+                  "fill": {
+                    "description": "What it's filled with: one of the look's colours (`ink`, `accent`,\n`surface`) or a hex colour (\"#1F6FEB\"), with \"/40\" after it for 40%\nof it (\"accent/15\"). Text left without one is ink; a line has none.",
+                    "type": "string"
+                  },
+                  "font": {
+                    "description": "Text: the look's display or text face, a monospace face for code\nand terminals, or one face whatever the look: serif, sans or\ncondensed (tall and narrow, for big words stacked tight). Left out:\nthe text face.",
+                    "enum": [
+                      "text",
+                      "display",
+                      "mono",
+                      "serif",
+                      "sans",
+                      "condensed"
+                    ],
+                    "type": "string"
+                  },
+                  "gap": {
+                    "description": "A row, column or grid: the space between its members (left out: 64).\nA link: how far it stays from the parts it joins (left out: 14).\nWith `next_to`: how far it sits from that part (left out: 16).",
+                    "type": "number"
+                  },
+                  "glow": {
+                    "additionalProperties": false,
+                    "description": "A soft, blurred copy of it behind it.",
+                    "properties": {
+                      "blur": {
+                        "description": "How far it spreads, in units: 2 to 200. Left out: 24.",
+                        "type": "number"
+                      },
+                      "by": {
+                        "description": "Moved from the part by this much: [right, down]. Left out: right\nbehind it.",
+                        "items": {
+                          "type": "number"
+                        },
+                        "maxItems": 2,
+                        "minItems": 2,
+                        "type": "array"
+                      },
+                      "color": {
+                        "description": "Written as a `fill` (\"accent/60\", \"#000000/35\").",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "color"
+                    ],
+                    "type": "object"
+                  },
+                  "gradient": {
+                    "additionalProperties": false,
+                    "description": "Colours blending into each other across it, in place of `fill`.",
+                    "properties": {
+                      "angle": {
+                        "description": "Which way it runs, in degrees: 0 is left to right, 90 top to bottom.\nLeft out: 90.",
+                        "type": "number"
+                      },
+                      "colors": {
+                        "description": "2 to 4 colours, each written as a `fill`, evenly spread from its\nfirst edge to its last.",
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "radial": {
+                        "description": "From its centre out, in place of a direction.",
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "colors"
+                    ],
+                    "type": "object"
+                  },
+                  "grid": {
+                    "description": "As `row`, in equal cells filled left to right, then down.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "icon": {
+                    "description": "One of the built-in icons by name (\"browser\", \"server\", \"database\",\n\"cloud\", \"phone\", \"document\"...: the names `graphic --icon` takes),\nobjects and symbols drawn in outline over a soft tint. On its own,\nits middle sits on `xy` and `size` is its side (left out: 96), in\nits `fill` (left out: ink). In a node it sits above the words, in\nthe node's line colour.",
+                    "type": "string"
+                  },
+                  "id": {
+                    "description": "A name other parts point at: a link's ends, a row's members, a\ndrawing-level step's `parts`. Up to 40 letters, digits, \"-\" and \"_\".\nA repeated part has none.",
+                    "type": "string"
+                  },
+                  "image": {
+                    "description": "A picture filling `rect`: a PNG or JPEG file (a path from the\nproject's folder, or a full path) or the media id of a picture in the\nproject (\"m3\"). It's cropped to fill the box, its corners rounded by\n`radius`. An SVG file (a logo) is drawn whole instead, as large as\nfits and centred, from its shapes and colours (not its text, pictures\nor filters), and can draw on: its outlines traced, then filled.",
+                    "type": "string"
+                  },
+                  "italic": {
+                    "description": "Text or a node's words: italic. The serif has its own; the others\nlean.",
+                    "type": "boolean"
+                  },
+                  "justify": {
+                    "description": "Text with `wrap`: every line but the last spread to the full width.",
+                    "type": "boolean"
+                  },
+                  "lang": {
+                    "description": "Text: code in this language (\"rust\", \"py\", \"js\", \"ts\", \"go\", \"sh\",\n\"sql\", \"json\"...), coloured from the look: keywords in the accent,\nstrings and numbers in lighter shades of it, comments faded. Sets the\nmono face unless `font` says otherwise.",
+                    "type": "string"
+                  },
+                  "leading": {
+                    "description": "Text or a node's words: from one line to the next, in sizes, 0.7 to\n3. Left out: 1.15.",
+                    "type": "number"
+                  },
+                  "line": {
+                    "description": "A line through 2 to 64 points, each [x, y].",
+                    "items": {
+                      "items": {
+                        "type": "number"
+                      },
+                      "maxItems": 2,
+                      "minItems": 2,
+                      "type": "array"
+                    },
+                    "type": "array"
+                  },
+                  "link": {
+                    "description": "An arrow or line from one part to another, by their ids: [from,\nto]. It leaves the edge of the first and meets the edge of the\nsecond, wherever they are, so nothing is measured by hand. Give it\n`arrow` for an arrowhead. Left without a `stroke` it's a quiet grey;\nleft without `at` it draws on just before the part it points at\ncomes in.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  "next_to": {
+                    "description": "The id of a part this one sits next to, in place of `xy`: under it\nunless `side` says otherwise, their middles in line. For a label\nunder a node or a note beside a box, wherever a row put them. On a\nnode, an icon or a plain part that no row places.",
+                    "type": "string"
+                  },
+                  "node": {
+                    "description": "A labelled object that sizes itself to these words: a box around\nthem (`shape`), with an `icon` above them and a `note` under them if\ngiven. It sits with its middle on `xy`, or in a `rect`, or where a\nrow, column or grid puts it. Its `fill` and `stroke` colour the\nshape (left out: the look's surface with a quiet outline); the words\nare ink, or the surface colour on a fill they wouldn't read on.",
+                    "type": "string"
+                  },
+                  "note": {
+                    "description": "A node's smaller, quieter words under its label.",
+                    "type": "string"
+                  },
+                  "on": {
+                    "description": "A word or a few of the voice, as the transcript writes them: the part\ncomes in as they're said, and still does after the video is cut.",
+                    "type": "string"
+                  },
+                  "opacity": {
+                    "description": "0 (clear) to 1 (solid). Left out: 1.",
+                    "type": "number"
+                  },
+                  "path": {
+                    "description": "Any outline, as SVG path data (\"M 100 100 C 200 0 300 0 400 100\").",
+                    "type": "string"
+                  },
+                  "radius": {
+                    "description": "A rect's corner radius.",
+                    "type": "number"
+                  },
+                  "rect": {
+                    "description": "A box: x, y, width and height (x and y are its top left).",
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 4,
+                    "minItems": 4,
+                    "type": "array"
+                  },
+                  "repeat": {
+                    "additionalProperties": false,
+                    "description": "Drawn several times, each copy moved and coming in a little later:\nrows, columns and grids of boxes, bars or dots without writing each.",
+                    "properties": {
+                      "by": {
+                        "description": "How far each copy is from the one before: [right, down].",
+                        "items": {
+                          "type": "number"
+                        },
+                        "maxItems": 2,
+                        "minItems": 2,
+                        "type": "array"
+                      },
+                      "every": {
+                        "description": "How much later each copy comes in and changes, in seconds. Left out:\n0.1.",
+                        "type": "number"
+                      },
+                      "times": {
+                        "description": "How many copies, the part itself counted: 2 to 50.",
+                        "minimum": 0,
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "times",
+                      "by"
+                    ],
+                    "type": "object"
+                  },
+                  "row": {
+                    "description": "Parts placed side by side, by their ids, middles in line: the whole\nrow is centred on `xy` (left out: the canvas's middle), `gap` apart.\nIts nodes take one size, the biggest's. A member needs no place of\nits own, and can be another row, column or grid. Left without their\nown `at`, members come in one after another from the row's `at`,\n`every` seconds apart.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "shape": {
+                    "description": "What a node's words sit in. Left out: a box.",
+                    "oneOf": [
+                      {
+                        "enum": [
+                          "pill",
+                          "circle"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "const": "box",
+                        "description": "A box with rounded corners (`radius` sets them).",
+                        "type": "string"
+                      },
+                      {
+                        "const": "window",
+                        "description": "An app or browser window: a box with a title bar and its three dots.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "cylinder",
+                        "description": "A database: an upright cylinder.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "message",
+                        "description": "A chat message: a round box with a tail at its bottom left, its\nwords from the left.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "reply",
+                        "description": "The other side of a chat: the tail at its bottom right, filled with\nthe accent unless `fill` says otherwise.",
+                        "type": "string"
+                      },
+                      {
+                        "const": "none",
+                        "description": "Nothing around them: an icon three times the words' size with its\nlabel under it.",
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "side": {
+                    "description": "Which side of its `next_to` part it sits on. Left out: below.",
+                    "enum": [
+                      "below",
+                      "above",
+                      "left",
+                      "right"
+                    ],
+                    "type": "string"
+                  },
+                  "size": {
+                    "description": "Text: its size in units. Left out: 40.",
+                    "type": "number"
+                  },
+                  "spacing": {
+                    "description": "Text or a node's words: space added between letters, in sizes: -0.05\nto set big words tight, 0.1 to 0.3 for small capitals. Left out: the\nface's.",
+                    "type": "number"
+                  },
+                  "stroke": {
+                    "description": "The colour of its outline, written as `fill`. A line left without one\nis ink; text has none.",
+                    "type": "string"
+                  },
+                  "text": {
+                    "description": "Words, placed by `xy`: 1 to 2000 characters. A new line starts at\neach \"\\n\", and spaces keep their width, so code keeps its indents.",
+                    "type": "string"
+                  },
+                  "then": {
+                    "description": "Changes after it has come in, up to 16.",
+                    "items": {
+                      "additionalProperties": false,
+                      "description": "A change to a part: from `at` (or `on`), each thing it names goes from\nwhat it was to the value given, over `over` seconds, on the look's\neasing. Name at least one. A part takes about 0.45 seconds to come in,\nso its first step usually starts at least that long after its `at`.",
+                      "properties": {
+                        "along": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "items": {
+                                "type": "string"
+                              },
+                              "type": "array"
+                            }
+                          ],
+                          "description": "The id of a link, a line or a path: it travels along it, its middle\non the line, from the line's first point to its last, easing in and\nout. A list of ids is one trip down each in turn, straight across\nwhatever lies between them. A dot sent down the arrows shows\nsomething moving through a system; give the dot the step's `at` as\nits own so it first shows at the line's start."
+                        },
+                        "at": {
+                          "description": "When it starts, in seconds from the graphic's start. With `on`,\nseconds after that word.",
+                          "type": "number"
+                        },
+                        "by": {
+                          "description": "Moved from where it was placed by this much: [right, down].",
+                          "items": {
+                            "type": "number"
+                          },
+                          "maxItems": 2,
+                          "minItems": 2,
+                          "type": "array"
+                        },
+                        "draw": {
+                          "description": "How much of its outline is drawn, from its first point: 0 to 1.",
+                          "type": "number"
+                        },
+                        "except": {
+                          "description": "In the drawing's own `then` only: it changes every part but these.",
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "fill": {
+                          "type": "string"
+                        },
+                        "on": {
+                          "description": "As a part's `on`.",
+                          "type": "string"
+                        },
+                        "opacity": {
+                          "type": "number"
+                        },
+                        "over": {
+                          "description": "How long it takes, in seconds. Left out: 0.4 at the look's pace.",
+                          "type": "number"
+                        },
+                        "parts": {
+                          "description": "In the drawing's own `then` only: the ids of the parts it changes (a\nrow, column or grid's id is all its members).",
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "scale": {
+                          "description": "Its size, about its centre: 1 is as placed.",
+                          "type": "number"
+                        },
+                        "stroke": {
+                          "type": "string"
+                        },
+                        "tilt": {
+                          "description": "Turned in depth to this, as a part's `tilt`. A step of the drawing's\nown `then` naming a row turns the row as one plane.",
+                          "items": {
+                            "type": "number"
+                          },
+                          "maxItems": 2,
+                          "minItems": 2,
+                          "type": "array"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "tilt": {
+                    "description": "A rect, ellipse, path or PNG or JPEG: turned in depth and seen in\nperspective, [top away, right side away] in degrees, each -80 to 80:\n[0, -25] turns a screenshot to face right, [20, 0] lays it back. On\na row, column or grid, its members turn together as one plane about\nits middle. Text, nodes, icons and SVGs don't turn.",
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  "tint": {
+                    "description": "An image: one colour for all of it, written as a fill, its shape and\nsee-through parts kept: a logo in the look's ink.",
+                    "type": "string"
+                  },
+                  "weight": {
+                    "description": "Text or a node's words: how heavy, 100 to 900. Left out: the face's\nin the look. The serif has one weight.",
+                    "type": "number"
+                  },
+                  "width": {
+                    "description": "How thick its outline is. Left out: 4.",
+                    "type": "number"
+                  },
+                  "wrap": {
+                    "description": "Text: the width it wraps at. Left out: one line.",
+                    "type": "number"
+                  },
+                  "xy": {
+                    "description": "Text: the point its middle sits on, top to bottom; across, the point\n`align` names.",
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "size": {
+              "description": "The canvas the parts are measured on: its width and height in units.\nLeft out: 1920 by 1080. The whole canvas is fitted into the frame and\ncentred, so a drawing made for a wide frame sits smaller in a tall\none.",
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "then": {
+              "description": "Changes to several parts at once, up to 16: each step names its\n`parts` or all `except` some, and is otherwise a part's own step. A\nspotlight is one step: {\"at\": 6, \"except\": [\"answer\"], \"opacity\": 0.3}.",
+              "items": {
+                "additionalProperties": false,
+                "description": "A change to a part: from `at` (or `on`), each thing it names goes from\nwhat it was to the value given, over `over` seconds, on the look's\neasing. Name at least one. A part takes about 0.45 seconds to come in,\nso its first step usually starts at least that long after its `at`.",
+                "properties": {
+                  "along": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      }
+                    ],
+                    "description": "The id of a link, a line or a path: it travels along it, its middle\non the line, from the line's first point to its last, easing in and\nout. A list of ids is one trip down each in turn, straight across\nwhatever lies between them. A dot sent down the arrows shows\nsomething moving through a system; give the dot the step's `at` as\nits own so it first shows at the line's start."
+                  },
+                  "at": {
+                    "description": "When it starts, in seconds from the graphic's start. With `on`,\nseconds after that word.",
+                    "type": "number"
+                  },
+                  "by": {
+                    "description": "Moved from where it was placed by this much: [right, down].",
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  },
+                  "draw": {
+                    "description": "How much of its outline is drawn, from its first point: 0 to 1.",
+                    "type": "number"
+                  },
+                  "except": {
+                    "description": "In the drawing's own `then` only: it changes every part but these.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "fill": {
+                    "type": "string"
+                  },
+                  "on": {
+                    "description": "As a part's `on`.",
+                    "type": "string"
+                  },
+                  "opacity": {
+                    "type": "number"
+                  },
+                  "over": {
+                    "description": "How long it takes, in seconds. Left out: 0.4 at the look's pace.",
+                    "type": "number"
+                  },
+                  "parts": {
+                    "description": "In the drawing's own `then` only: the ids of the parts it changes (a\nrow, column or grid's id is all its members).",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "scale": {
+                    "description": "Its size, about its centre: 1 is as placed.",
+                    "type": "number"
+                  },
+                  "stroke": {
+                    "type": "string"
+                  },
+                  "tilt": {
+                    "description": "Turned in depth to this, as a part's `tilt`. A step of the drawing's\nown `then` naming a row turns the row as one plane.",
+                    "items": {
+                      "type": "number"
+                    },
+                    "maxItems": 2,
+                    "minItems": 2,
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "parts"
+          ],
+          "type": "object"
+        },
         "icon": {
           "description": "Its icons, as `graphic` takes them.",
           "type": "string"
@@ -3400,7 +4765,7 @@
           "type": "string"
         },
         "layout": {
-          "description": "Or one not placed yet: \"stat\", \"title\" (the default), \"lower\", \"quote\", \"phrase\", \"list\", \"flow\", \"compare\", \"chart\" or \"stage\" (drawn without the speaker, who is cut out once it's placed; a mark is looked at with --item, on its picture).",
+          "description": "Or one not placed yet: \"stat\", \"title\" (the default), \"lower\", \"quote\", \"phrase\", \"list\", \"flow\", \"compare\", \"chart\" or \"stage\" (drawn without the speaker, who is cut out once it's placed; a mark is looked at with --item, on its picture), or \"drawing\" with --drawing.",
           "enum": [
             "stat",
             "title",
@@ -3412,7 +4777,8 @@
             "flow",
             "compare",
             "chart",
-            "stage"
+            "stage",
+            "drawing"
           ],
           "type": "string"
         },
@@ -3428,6 +4794,10 @@
           "description": "How long it plays, 1 to 20 seconds (default 4).",
           "type": "number"
         },
+        "sheet": {
+          "description": "Instead, one picture of every graphic on the timeline, each where everything is on screen, side by side over grey in the order they play (`sheet`): to check they look like one set. Not with --item or a graphic's --layout.",
+          "type": "boolean"
+        },
         "size": {
           "description": "The pictures' longer side, 64 to 3840 pixels (default 960; never larger than the graphic).",
           "minimum": 0,
@@ -3439,6 +4809,10 @@
         },
         "still": {
           "description": "Only the frame where everything is on screen.",
+          "type": "boolean"
+        },
+        "strip": {
+          "description": "Also one picture of eight moments across its life, side by side over grey (`strip`), to see it come in, hold and leave at a glance.",
           "type": "boolean"
         },
         "target": {

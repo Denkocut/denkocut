@@ -541,17 +541,26 @@ fn read_still(project: String, path: String) -> Result<String, String> {
     }
     let cache = Path::new(&project).join(".denkocut").join("cache");
     let file = Path::new(&path).canonicalize().map_err(|e| e.to_string())?;
-    let inside = ["shots", "graphics"].iter().any(|dir| {
-        cache
-            .join(dir)
-            .canonicalize()
-            .is_ok_and(|dir| file.parent() == Some(dir.as_path()))
-    });
-    if !inside || file.extension().and_then(|e| e.to_str()) != Some("jpg") {
+    if !is_agent_picture(&cache, &file) {
         return Err("Only stills from this project's shots and graphics can be read.".into());
     }
     let bytes = std::fs::read(&file).map_err(|e| e.to_string())?;
     Ok(base64::engine::general_purpose::STANDARD.encode(bytes))
+}
+
+/// `file` is canonical, so a link can't lead outside.
+fn is_agent_picture(cache: &Path, file: &Path) -> bool {
+    let within = |dir: &str| {
+        cache
+            .join(dir)
+            .canonicalize()
+            .is_ok_and(|dir| file.parent() == Some(dir.as_path()))
+    };
+    match file.extension().and_then(|e| e.to_str()) {
+        Some("jpg") => within("shots") || within("graphics"),
+        Some("png") => within("graphics"),
+        _ => false,
+    }
 }
 
 #[tauri::command]
@@ -764,6 +773,31 @@ mod tests {
 
     fn url(text: &str) -> Url {
         Url::parse(text).unwrap()
+    }
+
+    #[test]
+    fn the_agent_reads_only_pictures_the_engine_made_for_it() {
+        let root = std::env::temp_dir().join(format!("denkocut-pictures-{}", std::process::id()));
+        let cache = root.join(".denkocut").join("cache");
+        for dir in ["shots", "graphics", "graphics/deeper", "proxies"] {
+            std::fs::create_dir_all(cache.join(dir)).unwrap();
+        }
+        let file = |rel: &str| {
+            let path = cache.join(rel);
+            std::fs::write(&path, b"x").unwrap();
+            path.canonicalize().unwrap()
+        };
+        assert!(is_agent_picture(&cache, &file("shots/a.jpg")));
+        assert!(is_agent_picture(&cache, &file("graphics/a-over.jpg")));
+        assert!(is_agent_picture(&cache, &file("graphics/a-strip.png")));
+        assert!(!is_agent_picture(&cache, &file("shots/a.png")));
+        assert!(!is_agent_picture(&cache, &file("graphics/deeper/a.png")));
+        assert!(!is_agent_picture(&cache, &file("proxies/a.jpg")));
+        assert!(!is_agent_picture(&cache, &file("graphics/a.json")));
+        let outside = root.join("a.png");
+        std::fs::write(&outside, b"x").unwrap();
+        assert!(!is_agent_picture(&cache, &outside.canonicalize().unwrap()));
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     fn custom_key(origin: Option<&str>) -> SavedKey {

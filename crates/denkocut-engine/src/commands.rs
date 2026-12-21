@@ -7282,7 +7282,31 @@ impl LookMotion {
     }
 }
 
-/// The project's graphics style: the look every graphic is drawn in (type, colours, corners and how things move). "video" (Made for this video) is a look made for this video from parts: a type (--type), a motion (--motion) and three colours, which start as the video's own, worked out from its graded frames (a dark surface tinted like its shadows, a near-white ink, and an accent opposite its colour cast, amber when it has none). Each part left out keeps the current look's, so you can change one at a time; giving any part without --style chooses "video". The built-in looks are "editorial" (Quiet editorial: serif, calm, gold), "punchy" (Bold and fast), "clean" (Clean and clear, on white) and "brand" (Your brand: Clean and clear in the brand kit's font and colours; `conflict` when there's no kit on this computer). Before a video's first graphic, when no look was ever chosen, `graphic` proposes one itself: the brand's when there's a kit, else one made for the video, sans and smooth, for you to fit to the video. Choosing proposes the change, which restyles graphics already placed (they're drawn again when next needed); Undo brings the old style back. Without --style or a part it shows the current style. `result.graphics_style`: {id, name, parts? (for "video": {type, motion, ink, accent, surface}), look: {display, text (each {family, file?, weight, tracking}), italic_quotes, ink, accent, surface (colours as #rrggbb or #rrggbbaa), radius, ease ([x1, y1, x2, y2], a CSS cubic-bezier), speed}, warning? (when it can't be drawn as chosen)}; `result.warnings` when the video's colours couldn't be read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+#[schemars(inline)]
+pub enum LookGround {
+    Flat,
+    Gradient,
+    Paper,
+    Contour,
+    Rays,
+}
+
+impl LookGround {
+    fn ground(self) -> denkocut_motion::Ground {
+        use denkocut_motion::Ground;
+        match self {
+            LookGround::Flat => Ground::Flat,
+            LookGround::Gradient => Ground::Gradient,
+            LookGround::Paper => Ground::Paper,
+            LookGround::Contour => Ground::Contour,
+            LookGround::Rays => Ground::Rays,
+        }
+    }
+}
+
+/// The project's graphics style: the look every graphic is drawn in (type, colours, corners, how things move and the ground behind full-frame graphics). "video" (Made for this video) is a look made for this video from parts: a type (--type), a motion (--motion) and three colours, which start as the video's own, worked out from its graded frames (a dark surface tinted like its shadows, a near-white ink, and an accent opposite its colour cast, amber when it has none). Each part left out keeps the current look's, so you can change one at a time; giving any part without --style chooses "video". The built-in looks are "editorial" (Quiet editorial: serif, calm, gold, on paper), "punchy" (Bold and fast, on a gradient), "clean" (Clean and clear, on white with contour lines) and "brand" (Your brand: Clean and clear in the brand kit's font and colours; `conflict` when there's no kit on this computer). Before a video's first graphic, when no look was ever chosen, `graphic` proposes one itself: the brand's when there's a kit, else one made for the video, sans and smooth, for you to fit to the video. Choosing proposes the change, which restyles graphics already placed (they're drawn again when next needed); Undo brings the old style back. --ground changes the ground of any style, and alone keeps the current style. Without --style, a part or --ground it shows the current style. `result.graphics_style`: {id, name, parts? (for "video": {type, motion, ink, accent, surface}), look: {display, text (each {family, file?, weight, tracking}), italic_quotes, ink, accent, surface (colours as #rrggbb or #rrggbbaa), radius, ease ([x1, y1, x2, y2], a CSS cubic-bezier), speed, ground? (left out when flat)}, warning? (when it can't be drawn as chosen)}; `result.warnings` when the video's colours couldn't be read.
 #[derive(Debug, Clone, Args, Deserialize, JsonSchema)]
 pub struct GraphicsStyleCmd {
     /// Project folder.
@@ -7311,6 +7335,10 @@ pub struct GraphicsStyleCmd {
     #[arg(long)]
     #[serde(default)]
     pub surface: Option<String>,
+    /// What fills the frame behind a graphic that covers it (a full-frame title, or a drawing with a backdrop, full-frame or beside the speaker), drawn from the look's surface, accent and ink: "flat" (the surface alone), "gradient" (soft fields of the accent drifting slowly, with film grain), "paper" (a still mottle with grain), "contour" (thin lines as on a map, slowly shifting) or "rays" (light from above the frame, slow rays turning through it). Left out: the style's own (editorial paper, punchy gradient, clean and brand contour, a look made for the video gradient), or the one given before for the same style. A drawing's own `ground` overrides it.
+    #[arg(long, value_enum)]
+    #[serde(default)]
+    pub ground: Option<LookGround>,
     /// Why this style suits the video.
     #[arg(long)]
     #[serde(default)]
@@ -7334,10 +7362,15 @@ impl Command for GraphicsStyleCmd {
             ink: self.ink.clone(),
             surface: self.surface.clone(),
         };
+        let current = crate::graphics::style_id(&edit).to_string();
         let choice = match self.style {
-            None if !parts.given() => {
+            None if !parts.given() && self.ground.is_none() => {
                 let style = crate::graphics::current_style(&edit);
                 return Ok(json!({ "graphics_style": style }));
+            }
+            None if !parts.given() => {
+                <GraphicsStyleChoice as clap::ValueEnum>::from_str(&current, true)
+                    .unwrap_or(GraphicsStyleChoice::Editorial)
             }
             None => GraphicsStyleChoice::Video,
             Some(c) if c != GraphicsStyleChoice::Video && parts.given() => {
@@ -7348,12 +7381,18 @@ impl Command for GraphicsStyleCmd {
             Some(c) => c,
         };
         let id = choice.name();
-        let (op, style, warning) = if choice == GraphicsStyleChoice::Video {
+        let ground = match self.ground {
+            Some(g) => Some(g.ground()),
+            None if id == current => edit.graphics_ground,
+            None => None,
+        };
+        let (op, mut style, warning) = if choice == GraphicsStyleChoice::Video {
             let (look, warning) = crate::graphics::video_parts(&ctx.tools, &p, &edit, &parts)?;
             let style = crate::graphics::video_style(&look);
             let op = Operation::SetGraphicsStyle {
                 style: id.into(),
                 look: Some(look),
+                ground,
             };
             (op, style, warning)
         } else {
@@ -7366,9 +7405,13 @@ impl Command for GraphicsStyleCmd {
             let op = Operation::SetGraphicsStyle {
                 style: id.into(),
                 look: None,
+                ground,
             };
             (op, style, None)
         };
+        if let Some(g) = ground {
+            style.look.ground = g;
+        }
         let reason = self
             .reason
             .unwrap_or_else(|| format!("Graphics in the {} style", style.name));
@@ -7797,6 +7840,7 @@ pub enum GraphicLayout {
     Compare,
     Chart,
     Stage,
+    Drawing,
 }
 
 impl GraphicLayout {
@@ -7813,11 +7857,12 @@ impl GraphicLayout {
             GraphicLayout::Compare => "compare",
             GraphicLayout::Chart => "chart",
             GraphicLayout::Stage => "stage",
+            GraphicLayout::Drawing => "drawing",
         }
     }
 }
 
-/// Put a graphic on a video track over the main video (V2 by default), or change one (--item): a stat, title, lower third, quote, key phrase or list (--layout) with its main and small text; an illustration: a flow (steps joined by arrows), a before and after (compare) or a bar chart, with icons (--icon) on titles, lists, flows and before and afters; or a mark: the highlighter over a box of a picture the person placed (--on, --box). A key phrase's words, a list's points, a flow's steps, the after of a before and after and a chart's bars come up as the voice says them while it's on screen (matched to the transcript, so they follow cuts): start it just before the first is said. It starts on a B-roll moment's first kept word (--moment) or at an output time (--at) and stays with that moment when the edit changes. The engine draws it in the project's graphics style: export draws every graphic it needs, and `graphic-render` draws one now to check it; `timeline` shows each graphic's render as "ready" or "missing". Blend with the shot: grade (the shot's colour grade), drift (a slow, slight move, like a handheld camera), grain (the shot's grain, or a light one). It keeps off the speaker's face in each format (from `faces`): a stat or lower third sits on the left, or the right when the face is on the left; a list or chart sits on the left too, or the right; a title, quote, flow or before and after sits on a centred card; a key phrase sits across the lower middle, above the captions; a stage fills the frame with its headline and illustration on the side away from the speaker, who is always cut out to stand in front of it (needs the person cut-out model; move their piece to the other side with `transform --key` first when they're centred); a mark stays on its picture; one that would still cover the face fills the frame instead (`timeline`'s `render.place`: usual, right or full). --over-face true lets it sit over the face, only when the person asks. Placing it yourself in the app applies at once ("Placed by you"); an agent's graphic waits for review.
+/// Put a graphic on a video track over the main video (V2 by default), or change one (--item): a stat, title, lower third, quote, key phrase or list (--layout) with its main and small text; an illustration: a flow (steps joined by arrows), a before and after (compare) or a bar chart, with icons (--icon) on titles, lists, flows and before and afters; or a mark: the highlighter over a box of a picture the person placed (--on, --box); or a drawing (--layout drawing, --drawing): a picture you draw part by part, for what no layout shows, such as a diagram. A key phrase's words, a list's points, a flow's steps, the after of a before and after and a chart's bars come up as the voice says them while it's on screen (matched to the transcript, so they follow cuts): start it just before the first is said. It starts on a B-roll moment's first kept word (--moment) or at an output time (--at) and stays with that moment when the edit changes. The engine draws it in the project's graphics style: export draws every graphic it needs, and `graphic-render` draws one now to check it; `timeline` shows each graphic's render as "ready" or "missing". Blend with the shot: grade (the shot's colour grade), drift (a slow, slight move, like a handheld camera), grain (the shot's grain, or a light one). It keeps off the speaker's face in each format (from `faces`): a stat or lower third sits on the left, or the right when the face is on the left; a list or chart sits on the left too, or the right; a title, quote, flow or before and after sits on a centred card; a key phrase sits across the lower middle, above the captions; a stage fills the frame with its headline and illustration on the side away from the speaker, who is always cut out to stand in front of it (needs the person cut-out model; move their piece to the other side with `transform --key` first when they're centred); a mark stays on its picture; one that would still cover the face fills the frame instead (`timeline`'s `render.place`: usual, right or full). --over-face true lets it sit over the face, only when the person asks. Placing it yourself in the app applies at once ("Placed by you"); an agent's graphic waits for review.
 #[derive(Debug, Clone, Args, Deserialize, JsonSchema)]
 pub struct GraphicCmd {
     /// Project folder.
@@ -7830,7 +7875,7 @@ pub struct GraphicCmd {
     #[arg(long, allow_hyphen_values = true)]
     #[serde(default)]
     pub at: Option<f64>,
-    /// "stat", "title", "lower" (a lower third), "quote", "phrase" (a key phrase of a few words, on the picture with no card), "list" (2 to 6 points, numbered or with icons), "flow" (how something works: 2 to 4 steps joined by arrows), "compare" (a before and an after, an arrow between), "chart" (2 to 6 bars on one scale from zero; the last is the answer, in the accent), "stage" (a designed set that fills the frame for the speaker to stand in front of: a headline of a few words, with --small's words marked, and an illustration named in --icon) or "mark" (the highlighter over a box of one of the person's own pictures: --on and --box, no text). Defaults to title; --item keeps its own.
+    /// "stat", "title", "lower" (a lower third), "quote", "phrase" (a key phrase of a few words, on the picture with no card), "list" (2 to 6 points, numbered or with icons), "flow" (how something works: 2 to 4 steps joined by arrows), "compare" (a before and an after, an arrow between), "chart" (2 to 6 bars on one scale from zero; the last is the answer, in the accent), "stage" (a designed set that fills the frame for the speaker to stand in front of: a headline of a few words, with --small's words marked, and an illustration named in --icon) "mark" (the highlighter over a box of one of the person's own pictures: --on and --box, no text) or "drawing" (the parts in --drawing, no --main or --small). Defaults to title; --item keeps its own.
     #[arg(long, value_enum)]
     #[serde(default)]
     pub layout: Option<GraphicLayout>,
@@ -7846,11 +7891,15 @@ pub struct GraphicCmd {
     #[arg(long)]
     #[serde(default)]
     pub icon: Option<String>,
+    /// A drawing's parts, with --layout drawing: boxes, ellipses, lines and arrows that draw on, outlines and words, each placed on a 1920 by 1080 canvas, coming in at its time (`at`) or as words of the voice are said (`on`), and changing in steps (`then`). On the command line, its JSON ({"parts": [...]}) or the path of a file that holds it. It stays where you draw it, face or not: look at it over the video (`graphic-preview --item <id> --still`). A part that can't be drawn is refused by its number (`invalid_input`).
+    #[arg(long, value_parser = crate::graphics::read_drawing)]
+    #[serde(default)]
+    pub drawing: Option<denkocut_motion::Drawing>,
     /// How long it plays, 1 to 20 seconds (default 4).
     #[arg(long)]
     #[serde(default)]
     pub seconds: Option<f64>,
-    /// How it blends with the shot, comma-separated: grade, drift, grain, behind (or none). behind: the speaker stands in front of it, cut out of the picture on this computer (needs the person cut-out model; not with drift); a key phrase behind them is set large across the room, which dims, its marked words kept clear of them.
+    /// How it blends with the shot, comma-separated: grade, drift, grain, behind, beside (or none). behind: the speaker stands in front of it, cut out of the picture on this computer (needs the person cut-out model; not with drift); a key phrase behind them is set large across the room, which dims, its marked words kept clear of them. beside (a drawing only; not with drift or behind): it takes the part of the frame away from the speaker while the shot moves aside to keep them in the rest.
     #[arg(long)]
     #[serde(default)]
     pub blend: Option<String>,
@@ -7909,6 +7958,7 @@ impl Command for GraphicCmd {
             on: self.on.clone(),
             area: self.area.clone(),
             icon: self.icon.clone(),
+            drawing: self.drawing.clone(),
         };
         let (op, what) = crate::graphics::place_op(&p, &edit, &segs, &args)?;
         let behind = |b: &str| b.split(',').any(|x| x.trim() == "behind");
@@ -7979,6 +8029,17 @@ impl Command for GraphicCmd {
         if let Some(style) = chosen {
             out["graphics_style"] = json!(style);
         }
+        let unsaid = crate::graphics::unsaid(&p, &after, &segs_after, &id);
+        if !unsaid.is_empty() {
+            warnings.push(format!(
+                "Nobody says {} while this drawing is on screen, so what waits for it comes in at the drawing's start. Give `on` words as the transcript writes them, or use `at`.",
+                unsaid
+                    .iter()
+                    .map(|w| format!("\"{w}\""))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ));
+        }
         if !notes.is_empty() {
             let mut all = out["notes"].as_array().cloned().unwrap_or_default();
             all.extend(notes);
@@ -8000,10 +8061,10 @@ pub struct GraphicRenderCmd {
     #[arg(long, alias = "id")]
     #[serde(alias = "id")]
     pub item: String,
-    /// "16x9", "9x16", "1x1" or "4x5" (the Square and Instagram feed presets' shapes): each has its own render, at the full size of that shape.
-    #[arg(long, default_value = "16x9")]
-    #[serde(default = "d_target")]
-    pub target: String,
+    /// "16x9", "9x16", "1x1" or "4x5" (the Square and Instagram feed presets' shapes): each has its own render and its own checks, at the full size of that shape. Left out: 16x9, and on a vertical video `warnings` says to check 9x16 too, where text must be bigger and clear of the apps' buttons.
+    #[arg(long)]
+    #[serde(default)]
+    pub target: Option<String>,
     /// Say whether it's drawn, without drawing it.
     #[arg(long)]
     #[serde(default)]
@@ -8014,11 +8075,21 @@ impl Command for GraphicRenderCmd {
     const NAME: &'static str = "graphic-render";
     fn run(self, ctx: &Ctx) -> Result<Value> {
         let p = Project::open(&self.project)?;
-        crate::graphics::render_now(&ctx.tools, &p, &self.item, &self.target, self.dry_run)
+        let target = self.target.clone().unwrap_or_else(d_target);
+        let mut out =
+            crate::graphics::render_now(&ctx.tools, &p, &self.item, &target, self.dry_run)?;
+        if let (None, Some(warning), Some(warnings)) = (
+            &self.target,
+            crate::graphics::tall_unchecked(&p),
+            out["warnings"].as_array_mut(),
+        ) {
+            warnings.push(warning.into());
+        }
+        Ok(out)
     }
 }
 
-/// Draw a graphic small, as PNG pictures, to look at it or play it: every frame, or with --still only the one where everything is on screen (the last before it leaves). A graphic on the timeline (--item, placed or waiting for review) or one not placed yet (--main, with --layout, --small and --seconds as `graphic` takes them), in the project's graphics style, exactly as export draws it but smaller. Pictures drawn before are reused, in `.denkocut/cache/graphics/`; drawing new frames clears away those of graphics that left the edit. With --item and --still it's also drawn over the main video's frame under it, where it lands in each of the project's formats, so you see it as the viewer will: look at those (`stills`) before showing the graphic to the person. `result`: {item (with --item), target, width, height, fps, seconds, still, frames (each picture's path, one per frame; with --still only that one), shown (without --still: the index of the frame where everything is on screen), stills (with --item and --still: [{target, path}], a JPEG per format; over MCP they come as images when `stills_allowed`), stills_allowed (whether the person lets pictures of this video go to an agent's AI service), warnings}.
+/// Draw a graphic small, as PNG pictures, to look at it or play it: every frame, or with --still only the one where everything is on screen (the last before it leaves). A graphic on the timeline (--item, placed or waiting for review) or one not placed yet (--main, with --layout, --small and --seconds as `graphic` takes them), in the project's graphics style, exactly as export draws it but smaller. Pictures drawn before are reused, in `.denkocut/cache/graphics/`; drawing new frames clears away those of graphics that left the edit. With --item and --still it's also drawn over the main video's frame under it, where it lands in each of the project's formats, so you see it as the viewer will: look at those (`stills`) before showing the graphic to the person. `result`: {item (with --item), target, width, height, fps, seconds, still, frames (each picture's path, one per frame; with --still only that one), shown (without --still: the index of the frame where everything is on screen), stills (with --item and --still: [{target, path}], a JPEG per format; over MCP they come as images when `stills_allowed`), stills_allowed (whether the person lets pictures of this video go to an agent's AI service), strip (with --strip: {path, times (seconds into the graphic of each moment, in order), footage}), warnings}. With --sheet: {target, sheet: {path, items (the graphics' ids, in the order they're laid out, row by row), footage}, stills_allowed, warnings}. `footage` is true when a picture holds one of the project's pictures (a drawing's image); over MCP a strip or a sheet comes as an image unless it holds footage and stills aren't allowed.
 #[derive(Debug, Clone, Args, Deserialize, JsonSchema)]
 pub struct GraphicPreviewCmd {
     /// Project folder.
@@ -8027,7 +8098,7 @@ pub struct GraphicPreviewCmd {
     #[arg(long, alias = "id")]
     #[serde(default, alias = "id")]
     pub item: Option<String>,
-    /// Or one not placed yet: "stat", "title" (the default), "lower", "quote", "phrase", "list", "flow", "compare", "chart" or "stage" (drawn without the speaker, who is cut out once it's placed; a mark is looked at with --item, on its picture).
+    /// Or one not placed yet: "stat", "title" (the default), "lower", "quote", "phrase", "list", "flow", "compare", "chart" or "stage" (drawn without the speaker, who is cut out once it's placed; a mark is looked at with --item, on its picture), or "drawing" with --drawing.
     #[arg(long, value_enum)]
     #[serde(default)]
     pub layout: Option<GraphicLayout>,
@@ -8043,6 +8114,10 @@ pub struct GraphicPreviewCmd {
     #[arg(long)]
     #[serde(default)]
     pub icon: Option<String>,
+    /// A drawing's parts, as `graphic` takes them, with --layout drawing. Words its parts wait for (`on`) aren't matched to the voice until it's placed.
+    #[arg(long, value_parser = crate::graphics::read_drawing)]
+    #[serde(default)]
+    pub drawing: Option<denkocut_motion::Drawing>,
     /// How long it plays, 1 to 20 seconds (default 4).
     #[arg(long)]
     #[serde(default)]
@@ -8055,10 +8130,22 @@ pub struct GraphicPreviewCmd {
     #[arg(long)]
     #[serde(default)]
     pub still: bool,
+    /// With --still: the frame this many seconds in, instead of the one where everything is on screen. To look at one moment of a build: a step landing, a part arriving.
+    #[arg(long)]
+    #[serde(default)]
+    pub at: Option<f64>,
     /// The pictures' longer side, 64 to 3840 pixels (default 960; never larger than the graphic).
     #[arg(long)]
     #[serde(default)]
     pub size: Option<u32>,
+    /// Also one picture of eight moments across its life, side by side over grey (`strip`), to see it come in, hold and leave at a glance.
+    #[arg(long)]
+    #[serde(default)]
+    pub strip: bool,
+    /// Instead, one picture of every graphic on the timeline, each where everything is on screen, side by side over grey in the order they play (`sheet`): to check they look like one set. Not with --item or a graphic's --layout.
+    #[arg(long)]
+    #[serde(default)]
+    pub sheet: bool,
 }
 
 impl Command for GraphicPreviewCmd {
@@ -8071,11 +8158,17 @@ impl Command for GraphicPreviewCmd {
             main: self.main,
             small: self.small,
             icon: self.icon,
+            drawing: self.drawing,
             seconds: self.seconds,
             target: self.target,
             still: self.still,
+            at: self.at,
             size: self.size,
+            strip: self.strip,
         };
+        if self.sheet {
+            return crate::graphics::sheet(&p, &args);
+        }
         crate::graphics::preview(&ctx.tools, &p, &args)
     }
 }

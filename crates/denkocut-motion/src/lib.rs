@@ -3,12 +3,16 @@
 
 pub mod apps;
 mod checks;
+mod code;
 mod components;
 mod draw;
 mod ease;
+mod ground;
 mod icons;
 mod look;
+mod picture;
 mod text;
+mod vector;
 
 use std::collections::BTreeMap;
 use std::io;
@@ -21,13 +25,16 @@ use vello_cpu::peniko::ImageAlphaType;
 use vello_cpu::{Pixmap, RenderContext, Resources};
 
 pub use checks::{Check, CLEAR_OF_APPS};
-pub use components::{art_names, chart_value, icon_names, marked_words, Bar, Scene};
-pub use look::{Color, Look, Motion, Pairing, Type, LOOKS};
-pub use text::font_family;
+pub use components::{
+    art_names, chart_value, icon_names, marked_words, Bar, Bend, Clip, Drawing, DrawingPart, Enter,
+    Font, Glow, Gradient, NodeShape, Repeat, Scene, Side, Step,
+};
+pub use look::{Color, Ground, Look, Motion, Pairing, Type, LOOKS};
+pub use text::{font_family, Align};
 
 /// Bump it when the same [`Graphic`] would draw differently, so frames
 /// cached by an older version are drawn again.
-pub const RENDERER: u32 = 6;
+pub const RENDERER: u32 = 10;
 
 use components::Component;
 
@@ -85,6 +92,10 @@ pub enum Place {
     /// keeping off their head and shoulders where it can. `x`, `y`, `w`
     /// and `h` are their face, in thousandths of the frame.
     Behind { x: i32, y: i32, w: i32, h: i32 },
+    /// A drawing in one part of the frame, the speaker in the rest: it
+    /// slides in from the frame's edge as the shot moves aside. `x`, `y`,
+    /// `w` and `h` are that part, in thousandths of the frame.
+    Beside { x: i32, y: i32, w: i32, h: i32 },
 }
 
 impl Place {
@@ -149,6 +160,37 @@ impl Frame {
             writer.finish().map_err(io::Error::other)?;
         }
         Ok(out)
+    }
+
+    pub fn tiled(frames: &[Frame], columns: usize, gap: u32, background: [u8; 3]) -> Frame {
+        let columns = columns.clamp(1, frames.len().max(1));
+        let rows = frames.len().div_ceil(columns).max(1);
+        let tw = frames.iter().map(|f| f.width).max().unwrap_or(1);
+        let th = frames.iter().map(|f| f.height).max().unwrap_or(1);
+        let width = columns as u32 * tw + (columns as u32 + 1) * gap;
+        let height = rows as u32 * th + (rows as u32 + 1) * gap;
+        let mut rgba: Vec<u8> =
+            [background[0], background[1], background[2], 255].repeat((width * height) as usize);
+        for (i, f) in frames.iter().enumerate() {
+            let x0 = gap + (i % columns) as u32 * (tw + gap);
+            let y0 = gap + (i / columns) as u32 * (th + gap);
+            for y in 0..f.height {
+                for x in 0..f.width {
+                    let from = ((y * f.width + x) * 4) as usize;
+                    let to = (((y0 + y) * width + x0 + x) * 4) as usize;
+                    let a = f.rgba[from + 3] as u32;
+                    for c in 0..3 {
+                        let over = f.rgba[from + c] as u32 * a + rgba[to + c] as u32 * (255 - a);
+                        rgba[to + c] = (over / 255) as u8;
+                    }
+                }
+            }
+        }
+        Frame {
+            width,
+            height,
+            rgba,
+        }
     }
 }
 
@@ -398,6 +440,23 @@ impl Renderer {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn frames_are_tiled_in_rows_over_their_background() {
+        let red = || Frame {
+            width: 2,
+            height: 1,
+            rgba: vec![255, 0, 0, 255, 0, 0, 0, 0],
+        };
+        let sheet = Frame::tiled(&[red(), red(), red()], 2, 1, [9, 9, 9]);
+        assert_eq!((sheet.width, sheet.height), (7, 5));
+        let px = |x: u32, y: u32| sheet.rgba[((y * 7 + x) * 4) as usize..][..4].to_vec();
+        assert_eq!(px(1, 1), [255, 0, 0, 255]);
+        assert_eq!(px(2, 1), [9, 9, 9, 255], "clear shows the background");
+        assert_eq!(px(4, 1), [255, 0, 0, 255], "the second beside the first");
+        assert_eq!(px(1, 3), [255, 0, 0, 255], "the third on the next row");
+        assert_eq!(px(4, 3), [9, 9, 9, 255]);
+    }
+
     use super::*;
 
     fn stat(look: &str, (width, height): (u32, u32)) -> Graphic {

@@ -116,6 +116,14 @@ const BUILT_IN: &[(&str, Files)] = &[
                 include_str!("../../../plugins/denkocut/skills/broll-taste/kinds.md"),
             ),
             (
+                "drawings",
+                include_str!("../../../plugins/denkocut/skills/broll-taste/drawings.md"),
+            ),
+            (
+                "cards",
+                include_str!("../../../plugins/denkocut/skills/broll-taste/cards.md"),
+            ),
+            (
                 "review",
                 include_str!("../../../plugins/denkocut/skills/broll-taste/review.md"),
             ),
@@ -518,7 +526,7 @@ mod tests {
         assert_eq!(broll.scope, Scope::Builtin);
         assert!(broll.body.unwrap().starts_with("# B-roll taste"));
         assert!(broll.description.starts_with("B-roll and graphics taste"));
-        for p in ["text", "looks", "kinds", "review"] {
+        for p in ["text", "looks", "kinds", "drawings", "cards", "review"] {
             assert!(broll.parts.contains(&p.to_string()), "{p}");
             assert!(part("broll-taste", p).unwrap().starts_with('#'), "{p}");
         }

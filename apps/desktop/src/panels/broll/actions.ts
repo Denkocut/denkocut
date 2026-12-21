@@ -32,6 +32,7 @@ export interface Draft {
   retired: boolean;
   /** The placed graphic marks a box of the picture under it: it has no text to change here. */
   mark: boolean;
+  drawing: boolean;
   media: string | null;
   clipSeconds: number;
 }
@@ -160,7 +161,7 @@ export function itemOf(m: Moment): string | null {
 
 const GraphicInfo = z
   .object({
-    layout: z.enum(["custom", "stat", "title", "lower", "quote", "phrase", "list", "mark", "flow", "compare", "chart", "stage"]).catch("title"),
+    layout: z.enum(["custom", "stat", "title", "lower", "quote", "phrase", "list", "mark", "flow", "compare", "chart", "stage", "drawing"]).catch("title"),
     main: z.string().nullish(),
     small: z.string().nullish(),
     blend: z.union([z.array(z.string()), z.string()]).nullish(),
@@ -183,6 +184,7 @@ export function placedItem(m: Moment): PlacedItem | undefined {
 function freshDraft(m: Moment): Draft {
   const item = placedItem(m);
   const g = graphicOf(item);
+  const drawing = g?.layout === "drawing";
   const blend = g?.blend ? (Array.isArray(g.blend) ? g.blend : g.blend.split(",")) : ["grade", "drift", "grain"];
   const length = item ? Math.round(item.length) : 4;
   const seconds = [3, 4, 6].includes(length) ? length : 4;
@@ -190,13 +192,14 @@ function freshDraft(m: Moment): Draft {
     kind: m.kind,
     graphic: {
       layout: LAYOUTS.find((l) => l.id === g?.layout)?.id ?? "title",
-      main: g?.main ?? m.quote,
+      main: drawing ? m.quote : (g?.main ?? m.quote),
       small: g?.small ?? "",
       seconds,
       blend: { grade: blend.includes("grade"), drift: blend.includes("drift"), grain: blend.includes("grain") },
     },
     retired: g?.layout === "custom",
     mark: g?.layout === "mark",
+    drawing,
     media: item?.media_id ?? null,
     clipSeconds: seconds,
   };

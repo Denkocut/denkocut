@@ -7,12 +7,14 @@ import { baseName } from "../lib/format";
 
 /** "custom" is an HTML graphic from older versions, kept in the project but never drawn. */
 export const GraphicInfoSchema = z.object({
-  layout: z.enum(["stat", "title", "lower", "quote", "phrase", "list", "mark", "flow", "compare", "chart", "stage", "custom"]).catch("title"),
+  layout: z.enum(["stat", "title", "lower", "quote", "phrase", "list", "mark", "flow", "compare", "chart", "stage", "drawing", "custom"]).catch("title"),
   main: z.string().catch(""),
   small: z.string().nullish().transform((v) => v ?? ""),
   seconds: z.number().positive().catch(4),
   /** A mark's picture: the placed item it marks. */
   on: z.string().nullish(),
+  /** A drawing's parts, unchecked: they only key the frames asked for. */
+  drawing: z.unknown().optional(),
 });
 export type GraphicInfo = z.infer<typeof GraphicInfoSchema>;
 
@@ -32,7 +34,7 @@ export interface PlacedGraphic {
   /**
    * What its frames hang on besides its content and the style: a key
    * phrase's or a stage's words, a list's points, a flow's steps, a before and after's
-   * sides and a chart's bars come up as they're said, so the main video
+   * sides, a chart's bars and a drawing's parts come up as they're said, so the main video
    * under it (and for a stage, how that video moves); a mark sits on its
    * picture, so where that picture is.
    */
@@ -42,7 +44,7 @@ export interface PlacedGraphic {
 function drawnOver(timeline: TimelineV2, graphic: GraphicInfo, outStart: number, outEnd: number): unknown {
   // From its own start, so it's the same after an edit before it moves it.
   const ms = (t: number) => Math.round(t * 1000) / 1000;
-  if (["phrase", "list", "flow", "compare", "chart", "stage"].includes(graphic.layout)) {
+  if (["phrase", "list", "flow", "compare", "chart", "stage", "drawing"].includes(graphic.layout)) {
     return timeline.segments
       .filter((s) => s.out_end > outStart && s.out_start < outEnd)
       .map((s) => {

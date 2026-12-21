@@ -11,7 +11,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 
-use denkocut_motion::{apps, Bar, Color, Look, Motion, Pairing, Place, Scene};
+use denkocut_motion::{apps, Bar, Color, Drawing, Ground, Look, Motion, Pairing, Place, Scene};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -29,11 +29,11 @@ use crate::project::Project;
 use crate::tools::Tools;
 use crate::util::{command, last_lines, round3, temp_beside};
 
-pub const LAYOUTS: [&str; 11] = [
+pub const LAYOUTS: [&str; 12] = [
     "stat", "title", "lower", "quote", "phrase", "list", "mark", "flow", "compare", "chart",
-    "stage",
+    "stage", "drawing",
 ];
-pub const BLENDS: [&str; 4] = ["grade", "drift", "grain", "behind"];
+pub const BLENDS: [&str; 5] = ["grade", "drift", "grain", "behind", "beside"];
 pub const STYLES: [&str; 5] = ["editorial", "punchy", "clean", "brand", "video"];
 pub const DEFAULT_STYLE: &str = "editorial";
 pub const MIN_SECONDS: f64 = 1.0;
@@ -64,6 +64,10 @@ pub struct Graphic {
     pub area: Option<[f64; 4]>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub icons: Vec<String>,
+    /// Stored as the renderer's own type: changing that type changes the
+    /// project format.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drawing: Option<Drawing>,
 }
 
 impl Graphic {
@@ -81,6 +85,7 @@ impl Graphic {
             "compare" => "before and after",
             "chart" => "chart",
             "stage" => "stage",
+            "drawing" => "drawing",
             _ => "graphic",
         };
         if self.main.is_empty() {
@@ -147,13 +152,16 @@ impl LookParts {
     }
 
     pub fn look(&self) -> Look {
-        Look::from_parts(
-            Pairing::parse(&self.kind).unwrap_or(Pairing::Sans),
-            Motion::parse(&self.motion).unwrap_or(Motion::Smooth),
-            self.ink,
-            self.accent,
-            self.surface,
-        )
+        Look {
+            ground: Ground::Gradient,
+            ..Look::from_parts(
+                Pairing::parse(&self.kind).unwrap_or(Pairing::Sans),
+                Motion::parse(&self.motion).unwrap_or(Motion::Smooth),
+                self.ink,
+                self.accent,
+                self.surface,
+            )
+        }
     }
 
     fn describe(&self) -> String {
@@ -261,6 +269,14 @@ pub fn style_id(edit: &Edit) -> &str {
 }
 
 pub fn current_style(edit: &Edit) -> Style {
+    let mut style = chosen_style(edit);
+    if let Some(g) = edit.graphics_ground {
+        style.look.ground = g;
+    }
+    style
+}
+
+fn chosen_style(edit: &Edit) -> Style {
     let id = style_id(edit);
     if id == "video" {
         return match &edit.graphics_look {
@@ -395,6 +411,7 @@ pub(crate) fn first_look(
         let op = Operation::SetGraphicsStyle {
             style: "brand".into(),
             look: None,
+            ground: None,
         };
         return Ok(Some((op, style, None)));
     }
@@ -403,6 +420,7 @@ pub(crate) fn first_look(
     let op = Operation::SetGraphicsStyle {
         style: "video".into(),
         look: Some(parts.clone()),
+        ground: None,
     };
     Ok(Some((op, video_style(&parts), warning)))
 }
@@ -461,9 +479,14 @@ pub(crate) fn apply(edit: &mut Edit, op_id: &str, op: &Operation) {
                 }
             }
         }
-        Operation::SetGraphicsStyle { style, look } => {
+        Operation::SetGraphicsStyle {
+            style,
+            look,
+            ground,
+        } => {
             edit.graphics_style = Some(style.clone());
             edit.graphics_look = look.clone();
+            edit.graphics_ground = *ground;
         }
         _ => {}
     }
@@ -479,14 +502,20 @@ pub(crate) fn summarize(op: &Operation) -> String {
         Operation::PlaceGraphic { track, graphic, .. } => {
             format!("Place a {} on {}", graphic.describe(), track.to_uppercase())
         }
-        Operation::SetGraphicsStyle { style, look } => match look {
-            Some(parts) => format!(
-                "Graphics style: {} ({})",
-                style_name(style),
-                parts.describe()
-            ),
-            None => format!("Graphics style: {}", style_name(style)),
-        },
+        Operation::SetGraphicsStyle {
+            style,
+            look,
+            ground,
+        } => {
+            let mut out = format!("Graphics style: {}", style_name(style));
+            if let Some(parts) = look {
+                out += &format!(" ({})", parts.describe());
+            }
+            if let Some(g) = ground {
+                out += &format!(", {} ground", g.id());
+            }
+            out
+        }
         _ => String::new(),
     }
 }
@@ -605,6 +634,7 @@ pub fn drawn(
         "mark" => Scene::Mark {
             area: g.area.unwrap_or_default(),
         },
+        "drawing" => Scene::Drawing(g.drawing.clone()?),
         _ => return None,
     };
     Some(denkocut_motion::Graphic {
@@ -849,8 +879,116 @@ fn timed(p: &Project, edit: &Edit, segs: &[TimelineSegment], r: &Resolved, scene
             let beats = beats_of(&units, &said(), r.out_start, r.out_end, 0.5);
             Scene::Chart { bars, title, beats }
         }
+        Scene::Drawing(d) => {
+            // A picture that can't be found is reported by the render that reads it.
+            let mut d = with_pictures(p, d.clone()).unwrap_or(d);
+            let said = said();
+            let own = d.then.iter_mut().map(|s| (&mut s.on, &mut s.at));
+            let pins = d.parts.iter_mut().flat_map(|part| {
+                std::iter::once((&mut part.on, &mut part.at))
+                    .chain(part.then.iter_mut().map(|s| (&mut s.on, &mut s.at)))
+            });
+            for (on, at) in pins.chain(own) {
+                if on.is_empty() {
+                    continue;
+                }
+                let heard = said_at(on, &said, r.out_start, r.out_end).unwrap_or(0.0);
+                *at = Some(round3(heard + at.unwrap_or(0.0)));
+                on.clear();
+            }
+            Scene::Drawing(d)
+        }
         other => other,
     }
+}
+
+fn with_pictures(p: &Project, mut d: Drawing) -> Result<Drawing> {
+    for (i, part) in d.parts.iter_mut().enumerate() {
+        let Some(given) = &part.image else {
+            continue;
+        };
+        let file = match p.media(given) {
+            Ok(m) if m.kind == MediaKind::Image => p.media_path(m),
+            Ok(_) => {
+                return Err(invalid(format!(
+                    "part {}: {given} isn't a picture: a drawing's image is a still",
+                    i + 1
+                )))
+            }
+            Err(_) => {
+                let f = PathBuf::from(given);
+                if f.is_absolute() {
+                    f
+                } else {
+                    p.root.join(f)
+                }
+            }
+        };
+        if !file.is_file() {
+            return Err(not_found(format!(
+                "part {}: there's no picture at {}",
+                i + 1,
+                file.display()
+            )));
+        }
+        part.image = Some(file.display().to_string());
+    }
+    Ok(d)
+}
+
+/// In seconds from `start`.
+fn said_at(words: &str, said: &[(String, f64)], start: f64, end: f64) -> Option<f64> {
+    let plain = |w: &str| {
+        w.trim_matches(|c: char| !c.is_alphanumeric())
+            .to_lowercase()
+    };
+    let wanted: Vec<String> = words
+        .split_whitespace()
+        .map(plain)
+        .filter(|w| !w.is_empty())
+        .collect();
+    let heard: Vec<(String, f64)> = said
+        .iter()
+        .filter(|(_, at)| *at >= start - 0.5 && *at < end)
+        .map(|(w, at)| (plain(w), *at))
+        .collect();
+    if wanted.is_empty() {
+        return None;
+    }
+    heard
+        .windows(wanted.len())
+        .find(|run| run.iter().map(|(w, _)| w).eq(wanted.iter()))
+        .map(|run| (run[0].1 - start).max(0.0))
+}
+
+pub(crate) fn unsaid(p: &Project, edit: &Edit, segs: &[TimelineSegment], id: &str) -> Vec<String> {
+    let (shown, _) = layout::resolve(edit, segs);
+    let Some(r) = shown.iter().find(|r| r.placed.id == id) else {
+        return Vec::new();
+    };
+    let Some(d) = r.placed.graphic.as_ref().and_then(|g| g.drawing.as_ref()) else {
+        return Vec::new();
+    };
+    let said: Vec<(String, f64)> = crate::captions::output_words(p, edit, segs)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|w| (w.text, w.start))
+        .collect();
+    let mut out: Vec<String> = Vec::new();
+    let waited = d
+        .parts
+        .iter()
+        .flat_map(|part| std::iter::once(&part.on).chain(part.then.iter().map(|s| &s.on)))
+        .chain(d.then.iter().map(|s| &s.on));
+    for on in waited {
+        if !on.is_empty()
+            && !out.contains(on)
+            && said_at(on, &said, r.out_start, r.out_end).is_none()
+        {
+            out.push(on.clone());
+        }
+    }
+    out
 }
 
 /// Where a placed graphic sits so it keeps off the speaker's face and the
@@ -875,6 +1013,9 @@ pub(crate) fn place_for(
         .is_some_and(|g| g.layout == "stage")
     {
         return stage_side(p, edit, segs, r, (width, height), fit);
+    }
+    if let Some((place, _)) = beside_of(p, edit, segs, shown, r, (width, height), fit) {
+        return place;
     }
     let Some((g, mut faces, captions)) = around(p, edit, segs, shown, r, (width, height), fit)
     else {
@@ -970,26 +1111,46 @@ fn around(
     fit: &str,
 ) -> Option<Around> {
     let g = r.placed.graphic.as_ref()?;
-    // A mark stays on its picture.
-    if g.over_face || g.layout == "mark" {
+    if g.over_face || g.layout == "mark" || g.layout == "drawing" {
         return None;
     }
+    if picture_over(edit, shown, r) {
+        return None;
+    }
+    let faces = faces_under(p, segs, r, (width, height), fit);
+    if faces.is_empty() {
+        return None;
+    }
+    let captions: Vec<(f64, f64)> = faces
+        .iter()
+        .filter_map(|f| crate::captions::band_with(Some(f), (width, height), &edit.captions))
+        .collect();
+    Some(((**g).clone(), faces, captions))
+}
+
+fn picture_over(edit: &Edit, shown: &[Resolved], r: &Resolved) -> bool {
     let shows = |track: &str| {
         edit.tracks
             .iter()
             .any(|t| t.id == track && t.kind == TrackKind::Video && !t.hidden)
     };
-    let picture_over = shown.iter().any(|o| {
+    shown.iter().any(|o| {
         o.placed.graphic.is_none()
             && shows(&o.placed.track)
             && o.placed.transform == crate::model::Transform::default()
             && o.placed.keyframes.is_empty()
             && o.out_start <= r.out_start + 0.05
             && o.out_end >= r.out_end - 0.05
-    });
-    if picture_over {
-        return None;
-    }
+    })
+}
+
+fn faces_under(
+    p: &Project,
+    segs: &[TimelineSegment],
+    r: &Resolved,
+    (width, height): (u32, u32),
+    fit: &str,
+) -> Vec<crate::faces::Face> {
     let mut faces = Vec::new();
     for s in segs
         .iter()
@@ -1010,14 +1171,81 @@ fn around(
         // Probe's size is already the picture as shown.
         faces.push(crate::faces::in_frame(&face, (w, h), (width, height), fit));
     }
-    if faces.is_empty() {
+    faces
+}
+
+const BESIDE_WIDE: f64 = 0.58;
+/// From the top, so the captions stay on the speaker under it.
+const BESIDE_TALL: f64 = 0.47;
+
+fn beside(faces: &[crate::faces::Face], tall: bool) -> (Place, Room) {
+    let face = faces
+        .iter()
+        .max_by(|a, b| (a.w * a.h).total_cmp(&(b.w * b.h)));
+    let thousandths = |v: f64| (v * 1000.0).round() as i32;
+    if tall {
+        // Their hair starts above the box around their face.
+        let top = face.map_or(0.2, |f| f.y - 0.2 * f.h);
+        let dy = (BESIDE_TALL + 0.02 - top).clamp(0.0, BESIDE_TALL);
+        let place = Place::Beside {
+            x: 0,
+            y: 0,
+            w: 1000,
+            h: thousandths(BESIDE_TALL),
+        };
+        return (
+            place,
+            Room {
+                scale: 1.0,
+                dx: 0.0,
+                dy: round3(dy),
+            },
+        );
+    }
+    let centre = face.map_or(0.5, |f| f.x + f.w / 2.0);
+    let free = 1.0 - BESIDE_WIDE;
+    // Never moved the way that would uncover the frame's edge on their side.
+    let (x, dx) = if centre <= 0.55 {
+        (free, (free / 2.0 - centre).min(0.0))
+    } else {
+        (0.0, (1.0 - free / 2.0 - centre).max(0.0))
+    };
+    let place = Place::Beside {
+        x: thousandths(x),
+        y: 0,
+        w: thousandths(BESIDE_WIDE),
+        h: 1000,
+    };
+    (
+        place,
+        Room {
+            scale: 1.0,
+            dx: round3(dx),
+            dy: 0.0,
+        },
+    )
+}
+
+fn beside_of(
+    p: &Project,
+    edit: &Edit,
+    segs: &[TimelineSegment],
+    shown: &[Resolved],
+    r: &Resolved,
+    frame: (u32, u32),
+    fit: &str,
+) -> Option<(Place, Room)> {
+    let g = r.placed.graphic.as_ref()?;
+    if g.layout != "drawing"
+        || !g.blend.iter().any(|b| b == "beside")
+        || picture_over(edit, shown, r)
+    {
         return None;
     }
-    let captions: Vec<(f64, f64)> = faces
-        .iter()
-        .filter_map(|f| crate::captions::band_with(Some(f), (width, height), &edit.captions))
-        .collect();
-    Some(((**g).clone(), faces, captions))
+    Some(beside(
+        &faces_under(p, segs, r, frame, fit),
+        frame.1 > frame.0,
+    ))
 }
 
 /// Seconds the shot takes to move into its room and back.
@@ -1151,6 +1379,9 @@ pub(crate) fn room_at(
     fit: &str,
     usual: (f64, f64, f64, f64),
 ) -> Option<Room> {
+    if let Some((_, room)) = beside_of(p, edit, segs, shown, r, (width, height), fit) {
+        return (room.dx != 0.0 || room.dy != 0.0).then_some(room);
+    }
     let (g, faces, captions) = around(p, edit, segs, shown, r, (width, height), fit)?;
     if g.blend.iter().any(|b| b == "behind") {
         return None;
@@ -1322,7 +1553,28 @@ fn framing(p: &Project, name: &str, size: (u32, u32)) -> ((u32, u32), String) {
 }
 
 pub fn render_key(d: &denkocut_motion::Graphic) -> String {
-    let ingredients = json!({ "renderer": denkocut_motion::RENDERER, "graphic": d });
+    // A picture changed in place keeps its path, so its size and time count too.
+    let pictures: Vec<Value> = match &d.scene {
+        Scene::Drawing(drawing) => drawing
+            .parts
+            .iter()
+            .filter_map(|part| part.image.as_ref())
+            .map(|file| {
+                let stamp = fs::metadata(file).ok().map(|m| {
+                    let at = m
+                        .modified()
+                        .ok()
+                        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                        .map(|t| t.as_millis());
+                    (m.len(), at)
+                });
+                json!([file, stamp])
+            })
+            .collect(),
+        _ => Vec::new(),
+    };
+    let ingredients =
+        json!({ "renderer": denkocut_motion::RENDERER, "graphic": d, "pictures": pictures });
     Sha256::digest(ingredients.to_string().as_bytes())
         .iter()
         .take(16)
@@ -1418,6 +1670,9 @@ fn graphic_json(g: &Graphic) -> Value {
     if let (Some(on), Some(area)) = (&g.on, g.area) {
         out["on"] = json!(on);
         out["box"] = json!(area);
+    }
+    if let Some(d) = &g.drawing {
+        out["drawing"] = json!(d);
     }
     out
 }
@@ -1558,6 +1813,14 @@ pub fn render_now(
         "checks": read_checks(&checks),
         "warnings": style.warning.into_iter().collect::<Vec<_>>(),
     }))
+}
+
+pub fn tall_unchecked(p: &Project) -> Option<String> {
+    let video = p.file.media.iter().find(|m| m.info.has_video)?;
+    let tall = video.info.height? > video.info.width?;
+    (tall && render_shapes(p).iter().any(|(name, _)| name == "9x16")).then(|| {
+        "Checked in 16x9, but this video is vertical: run it with --target 9x16 too, where text must be bigger and clear of the apps' buttons.".to_string()
+    })
 }
 
 fn retired_message(id: &str) -> String {
@@ -1778,10 +2041,13 @@ pub struct PreviewArgs {
     pub main: Option<String>,
     pub small: Option<String>,
     pub icon: Option<String>,
+    pub drawing: Option<Drawing>,
     pub seconds: Option<f64>,
     pub target: String,
     pub still: bool,
+    pub at: Option<f64>,
     pub size: Option<u32>,
+    pub strip: bool,
 }
 
 fn previews_dir(p: &Project) -> PathBuf {
@@ -1802,7 +2068,13 @@ fn unplaced(a: &PreviewArgs) -> Result<Graphic> {
         ));
     }
     let main = text_arg("main", &a.main, 200)?.unwrap_or_default();
-    if main.is_empty() {
+    let drawing = a.drawing.clone();
+    if (layout == "drawing") != drawing.is_some() {
+        return Err(invalid(
+            "--layout drawing goes with --drawing (its parts, as JSON), and only with it",
+        ));
+    }
+    if main.is_empty() && drawing.is_none() {
         return Err(invalid(
             "give --item (a graphic on the timeline) or --main (the text of one not placed yet)",
         ));
@@ -1825,6 +2097,7 @@ fn unplaced(a: &PreviewArgs) -> Result<Graphic> {
         on: None,
         area: None,
         icons,
+        drawing,
     })
 }
 
@@ -1839,6 +2112,7 @@ pub fn preview(tools: &Tools, p: &Project, a: &PreviewArgs) -> Result<Value> {
             if a.layout.is_some()
                 || a.main.is_some()
                 || a.small.is_some()
+                || a.drawing.is_some()
                 || a.seconds.is_some() =>
         {
             return Err(invalid(format!(
@@ -1854,8 +2128,16 @@ pub fn preview(tools: &Tools, p: &Project, a: &PreviewArgs) -> Result<Value> {
         return Err(invalid("--size is 64 to 3840 pixels"));
     }
     let style = current_style(&edit);
-    let d = drawn(&g, &style.look, size, fps(p, &edit), Place::Usual)
+    let mut d = drawn(&g, &style.look, size, fps(p, &edit), Place::Usual)
         .ok_or_else(|| conflict(retired_message(a.item.as_deref().unwrap_or("it"))))?;
+    if a.item.is_none() {
+        if let Scene::Drawing(drawing) = &mut d.scene {
+            *drawing = with_pictures(p, drawing.clone())?;
+        }
+        denkocut_motion::Renderer::new()
+            .plate(&d)
+            .map_err(drawing_error)?;
+    }
     let d = match &a.item {
         Some(id) => {
             let (frame, fit) = framing(p, &name, size);
@@ -1878,8 +2160,18 @@ pub fn preview(tools: &Tools, p: &Project, a: &PreviewArgs) -> Result<Value> {
         }
         None => previews_dir(p).join(format!("{key}-{width}x{height}")),
     };
+    let at = match a.at {
+        Some(_) if !a.still => return Err(invalid("--at picks the moment of a --still")),
+        Some(t) if !(0.0..=d.seconds).contains(&t) => {
+            return Err(invalid(format!(
+                "--at is a moment of the graphic, 0 to {} seconds",
+                round3(d.seconds)
+            )))
+        }
+        at => at,
+    };
     let frames = if a.still {
-        vec![still_png(p, &d, scale, None)?]
+        vec![still_png(p, &d, scale, None, at)?]
     } else {
         if !stem.is_dir() {
             match &cut {
@@ -1916,7 +2208,142 @@ pub fn preview(tools: &Tools, p: &Project, a: &PreviewArgs) -> Result<Value> {
     if !a.still {
         out["shown"] = json!(d.shown());
     }
+    if a.strip {
+        out["strip"] = strip(p, &d)?;
+        out["stills_allowed"] = json!(p.file.agents_see_stills);
+    }
     Ok(out)
+}
+
+const STRIP_SIZE: u32 = 400;
+const MAX_SHEET: usize = 36;
+/// Behind strips and sheets: a mid grey, as neither light nor dark footage is.
+const GREY: [u8; 3] = [72, 72, 72];
+
+/// Its pictures go to an agent's AI service only when stills are allowed.
+fn has_pictures(d: &denkocut_motion::Graphic) -> bool {
+    matches!(&d.scene, Scene::Drawing(x) if x.parts.iter().any(|p| p.image.is_some()))
+}
+
+fn strip(p: &Project, d: &denkocut_motion::Graphic) -> Result<Value> {
+    let scale = (STRIP_SIZE as f64 / d.width.max(d.height) as f64).min(1.0);
+    let times: Vec<f64> = (1..=8)
+        .map(|i| round3(d.seconds * i as f64 / 9.0))
+        .collect();
+    let (w, h) = d.size_at(scale);
+    let file = previews_dir(p).join(format!("{}-strip-{w}x{h}.png", render_key(d)));
+    if !file.is_file() {
+        let mut renderer = denkocut_motion::Renderer::new();
+        let frames = times
+            .iter()
+            .map(|t| renderer.frame(d, *t, scale))
+            .collect::<std::result::Result<Vec<_>, _>>()
+            .map_err(drawing_error)?;
+        fs::create_dir_all(previews_dir(p))?;
+        let tiled = denkocut_motion::Frame::tiled(&frames, 4, 8, GREY);
+        crate::util::write_atomic(&file, &tiled.png()?)?;
+    }
+    Ok(json!({ "path": file.display().to_string(), "times": times, "footage": has_pictures(d) }))
+}
+
+pub fn sheet(p: &Project, a: &PreviewArgs) -> Result<Value> {
+    let alone = a.item.is_none()
+        && a.layout.is_none()
+        && a.main.is_none()
+        && a.small.is_none()
+        && a.icon.is_none()
+        && a.drawing.is_none()
+        && a.seconds.is_none()
+        && !a.still
+        && a.at.is_none()
+        && !a.strip;
+    if !alone {
+        return Err(invalid(
+            "--sheet shows every graphic on the timeline: it takes only --target and --size",
+        ));
+    }
+    let edit = p.edit()?;
+    let style = current_style(&edit);
+    let (name, size) = shape(p, &a.target)?;
+    let (frame, fit) = framing(p, &name, size);
+    let fps = fps(p, &edit);
+    let segs = crate::render::segments(p, &edit);
+    let (shown, _) = layout::resolve(&edit, &segs);
+    let mut order: Vec<&Resolved> = shown
+        .iter()
+        .filter(|r| r.placed.graphic.is_some())
+        .collect();
+    order.sort_by(|x, y| x.out_start.total_cmp(&y.out_start));
+    let mut warnings: Vec<String> = style.warning.into_iter().collect();
+    if order.len() > MAX_SHEET {
+        warnings.push(format!(
+            "The sheet shows the first {MAX_SHEET} of the {} graphics.",
+            order.len()
+        ));
+        order.truncate(MAX_SHEET);
+    }
+    let long = a.size.unwrap_or(match order.len() {
+        0..=4 => 480,
+        5..=9 => 400,
+        _ => 320,
+    });
+    if !(64..=3840).contains(&long) {
+        return Err(invalid("--size is 64 to 3840 pixels"));
+    }
+    let mut renderer = denkocut_motion::Renderer::new();
+    let mut graphics = Vec::new();
+    for r in order {
+        let Some(g) = r.placed.graphic.as_deref() else {
+            continue;
+        };
+        let Some(d) = drawn(g, &style.look, size, fps, Place::Usual) else {
+            continue;
+        };
+        let d = as_placed(
+            &mut renderer,
+            p,
+            &edit,
+            &segs,
+            &shown,
+            Some(r),
+            d,
+            frame,
+            &fit,
+        );
+        graphics.push((r.placed.id.clone(), d));
+    }
+    if graphics.is_empty() {
+        return Err(not_found("there are no graphics on the timeline to show"));
+    }
+    let keys: Vec<String> = graphics.iter().map(|(_, d)| render_key(d)).collect();
+    let hash: String = Sha256::digest(format!("{long} {}", keys.join(" ")).as_bytes())
+        .iter()
+        .take(8)
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    let file = previews_dir(p).join(format!("sheet-{hash}.png"));
+    if !file.is_file() {
+        let mut frames = Vec::with_capacity(graphics.len());
+        for (_, d) in &graphics {
+            let scale = (long as f64 / d.width.max(d.height) as f64).min(1.0);
+            let t = d.shown() as f64 / d.fps as f64;
+            frames.push(renderer.frame(d, t, scale).map_err(drawing_error)?);
+        }
+        let columns = (frames.len() as f64).sqrt().ceil() as usize;
+        fs::create_dir_all(previews_dir(p))?;
+        let tiled = denkocut_motion::Frame::tiled(&frames, columns, 12, GREY);
+        crate::util::write_atomic(&file, &tiled.png()?)?;
+    }
+    Ok(json!({
+        "target": name,
+        "sheet": {
+            "path": file.display().to_string(),
+            "items": graphics.iter().map(|(id, _)| id.clone()).collect::<Vec<_>>(),
+            "footage": graphics.iter().any(|(_, d)| has_pictures(d)),
+        },
+        "stills_allowed": p.file.agents_see_stills,
+        "warnings": warnings,
+    }))
 }
 
 fn still_png(
@@ -1924,22 +2351,27 @@ fn still_png(
     d: &denkocut_motion::Graphic,
     scale: f64,
     cut: Option<(&Tools, &crate::cutout::Cut)>,
+    at: Option<f64>,
 ) -> Result<PathBuf> {
     let (width, height) = d.size_at(scale);
-    let file = previews_dir(p).join(format!("{}-{width}x{height}.png", render_key(d)));
+    let frame = at.map_or(d.shown(), |t| {
+        ((t * d.fps as f64).round() as u64).min(d.frames() - 1)
+    });
+    let moment = at.map_or(String::new(), |_| format!("-f{frame}"));
+    let file = previews_dir(p).join(format!("{}{moment}-{width}x{height}.png", render_key(d)));
     if !file.is_file() {
         // As `render` times its frames, so this is that frame exactly.
-        let t = d.shown() as f64 * (1.0 / d.fps as f64);
-        let mut frame = denkocut_motion::Renderer::new()
+        let t = frame as f64 * (1.0 / d.fps as f64);
+        let mut picture = denkocut_motion::Renderer::new()
             .frame(d, t, scale)
             .map_err(drawing_error)?;
         if let Some((tools, cut)) = cut {
             let masks = cut.masks(tools)?;
-            let size = (frame.width, frame.height);
-            cut.apply(&masks, d.shown() as usize, size, &mut frame.rgba);
+            let size = (picture.width, picture.height);
+            cut.apply(&masks, frame as usize, size, &mut picture.rgba);
         }
         fs::create_dir_all(previews_dir(p))?;
-        crate::util::write_atomic(&file, &frame.png()?)?;
+        crate::util::write_atomic(&file, &picture.png()?)?;
     }
     Ok(file)
 }
@@ -2037,7 +2469,7 @@ fn over_frame(
 ) -> Result<PathBuf> {
     let scale = LOOK_SIZE as f64 / d.width.max(d.height) as f64;
     let (w, h) = d.size_at(scale);
-    let graphic = still_png(p, d, scale, cut.map(|c| (tools, c)))?;
+    let graphic = still_png(p, d, scale, cut.map(|c| (tools, c)), None)?;
     let step = 1.0 / d.fps as f64;
     let t = d.shown() as f64 * step;
     let at = (r.out_start + (t - r.placed.src_in).max(0.0))
@@ -2648,6 +3080,21 @@ pub(crate) struct PlaceArgs {
     pub on: Option<String>,
     pub area: Option<String>,
     pub icon: Option<String>,
+    pub drawing: Option<Drawing>,
+}
+
+pub fn read_drawing(text: &str) -> std::result::Result<Drawing, String> {
+    let text = text.trim();
+    let read;
+    let json = if text.starts_with('{') {
+        text
+    } else {
+        read = std::fs::read_to_string(text).map_err(|e| {
+            format!("a drawing is its JSON ({{\"parts\": [...]}}) or a file that holds it; {text} couldn't be read: {e}")
+        })?;
+        read.as_str()
+    };
+    serde_json::from_str(json).map_err(|e| format!("this isn't a drawing: {e}"))
 }
 
 fn parse_icons(text: &str) -> Vec<String> {
@@ -2763,9 +3210,20 @@ fn parse_blend(text: &str) -> Result<Vec<String>> {
             out.push(b.to_string());
         }
     }
-    if out.iter().any(|b| b == "behind") && out.iter().any(|b| b == "drift") {
+    let has = |name: &str| out.iter().any(|b| b == name);
+    if has("behind") && has("drift") {
         return Err(invalid(
             "--blend behind can't drift: the speaker's outline would slide off them. Leave out drift",
+        ));
+    }
+    if has("beside") && has("drift") {
+        return Err(invalid(
+            "--blend beside can't drift: its edge would slide over the speaker. Leave out drift",
+        ));
+    }
+    if has("beside") && has("behind") {
+        return Err(invalid(
+            "--blend takes beside or behind, not both: beside the speaker or behind them",
         ));
     }
     // Stored in one order, so the same blend is always the same.
@@ -2934,11 +3392,47 @@ pub(crate) fn place_op(
     let small = text_arg("small", &a.small, 300)?
         .or_else(|| old.map(|g| g.small.clone()))
         .unwrap_or_default();
-    if main.is_empty() && layout != "mark" {
+    let drawing = match (&a.drawing, layout.as_str()) {
+        (Some(d), "drawing") => Some(d.clone()),
+        (None, "drawing") => Some(old.and_then(|g| g.drawing.clone()).ok_or_else(|| {
+            invalid("a drawing needs --drawing: its parts, as JSON or a file that holds it")
+        })?),
+        (Some(_), _) => {
+            return Err(invalid(
+                "--drawing goes with --layout drawing: the other layouts lay themselves out",
+            ))
+        }
+        (None, _) => None,
+    };
+    if let Some(d) = &drawing {
+        if a.main.is_some() || a.small.is_some() {
+            return Err(invalid(
+                "a drawing's words are text parts of --drawing: it takes no --main or --small",
+            ));
+        }
+        let scene = Scene::Drawing(with_pictures(p, d.clone())?);
+        let try_out = denkocut_motion::Graphic {
+            scene,
+            look: built_in(DEFAULT_STYLE),
+            width: 1920,
+            height: 1080,
+            fps: 30,
+            seconds: DEFAULT_SECONDS,
+            place: Place::Usual,
+            cut: None,
+        };
+        denkocut_motion::Renderer::new()
+            .plate(&try_out)
+            .map_err(drawing_error)?;
+    } else if main.is_empty() && layout != "mark" {
         return Err(invalid(format!(
             "a {layout} graphic needs --main (its main text)"
         )));
     }
+    let (main, small) = match drawing {
+        Some(_) => (String::new(), String::new()),
+        None => (main, small),
+    };
     let (on, area) = if layout == "mark" {
         let on = a.on.clone().or_else(|| old.and_then(|g| g.on.clone()));
         let area = match &a.area {
@@ -2970,6 +3464,11 @@ pub(crate) fn place_op(
         Some(b) => parse_blend(b)?,
         None => old.map(|g| g.blend.clone()).unwrap_or_default(),
     };
+    if layout != "drawing" && blend.iter().any(|b| b == "beside") {
+        return Err(invalid(
+            "--blend beside is for a drawing: the other layouts keep off the speaker by themselves",
+        ));
+    }
     if let Some(m) = &a.moment {
         crate::moments::find(p, m)?;
     }
@@ -3031,6 +3530,7 @@ pub(crate) fn place_op(
         on,
         area,
         icons,
+        drawing,
     };
     let what = match &a.item {
         Some(id) => format!("Changed graphic {id}: {}", graphic.describe()),
@@ -3068,6 +3568,7 @@ mod tests {
             on: None,
             area: None,
             icons: Vec::new(),
+            drawing: None,
         }
     }
 
@@ -3291,6 +3792,52 @@ mod tests {
     }
 
     #[test]
+    fn a_drawing_beside_the_speaker_takes_the_side_they_are_not_on() {
+        let face = |x: f64, y: f64| crate::faces::Face {
+            x,
+            y,
+            w: 0.1,
+            h: 0.2,
+            score: 0.9,
+        };
+        let on_the_right = Place::Beside {
+            x: 420,
+            y: 0,
+            w: 580,
+            h: 1000,
+        };
+        let (place, room) = beside(&[face(0.45, 0.3)], false);
+        assert_eq!(place, on_the_right);
+        assert_eq!((room.scale, room.dx, room.dy), (1.0, -0.29, 0.0));
+        assert_eq!(beside(&[], false), (place, room));
+        assert_eq!(beside(&[face(0.05, 0.3)], false).1.dx, 0.0);
+        let (place, room) = beside(&[face(0.75, 0.3)], false);
+        assert_eq!(
+            place,
+            Place::Beside {
+                x: 0,
+                y: 0,
+                w: 580,
+                h: 1000
+            }
+        );
+        assert_eq!(room.dx, 0.0, "they're inside the free part already");
+        assert_eq!(beside(&[face(0.55, 0.3)], false).1.dx, 0.19);
+        let (place, room) = beside(&[face(0.45, 0.3)], true);
+        assert_eq!(
+            place,
+            Place::Beside {
+                x: 0,
+                y: 0,
+                w: 1000,
+                h: 470
+            }
+        );
+        assert_eq!((room.dx, room.dy), (0.0, 0.23));
+        assert_eq!(beside(&[face(0.45, 0.7)], true).1.dy, 0.0);
+    }
+
+    #[test]
     fn blends_are_checked_and_behind_the_speaker_never_drifts() {
         assert_eq!(
             parse_blend("grain, grade,drift,grade").unwrap(),
@@ -3304,6 +3851,14 @@ mod tests {
         let e = parse_blend("behind,drift").unwrap_err();
         assert_eq!(e.code(), crate::error::Code::InvalidInput);
         assert!(parse_blend("glow").is_err());
+        assert_eq!(
+            parse_blend("beside,grade").unwrap(),
+            vec!["grade", "beside"]
+        );
+        for both in ["beside,drift", "beside,behind"] {
+            let e = parse_blend(both).unwrap_err();
+            assert_eq!(e.code(), crate::error::Code::InvalidInput, "{both}");
+        }
     }
 
     #[test]
@@ -3341,6 +3896,7 @@ mod tests {
             &Operation::SetGraphicsStyle {
                 style: "punchy".into(),
                 look: None,
+                ground: None,
             },
         );
         assert_eq!(style_id(&edit), "punchy");
@@ -3352,12 +3908,14 @@ mod tests {
             summarize(&Operation::SetGraphicsStyle {
                 style: "clean".into(),
                 look: None,
+                ground: None,
             }),
             "Graphics style: Clean and clear"
         );
         let restyle = Operation::SetGraphicsStyle {
             style: "clean".into(),
             look: None,
+            ground: None,
         };
         assert_eq!(restyle.tracks_touched(&edit), vec!["v2".to_string()]);
     }

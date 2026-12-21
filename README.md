@@ -57,6 +57,12 @@
 
 ## See it at work
 
+**B-roll drawn for what you say.** The agent draws diagrams, code, product shots, titles and logos in your colours, timed to your words. Every graphic is text and shapes, so you can change a word or a colour and keep the rest.
+
+<img alt="Five clips playing: a man at his desk talking about starting projects with AI, with a curve that drops from Excited to Bored and a desktop filling with folders drawn for his words, a tilted app screenshot, highlighted code, a diagram and the DenkoCut logo." src=".github/assets/broll-reel.webp">
+
+<sub>Talk: [Rafael Negron](https://www.youtube.com/watch?v=KtiBuABUx54) (CC BY), cut and given its B-roll in DenkoCut.</sub>
+
 **Every change has a reason.** The agent's edits land in Changes, each with the words it took out, why, and an Undo.
 
 <img alt="The Changes panel with a false start open: the struck words, the agent's reason and Undo, beside a coding screencast and the agent's summary." src=".github/assets/changes.webp">
@@ -80,7 +86,7 @@
 | **Clean-up** | Pauses, filler words, repeated takes and silent clips in one pass |
 | **Transcripts** | Local Whisper or Parakeet, timed to the word |
 | **Timeline** | B-roll, music, J and L cuts, punch-ins, speed, transitions, keyframes |
-| **Graphics** | Titles, lower thirds, stats, quotes and charts that avoid the speaker's face |
+| **Graphics** | Titles, lower thirds, stats, quotes, charts, diagrams, code, product shots and logos that keep clear of the speaker's face |
 | **Captions** | Burned in or SRT, five styles |
 | **Colour** | Looks, wheels, curves, HSL, LUTs, take matching, scopes |
 | **Sound** | Voice clean-up, levels, room tone, loudness for social |

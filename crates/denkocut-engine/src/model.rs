@@ -893,6 +893,8 @@ pub enum Operation {
         style: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         look: Option<crate::graphics::LookParts>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        ground: Option<denkocut_motion::Ground>,
     },
     /// Clean up a clip's sound: "noise" (steady noise out), "voice" (that,
     /// and its sound well down between words) or "off"; and its Tone
@@ -1449,6 +1451,8 @@ pub struct Edit {
     /// What the "video" graphics style's look is made of.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub graphics_look: Option<crate::graphics::LookParts>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub graphics_ground: Option<denkocut_motion::Ground>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub voice: Vec<VoiceClean>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -1486,6 +1490,7 @@ impl Default for Edit {
             freezes: Vec::new(),
             graphics_style: None,
             graphics_look: None,
+            graphics_ground: None,
             voice: Vec::new(),
             clip_sound: Vec::new(),
         }

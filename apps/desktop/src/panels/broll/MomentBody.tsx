@@ -62,6 +62,7 @@ function GraphicForm({ m, d }: { m: Moment; d: Draft }) {
     <>
       {d.retired && <p className="br-note">This graphic was made with HTML in an older version and isn't drawn any more. Pick a layout to replace it.</p>}
       {d.mark && <p className="br-note">This highlights a box of the picture under it. Pick a layout to put a graphic here instead.</p>}
+      {d.drawing && <p className="br-note">This is a drawing, made part by part. Ask the agent to change it, or pick a layout to put a graphic here instead.</p>}
       <LayoutPicker value={g.layout} onChange={(layout) => editGraphic(m, { layout })} />
       <Field label={fields.main} hint={fields.mainHint} value={g.main} onChange={(e) => editGraphic(m, { main: e.target.value })} autoComplete="off" />
       <Field label={fields.small} hint={fields.smallHint} value={g.small} onChange={(e) => editGraphic(m, { small: e.target.value })} autoComplete="off" />

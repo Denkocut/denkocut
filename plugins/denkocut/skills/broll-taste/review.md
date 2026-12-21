@@ -5,7 +5,7 @@ The check on pictures and graphics, after placing them and before telling the pe
 ## Look at the set
 
 1. **Every graphic over its frame:** `graphic-preview --item <id> --still` for each, and open every `stills` picture (one per format). Judge each at phone size (`text` part, Reading).
-2. **All of them together:** open the stills one after another in the order they play. Ask two questions:
+2. **All of them together:** `graphic-preview --sheet` draws every graphic in one picture, in the order they play (`sheet.path`; `sheet.items` gives their ids row by row). Ask two questions:
    - **One set?** One look, one accent, one type pairing; nothing that looks borrowed from another video.
    - **Templated?** Any two that are the same picture with new words, for points that aren't the same kind of thing (a list's items are allowed to match). Change one by what its line holds (Showing 2), or remove it.
 3. **The person's own pictures:** for each placed clip or still, look at its frames (`find`'s `still`, or `shots --from <s> --to <s> --sheet` for footage in the main video) for text of its own where a graphic's words would sit, and for a busy area under text.

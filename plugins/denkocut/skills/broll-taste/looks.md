@@ -1,6 +1,6 @@
 # Looks
 
-The graphics style (`graphics-style`) is the look every graphic in a video is drawn in: its type, its colours by role (the ink for text, one accent, the surface behind the text), its corners and how it moves. One look a video makes the graphics a set; varying the layout and the component by what each line holds keeps the set from becoming a template.
+The graphics style (`graphics-style`) is the look every graphic in a video is drawn in: its type, its colours by role (the ink for text, one accent, the surface behind the text), its corners, how it moves and the ground that fills the frame behind full-frame graphics. One look a video makes the graphics a set; varying the layout and the component by what each line holds keeps the set from becoming a template.
 
 ## Choose it
 
@@ -17,9 +17,14 @@ The graphics style (`graphics-style`) is the look every graphic in a video is dr
    | `--motion smooth` | even and quick | most explainers, tutorials and business videos |
    | `--motion calm` | slow, settling softly | stories, interviews, reflective or premium videos |
    | `--motion snappy` | fast, a little overshoot | launches, shorts, energetic and playful videos |
+   | `--ground gradient` | soft fields of the accent drifting slowly, with grain | launches, product videos, most explainers: the default |
+   | `--ground contour` | thin lines as on a map, slowly shifting | technical, data and engineering videos, on a light look |
+   | `--ground paper` | a still, faint mottle | stories, essays, calm or premium videos |
+   | `--ground rays` | light from above the frame, slowly turning | a launch or a reveal, on a dark look |
+   | `--ground flat` | the surface alone | a brand that is flat, or graphics that are mostly screenshots |
 
    Money, security, health and anything about trust take `smooth` or `calm`: an overshoot reads as a toy there.
-4. **The built-in looks** are ready-made combinations: `editorial` (serif, calm, gold on warm black), `punchy` (heavy sans, snappy, yellow on near-black), `clean` (crisp sans, smooth, blue on white). Use one when it fits the three words as it stands.
+4. **The built-in looks** are ready-made combinations: `editorial` (serif, calm, gold on warm black paper), `punchy` (heavy sans, snappy, yellow on near-black with a gradient), `clean` (crisp sans, smooth, blue on white with contour lines). The brand look takes clean's contour lines in the brand's colours. `--ground` changes the ground of any of them and keeps the rest (`--style brand --ground gradient`). Use one when it fits the three words as it stands.
 5. **Say the visible reason** in the change's `--reason` and in your first message: the quality you chose and the video it serves ("a crisp sans, smooth, the footage's own teal: a docs walkthrough for developers"). "Clean and modern" or "neutral" names nothing.
 
 Done when one look is applied before the first graphic, and its reason names the video.
@@ -39,7 +44,7 @@ A look's identity is its type pairing, its accent and its motion. Keep all three
 
 These read as generic, machine-made graphics in any look. Choose a look and colours that have none of them, and keep them out of what you ask for:
 - neon colours on black, cyan on near-black, purple-to-blue gradients;
-- glows and light sources that come from nowhere;
+- glows and light sources that come from nowhere (the `rays` ground is light from above the frame: one look's ground, not an effect on a graphic);
 - frosted glass where nothing is layered behind it;
 - gradient text, and several effects stacked on one plate (blur, glow, border, shadow and grain together);
 - a different look, font or accent on one graphic;

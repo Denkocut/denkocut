@@ -50,6 +50,10 @@ fn mcp(project: &str, author: &str) -> Value {
 }
 
 fn mcp_with(author: &str, arguments: Value) -> Value {
+    mcp_tool(author, "shots", arguments)
+}
+
+fn mcp_tool(author: &str, tool: &str, arguments: Value) -> Value {
     let mut child = denkocut()
         .args(["--as", author, "mcp"])
         .stdin(Stdio::piped())
@@ -59,7 +63,7 @@ fn mcp_with(author: &str, arguments: Value) -> Value {
     let mut stdin = child.stdin.take().expect("stdin");
     for request in [
         json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2025-06-18", "clientInfo": { "name": "test" } } }),
-        json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": { "name": "shots", "arguments": arguments } }),
+        json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": { "name": tool, "arguments": arguments } }),
     ] {
         writeln!(stdin, "{request}").expect("write request");
     }
@@ -70,7 +74,7 @@ fn mcp_with(author: &str, arguments: Value) -> Value {
         .lines()
         .map(|l| serde_json::from_str::<Value>(l).expect("reply is JSON"))
         .find(|r| r["id"] == 2)
-        .expect("the shots reply")
+        .expect("the tool's reply")
 }
 
 fn images(reply: &Value) -> usize {
@@ -156,5 +160,70 @@ fn a_sheet_reaches_agents_as_one_picture_of_many_frames() {
         answer["sheet"]["cells"].as_array().unwrap().len(),
         8,
         "{answer}"
+    );
+}
+
+#[test]
+fn graphics_pictures_reach_agents_unless_they_hold_footage_and_stills_are_off() {
+    let dir = red_then_blue("graphic-pictures");
+    let p = dir.to_string_lossy().to_string();
+    cli(&["--as", "human", "shots", &p, "--allow-stills", "false"]);
+    let drawing = r#"{"parts":[{"rect":[200,200,600,300],"fill":"accent"}]}"#;
+    let placed = cli(&[
+        "graphic",
+        &p,
+        "--at",
+        "0.5",
+        "--layout",
+        "drawing",
+        "--drawing",
+        drawing,
+        "--apply",
+    ]);
+    assert_eq!(placed["ok"], true, "{placed}");
+    let sheet = mcp_tool(
+        "agent:claude",
+        "graphic-preview",
+        json!({ "project": p, "sheet": true }),
+    );
+    assert_eq!(images(&sheet), 1, "only drawn shapes: {sheet}");
+
+    let still = dir.join("screen.png");
+    let status = Command::new("ffmpeg")
+        .args(["-y", "-hide_banner", "-loglevel", "error"])
+        .args([
+            "-f",
+            "lavfi",
+            "-i",
+            "color=white:s=320x180",
+            "-frames:v",
+            "1",
+        ])
+        .arg(&still)
+        .status()
+        .expect("run ffmpeg");
+    assert!(status.success());
+    assert_eq!(cli(&["add", &p, &still.to_string_lossy()])["ok"], true);
+    let with_picture = json!({
+        "project": p,
+        "layout": "drawing",
+        "drawing": { "parts": [{ "image": "m2", "rect": [200, 200, 800, 450] }] },
+        "still": true,
+        "strip": true,
+    });
+    let strip = |reply: &Value| images(reply);
+    assert_eq!(
+        strip(&mcp_tool(
+            "agent:claude",
+            "graphic-preview",
+            with_picture.clone()
+        )),
+        0,
+        "the project's own picture waits for stills to be allowed"
+    );
+    cli(&["--as", "human", "shots", &p, "--allow-stills", "true"]);
+    assert_eq!(
+        strip(&mcp_tool("agent:claude", "graphic-preview", with_picture)),
+        1
     );
 }

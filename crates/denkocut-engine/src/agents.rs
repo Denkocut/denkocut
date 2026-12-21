@@ -861,6 +861,7 @@ mod tests {
         Operation::SetGraphicsStyle {
             style: "punchy".into(),
             look: None,
+            ground: None,
         }
     }
 
