@@ -61,8 +61,6 @@
 
 <img alt="Five clips playing: a man at his desk talking about starting projects with AI, with a curve that drops from Excited to Bored and a desktop filling with folders drawn for his words, a tilted app screenshot, highlighted code, a diagram and the DenkoCut logo." src=".github/assets/broll-reel.webp">
 
-<sub>Talk: [Rafael Negron](https://www.youtube.com/watch?v=KtiBuABUx54) (CC BY), cut and given its B-roll in DenkoCut.</sub>
-
 **Every change has a reason.** The agent's edits land in Changes, each with the words it took out, why, and an Undo.
 
 <img alt="The Changes panel with a false start open: the struck words, the agent's reason and Undo, beside a coding screencast and the agent's summary." src=".github/assets/changes.webp">
