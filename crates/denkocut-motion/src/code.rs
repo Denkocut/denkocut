@@ -23,8 +23,7 @@ fn syntaxes() -> &'static SyntaxSet {
     SET.get_or_init(SyntaxSet::load_defaults_newlines)
 }
 
-/// Which colour each kind of word takes, the first match from the innermost
-/// scope out; the rest stay the text's own colour.
+/// The first match from the innermost scope out wins.
 fn kinds() -> &'static [(Scope, Kind)] {
     static KINDS: OnceLock<Vec<(Scope, Kind)>> = OnceLock::new();
     KINDS.get_or_init(|| {
@@ -71,8 +70,6 @@ impl Kind {
     }
 }
 
-/// The byte ranges of `code` to colour, with their colours, read as `lang`
-/// ("rust", "py", "js", "sh"...).
 /// `ink` is the text's own colour, so code on a dark panel in a light look
 /// stays light.
 pub(crate) fn inks(

@@ -1148,7 +1148,6 @@ fn a_drawings_parts_come_in_as_their_words_are_said_even_after_a_cut() {
 #[test]
 fn a_drawings_own_step_waits_for_its_word_and_a_link_follows_its_parts() {
     let p = project("drawing-own-step");
-    // "40%" is said at 1.55 s: 1.15 s into a drawing that starts at 0.4.
     let drawing = json!({ "parts": [
             { "id": "a", "node": "Before", "fill": "ink", "enter": "cut" },
             { "id": "b", "node": "After", "fill": "ink", "enter": "cut" },
@@ -1651,4 +1650,100 @@ fn a_drawing_beside_the_speaker_takes_part_of_the_frame_and_moves_the_shot_aside
     );
     assert_eq!(code, "invalid_input");
     assert!(why.contains("beside is for a drawing"), "{why}");
+}
+
+fn face_through(p: &str, y: f64, h: f64) {
+    let dir = Path::new(p).join(".denkocut");
+    let file: Value =
+        serde_json::from_str(&fs::read_to_string(dir.join("project.json")).unwrap()).unwrap();
+    let print: String = file["media"][0]["fingerprint"]
+        .as_str()
+        .unwrap()
+        .chars()
+        .filter(char::is_ascii_alphanumeric)
+        .take(16)
+        .collect();
+    let face = json!({ "x": 0.35, "y": y, "w": 0.3, "h": h, "score": 0.9 });
+    let samples: Vec<Value> = (0..10)
+        .map(|t| json!({ "t": f64::from(t), "faces": [face] }))
+        .collect();
+    fs::write(
+        dir.join(format!("index/faces-m1-{print}.json")),
+        json!({ "recipe": "faces-2", "every": 1.0, "samples": samples }).to_string(),
+    )
+    .unwrap();
+}
+
+#[test]
+fn captions_keep_off_the_face_under_a_drawing_in_vertical_video() {
+    let p = project_sized("captions-under-drawing", "gray", "360x640");
+    let drawing = json!({ "backdrop": "surface", "parts": [
+        { "node": "Build", "xy": [960, 540] }
+    ]});
+    ok(
+        "graphic",
+        json!({ "project": p, "at": 1.0, "layout": "drawing", "drawing": drawing,
+                "seconds": 4, "blend": "beside", "apply": true }),
+    );
+    let middles = || -> Vec<(f64, f64)> {
+        let t = ok("timeline", json!({ "project": p, "target": "9x16" }));
+        t["captions"]["cues"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|c| (c["start"].as_f64().unwrap(), c["y"].as_f64().unwrap()))
+            .collect()
+    };
+    let during = |all: &[(f64, f64)]| -> Vec<f64> {
+        all.iter()
+            .filter(|(start, _)| (1.0..4.0).contains(start))
+            .map(|(_, y)| *y)
+            .collect()
+    };
+
+    // A face 30% of the frame tall moves down to 55-85%, its eyes near 67%:
+    // two lines (10.5%) fit only between the drawing (47%) and the eyes.
+    face_through(&p, 0.3, 0.3);
+    let big = middles();
+    assert!(!during(&big).is_empty(), "{big:?}");
+    for y in during(&big) {
+        assert!((49.0..=53.0).contains(&y), "{big:?}");
+    }
+    let after = big.iter().find(|(start, _)| *start > 5.0).unwrap();
+    assert_eq!(after.1, 65.0, "under the face again: {big:?}");
+
+    // A small one moves to 52-67%, which leaves room under it.
+    face_through(&p, 0.2, 0.15);
+    let small = middles();
+    for y in during(&small) {
+        assert!((72.0..=76.0).contains(&y), "{small:?}");
+    }
+}
+
+#[test]
+fn a_caption_put_on_the_face_a_drawing_moved_down_is_noted() {
+    let p = project_sized("caption-note-under-drawing", "gray", "360x640");
+    face_through(&p, 0.3, 0.3);
+    ok(
+        "captions",
+        json!({ "project": p, "place_vertical": 68, "apply": true }),
+    );
+    let covered = || {
+        let render = ok(
+            "render",
+            json!({ "project": p, "target": "9x16", "dry_run": true }),
+        );
+        render["checks"]
+            .to_string()
+            .matches("covers the face")
+            .count()
+    };
+    assert_eq!(covered(), 0, "68% is under the face");
+    let drawing = json!({ "parts": [{ "node": "Build", "xy": [960, 540] }] });
+    ok(
+        "graphic",
+        json!({ "project": p, "at": 1.0, "layout": "drawing", "drawing": drawing,
+                "seconds": 4, "blend": "beside", "apply": true }),
+    );
+    assert!(covered() > 0, "the shot moved the face onto it");
 }

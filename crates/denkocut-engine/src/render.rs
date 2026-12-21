@@ -1746,7 +1746,7 @@ pub fn render_job(
     let cues = if edit.captions.enabled && mode != CaptionsMode::None {
         let mut cues = captions::build_cues(project, &edit, &segs, frame.0, frame.1)?;
         if !job.audio_only {
-            captions::off_faces(project, &segs, &mut cues, frame, &job.fit, &edit.captions);
+            captions::off_faces(project, &segs, &mut cues, frame, &job.fit, &edit);
         }
         cues
     } else {
@@ -1852,13 +1852,7 @@ pub fn render_job(
             plan_checks.push(crate::check::caption_timing(&cues, &starts, planned));
             if burn {
                 plan_checks.push(captions::notes(
-                    project,
-                    &segs,
-                    &burned,
-                    &words,
-                    size,
-                    &job.fit,
-                    &edit.captions,
+                    project, &segs, &burned, &words, size, &job.fit, &edit,
                 ));
             }
         }

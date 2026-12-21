@@ -4,6 +4,7 @@ use denkocut_motion::apps;
 use serde::{Deserialize, Serialize};
 
 use crate::error::Result;
+use crate::graphics::{drawings_above, DrawingAbove, BESIDE_TALL};
 use crate::model::{CaptionBreak, CaptionSettings, CaptionText, Edit, TimelineSegment};
 use crate::project::Project;
 
@@ -506,22 +507,90 @@ pub fn off_faces(
     cues: &mut [Cue],
     frame: (u32, u32),
     fit: &str,
-    c: &CaptionSettings,
+    edit: &Edit,
 ) {
+    let c = &edit.captions;
     if placed(frame, c).is_some() {
         return;
     }
+    let drawings = drawings_above(project, edit, segs, frame, fit);
     let mut found = Faces::new();
     for cue in cues.iter_mut() {
-        let Some(shown) = face_at(project, segs, cue.start, frame, fit, &mut found) else {
-            continue;
+        let views = views(project, segs, cue, &drawings, frame, fit, &mut found);
+        let spots: Vec<Spot> = views.iter().map(|v| v.spot(frame, c)).collect();
+        let clear = |s: &&Spot| {
+            let place = s.band(frame, c);
+            views.iter().all(|v| !v.covered(place))
         };
-        match spot(&shown, frame, c) {
-            Spot::Asked => {}
-            Spot::Other(other) => cue.position = Some(other.to_string()),
-            Spot::At(y) => cue.y = Some(y),
+        match spots.iter().find(clear).or(spots.first()) {
+            None | Some(Spot::Asked) => {}
+            Some(Spot::Other(other)) => cue.position = Some(other.to_string()),
+            Some(Spot::At(y)) => cue.y = Some(*y),
         }
     }
+}
+
+struct View {
+    face: Option<crate::faces::Face>,
+    drawing_above: bool,
+}
+
+impl View {
+    fn spot(&self, frame: (u32, u32), c: &CaptionSettings) -> Spot {
+        match &self.face {
+            face if self.drawing_above => spot_under_drawing(face.as_ref(), frame, c),
+            Some(face) => spot(face, frame, c),
+            None => Spot::Asked,
+        }
+    }
+
+    fn covered(&self, place: (f64, f64)) -> bool {
+        self.face.as_ref().is_some_and(|f| covers(place, f))
+    }
+}
+
+const GLIMPSE: f64 = 0.3;
+
+/// The longest first.
+fn views(
+    project: &Project,
+    segs: &[TimelineSegment],
+    cue: &Cue,
+    drawings: &[DrawingAbove],
+    frame: (u32, u32),
+    fit: &str,
+    found: &mut Faces,
+) -> Vec<View> {
+    let face = face_at(project, segs, cue.start, frame, fit, found);
+    let still = View {
+        face,
+        drawing_above: false,
+    };
+    let under = |d: &DrawingAbove| cue.end.min(d.to) - cue.start.max(d.from);
+    let Some(d) = drawings
+        .iter()
+        .max_by(|a, b| under(a).total_cmp(&under(b)))
+        .filter(|d| under(d) > 0.0)
+    else {
+        return vec![still];
+    };
+    let moved = View {
+        face: face.map(|f| crate::faces::Face {
+            y: f.y + d.down,
+            ..f
+        }),
+        drawing_above: true,
+    };
+    let (moved_for, still_for) = (under(d), cue.end - cue.start - under(d));
+    let mut views = if moved_for >= still_for {
+        vec![moved, still]
+    } else {
+        vec![still, moved]
+    };
+    if moved_for.min(still_for) < GLIMPSE {
+        views.truncate(1);
+    }
+    views
 }
 
 enum Spot {
@@ -530,6 +599,58 @@ enum Spot {
     Other(&'static str),
     /// Its middle at this fraction of the height ("under-face").
     At(f64),
+}
+
+impl Spot {
+    fn band(&self, frame: (u32, u32), c: &CaptionSettings) -> (f64, f64) {
+        match self {
+            Spot::Asked => band(&c.position, frame, c),
+            Spot::Other(other) => band(other, frame, c),
+            Spot::At(y) => around(*y, frame, c),
+        }
+    }
+}
+
+fn around(y: f64, frame: (u32, u32), c: &CaptionSettings) -> (f64, f64) {
+    let (top, bottom) = band("middle", frame, c);
+    let half = (bottom - top) / 2.0;
+    (y - half, y + half)
+}
+
+fn spot_under_drawing(
+    face: Option<&crate::faces::Face>,
+    frame: (u32, u32),
+    c: &CaptionSettings,
+) -> Spot {
+    let clear =
+        |place: (f64, f64)| place.0 >= BESIDE_TALL && face.is_none_or(|f| !covers(place, f));
+    let (top, bottom) = band("middle", frame, c);
+    let tall = bottom - top;
+    let at = |y: f64| Spot::At((y * 1000.0).round() / 1000.0);
+    let under = face.map(|f| f.y + f.h + 0.02 + tall / 2.0).filter(|y| {
+        let place = around(*y, frame, c);
+        place.1 <= lowest(frame) && clear(place)
+    });
+    match under {
+        Some(y) if c.position == "under-face" => at(y),
+        _ if clear(band(&c.position, frame, c)) => Spot::Asked,
+        Some(y) => at(y),
+        None => {
+            // Up to 3% onto the drawing's margin, rather than onto the eyes.
+            let top = face.map_or(BESIDE_TALL, |f| {
+                (f.y + 0.08 * f.h - tall).clamp(BESIDE_TALL - 0.03, BESIDE_TALL)
+            });
+            at(top + tall / 2.0)
+        }
+    }
+}
+
+fn lowest((width, height): (u32, u32)) -> f64 {
+    if apps::cover(f64::from(width), f64::from(height)) {
+        apps::BOTTOM
+    } else {
+        0.93
+    }
 }
 
 fn spot(face: &crate::faces::Face, frame: (u32, u32), c: &CaptionSettings) -> Spot {
@@ -562,16 +683,13 @@ pub(crate) fn band_with(
     if !c.enabled {
         return None;
     }
-    let (top, bottom) = band("middle", frame, c);
-    let half = (bottom - top) / 2.0;
     if let Some(y) = placed(frame, c) {
-        return Some((y - half, y + half));
+        return Some(around(y, frame, c));
     }
-    Some(match face.map(|f| spot(f, frame, c)) {
-        None | Some(Spot::Asked) => band(&c.position, frame, c),
-        Some(Spot::Other(other)) => band(other, frame, c),
-        Some(Spot::At(y)) => (y - half, y + half),
-    })
+    Some(
+        face.map_or(Spot::Asked, |f| spot(f, frame, c))
+            .band(frame, c),
+    )
 }
 
 type Faces = std::collections::HashMap<String, Option<crate::faces::Faces>>;
@@ -605,15 +723,8 @@ fn covers((top, bottom): (f64, f64), face: &crate::faces::Face) -> bool {
 }
 
 fn cue_band(cue: &Cue, frame: (u32, u32), c: &CaptionSettings) -> (f64, f64) {
-    if let Some(y) = placed(frame, c) {
-        let (top, bottom) = band("middle", frame, c);
-        let half = (bottom - top) / 2.0;
-        return (y - half, y + half);
-    }
-    if let Some(y) = cue.y {
-        let (top, bottom) = band("middle", frame, c);
-        let half = (bottom - top) / 2.0;
-        return (y - half, y + half);
+    if let Some(y) = placed(frame, c).or(cue.y) {
+        return around(y, frame, c);
     }
     band(cue.position.as_deref().unwrap_or(&c.position), frame, c)
 }
@@ -626,8 +737,10 @@ pub(crate) fn notes(
     words: &[TimedWord],
     frame: (u32, u32),
     fit: &str,
-    c: &CaptionSettings,
+    edit: &Edit,
 ) -> crate::check::CheckItem {
+    let c = &edit.captions;
+    let drawings = drawings_above(project, edit, segs, frame, fit);
     let said: std::collections::HashMap<&str, &str> = words
         .iter()
         .map(|w| (w.id.as_str(), w.text.as_str()))
@@ -650,9 +763,10 @@ pub(crate) fn notes(
         let at = crate::util::clock(cue.start);
         let place = cue_band(cue, frame, c);
         high |= phone && place.0 < margin_v("top", true, 1.0) - 1e-3;
-        low |= place.1 > if phone { apps::BOTTOM } else { 0.93 };
-        if face_at(project, segs, cue.start, frame, fit, &mut found)
-            .is_some_and(|face| covers(place, &face))
+        low |= place.1 > lowest(frame);
+        if views(project, segs, cue, &drawings, frame, fit, &mut found)
+            .iter()
+            .any(|v| v.covered(place))
         {
             notes.push(format!("The caption at {at} covers the face."));
         }
@@ -1402,8 +1516,8 @@ laptops",
             cue("every", 2.6, 3.0),
             cue("day", 3.1, 3.5),
         ];
-        let c = CaptionSettings::default();
-        let check = notes(&project, &[], &cues, &words, (1920, 1080), "fill", &c);
+        let edit = crate::edit::base_edit(&project.file.media);
+        let check = notes(&project, &[], &cues, &words, (1920, 1080), "fill", &edit);
         assert!(!check.passed);
         assert_eq!(check.severity, "warning");
         for expected in [
@@ -1419,10 +1533,8 @@ laptops",
             );
         }
         assert!(!check.detail.contains("lowest 7%"), "{}", check.detail);
-        let low = CaptionSettings {
-            place_horizontal: 95.0,
-            ..CaptionSettings::default()
-        };
+        let mut low = edit.clone();
+        low.captions.place_horizontal = 95.0;
         assert!(
             notes(&project, &[], &cues, &words, (1920, 1080), "fill", &low)
                 .detail
@@ -1430,7 +1542,7 @@ laptops",
         );
         cues.clear();
         cues.push(cue("we ship today.", 0.0, 1.2));
-        let clean = notes(&project, &[], &cues, &words, (1920, 1080), "fill", &c);
+        let clean = notes(&project, &[], &cues, &words, (1920, 1080), "fill", &edit);
         assert!(clean.passed, "{}", clean.detail);
     }
 
@@ -1439,12 +1551,10 @@ laptops",
         let project = project_with_words("caption-notes-apps");
         let cues = vec![cue("we ship today.", 0.0, 1.2)];
         let at = |place_vertical: f64, position: &str, frame: (u32, u32)| {
-            let c = CaptionSettings {
-                place_vertical,
-                position: position.into(),
-                ..CaptionSettings::default()
-            };
-            notes(&project, &[], &cues, &[], frame, "fill", &c)
+            let mut edit = crate::edit::base_edit(&project.file.media);
+            edit.captions.place_vertical = place_vertical;
+            edit.captions.position = position.into();
+            notes(&project, &[], &cues, &[], frame, "fill", &edit)
         };
         let phone = (1080, 1920);
         assert!(at(85.0, "bottom", phone).detail.contains("lowest 19%"));
@@ -1487,7 +1597,7 @@ laptops",
             )
             .unwrap();
             let mut cues = vec![cue("Hi", 0.0, 1.0)];
-            off_faces(&project, &segs, &mut cues, frame, "fill", &c);
+            off_faces(&project, &segs, &mut cues, frame, "fill", &edit);
             (cues[0].y, cues[0].position.clone())
         };
         assert_eq!(place(0.2, (1080, 1920)), (Some(0.5), None));
@@ -1627,15 +1737,7 @@ laptops",
         assert!(ass.contains("{\\1c&H00FF00&}w1"), "{ass}");
         let mut busy = cues.clone();
         busy[0].emphasis = vec![0, 2];
-        let check = notes(
-            &project,
-            &segs,
-            &busy,
-            &[],
-            (1080, 1920),
-            "fill",
-            &edit.captions,
-        );
+        let check = notes(&project, &segs, &busy, &[], (1080, 1920), "fill", &edit);
         assert!(
             check.detail.contains("more than one phrase"),
             "{}",
@@ -1644,15 +1746,7 @@ laptops",
         for q in busy.iter_mut() {
             q.emphasis = vec![0];
         }
-        let check = notes(
-            &project,
-            &segs,
-            &busy,
-            &[],
-            (1080, 1920),
-            "fill",
-            &edit.captions,
-        );
+        let check = notes(&project, &segs, &busy, &[], (1080, 1920), "fill", &edit);
         assert!(
             check.detail.contains("about three a minute"),
             "{}",

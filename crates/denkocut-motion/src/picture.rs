@@ -7,13 +7,10 @@ use vello_cpu::{PixelMetadata, Pixmap};
 use crate::look::Color;
 use crate::Error;
 
-/// Larger files are refused before they're read: a picture in a graphic is
-/// a screenshot or a photo.
 const MAX_BYTES: u64 = 64 * 1024 * 1024;
 
-/// A PNG or JPEG file, made no more than about twice as large as `shown`
-/// (its box in frame pixels): sampling a much larger picture down every
-/// frame shimmers and costs time.
+/// Made no more than about twice as large as `shown` (frame pixels): sampling
+/// a much larger picture down every frame shimmers and costs time.
 pub(crate) fn load(path: &Path, shown: (f64, f64)) -> Result<Pixmap, Error> {
     let fail = |why: String| {
         Error::Invalid(format!(

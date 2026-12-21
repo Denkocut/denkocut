@@ -462,7 +462,7 @@ fn cues_json(
     }
     let mut cues = captions::build_cues(p, edit, segs, frame.0, frame.1)?;
     // Moved off faces, as the render burns them.
-    captions::off_faces(p, segs, &mut cues, frame, &target.fit, &edit.captions);
+    captions::off_faces(p, segs, &mut cues, frame, &target.fit, edit);
     let aside = crate::graphic_notes::shown_by_graphics(edit, segs, &cues);
     Ok(cues
         .iter()

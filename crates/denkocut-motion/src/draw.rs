@@ -58,7 +58,6 @@ pub(crate) enum Item {
         path: Arc<BezPath>,
         blend: Arc<Blend>,
     },
-    /// Cropped to fill `rect`, shown inside `path`.
     Picture {
         image: Arc<Pixmap>,
         path: Arc<BezPath>,
@@ -78,7 +77,6 @@ pub(crate) enum Item {
         turn: Turn,
         alpha: f64,
     },
-    /// `drawn` below 1 is how far its outlines have drawn on.
     Vector {
         art: Arc<crate::vector::Vector>,
         drawn: f64,
@@ -172,8 +170,6 @@ fn warped(ctx: &mut RenderContext, image: &Arc<Pixmap>, rect: Rect, turn: &Turn,
     ctx.reset_paint_transform();
 }
 
-/// Colours blending from `from` to `to`, or out from `from` to as far as
-/// `to` when radial.
 #[derive(Clone, Debug)]
 pub(crate) struct Blend {
     pub from: Point,

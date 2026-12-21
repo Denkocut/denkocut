@@ -193,8 +193,7 @@ fn note_seen(
 }
 
 /// A strip or sheet marked `"footage": false` shows nothing of the video, so
-/// it needs no permission. A picture that can't be read is still named in the
-/// text by its path.
+/// it needs no permission.
 fn stills(value: &Value) -> Vec<Value> {
     use base64::Engine as _;
     let allowed = value["stills_allowed"] == true;

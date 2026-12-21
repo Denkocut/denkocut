@@ -10,8 +10,6 @@ use vello_cpu::RenderContext;
 use crate::look::Color;
 use crate::Error;
 
-/// A logo is a few dozen shapes; past these it's an illustration or a
-/// drawing exported badly.
 const MAX_BYTES: u64 = 8 * 1024 * 1024;
 const MAX_SHAPES: usize = 4000;
 const STOPS: usize = 8;
@@ -75,7 +73,6 @@ pub(crate) struct Piece {
     length: f64,
 }
 
-/// An SVG's shapes, in its own units until `placed` puts them in a box.
 #[derive(Clone, Debug)]
 pub(crate) struct Vector {
     pieces: Vec<Piece>,

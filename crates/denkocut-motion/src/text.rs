@@ -50,7 +50,6 @@ pub(crate) struct Run {
     pub size: f32,
     pub coords: Arc<[i16]>,
     pub glyphs: Arc<[Glyph]>,
-    /// In place of its word's colour.
     pub ink: Option<Color>,
     /// Degrees, leaning right: a face with no italic of its own is slanted.
     pub slant: f32,
@@ -180,7 +179,6 @@ impl Fonts {
         self.lay_out_inked(text, style, wrap, align, &[])
     }
 
-    /// As `lay_out`, each of `inks` (byte ranges of `text`) in its colour.
     pub fn lay_out_inked(
         &mut self,
         text: &str,

@@ -1,6 +1,4 @@
-//! Nodes, icons, links and rows are written short. Here they're worked out
-//! into the plain parts `drawing.rs` builds: where each sits, how big it is
-//! and when it comes in.
+//! Works nodes, icons, links and rows out into the plain parts `drawing.rs` builds.
 
 use std::collections::HashMap;
 
@@ -30,14 +28,13 @@ const ICON_SIZE: f64 = 96.0;
 /// In canvas units.
 pub(super) struct Prim {
     pub part: Part,
-    /// A shape worked out here, in place of one the part gives.
     pub outline: Option<BezPath>,
     pub by: Vec2,
     /// What it grows and shrinks about, when that isn't its own middle.
     pub about: Option<Point>,
     /// The middle of the row that turns it in depth; without one, its own.
     pub pivot: Option<Point>,
-    /// The part of the drawing it came from, counted from 1.
+    /// Counted from 1.
     pub number: usize,
 }
 
@@ -235,7 +232,6 @@ struct Fit {
     size: Vec2,
     label: Vec2,
     note: Vec2,
-    /// Its icon's side; 0 without one.
     icon: f64,
     /// Its words' size: the rest is measured in it.
     s: f64,
@@ -262,13 +258,12 @@ impl Fit {
     }
 }
 
-/// Never under the smallest text the checks allow on a 1080-line canvas,
-/// nor over the label.
+/// Never under the smallest text the checks allow on a 1080-line canvas.
 fn note_size(s: f64) -> f64 {
     (NOTE * s).max(27.0).min(s)
 }
 
-/// A window's title bar, a cylinder's rim: how tall, for words of size `s`.
+/// A window's title bar, a cylinder's rim.
 fn bar(s: f64) -> f64 {
     0.9 * s
 }
@@ -353,8 +348,7 @@ fn faded(name: &str, share: f64) -> String {
     }
 }
 
-/// A part's steps for one of the plain parts it's made of: `takes` copies
-/// over what that one can change besides opacity, place and size.
+/// `takes` copies over what a plain part can change besides opacity, place and size.
 fn steps(then: &[Step], takes: impl Fn(&Step, &mut Step)) -> Vec<Step> {
     then.iter()
         .filter_map(|s| {
@@ -385,7 +379,6 @@ fn steps(then: &[Step], takes: impl Fn(&Step, &mut Step)) -> Vec<Step> {
 
 type Made = (Part, Option<BezPath>);
 
-/// `ink_of` is the colour a step changes the icon to.
 fn icon_parts(
     name: &str,
     centre: Point,
@@ -779,7 +772,6 @@ impl Layout<'_> {
                 Vec2::new(m.x.max(sizes[*i].x), m.y.max(sizes[*i].y))
             })
         };
-        // Nodes of one shape take one size: a set of cards, not a ragged row.
         let alike: Vec<Vec2> = fitted
             .iter()
             .map(|m| {
@@ -894,7 +886,6 @@ fn began(i: usize, parts: &[Part], members: &[Vec<usize>]) -> f64 {
 pub(super) struct Arranged {
     /// Back to front.
     pub prims: Vec<Prim>,
-    /// How many parts it was written as, each repeat's copies counted.
     pub written: usize,
     pub tracks: HashMap<String, BezPath>,
 }
@@ -1146,8 +1137,6 @@ pub(super) fn arrange(
         }
     }
 
-    // A part may sit next to one that sits next to another: each is placed
-    // once what it sits next to is.
     let mut waiting: Vec<usize> = (0..n).filter(|i| !d.parts[*i].next_to.is_empty()).collect();
     while let Some(&first) = waiting.first() {
         let mut still = Vec::new();
@@ -1379,7 +1368,6 @@ pub(super) fn arrange(
                     .map_err(numbered(i))?;
                     for (j, (part, outline)) in made.into_iter().enumerate() {
                         prims.push(Prim {
-                            // One glow, under the outline.
                             part: Part {
                                 glow: part.glow.filter(|_| j == 1),
                                 ..part
@@ -1453,7 +1441,6 @@ mod tests {
         }
     }
 
-    /// The pixel at a point of the 1920 by 1080 canvas.
     fn at(f: &Frame, x: f64, y: f64) -> [u8; 4] {
         let i = ((y / 2.0) as usize * f.width as usize + (x / 2.0) as usize) * 4;
         [f.rgba[i], f.rgba[i + 1], f.rgba[i + 2], f.rgba[i + 3]]

@@ -1128,15 +1128,16 @@ fn around(
     Some(((**g).clone(), faces, captions))
 }
 
+fn track_shows(edit: &Edit, track: &str) -> bool {
+    edit.tracks
+        .iter()
+        .any(|t| t.id == track && t.kind == TrackKind::Video && !t.hidden)
+}
+
 fn picture_over(edit: &Edit, shown: &[Resolved], r: &Resolved) -> bool {
-    let shows = |track: &str| {
-        edit.tracks
-            .iter()
-            .any(|t| t.id == track && t.kind == TrackKind::Video && !t.hidden)
-    };
     shown.iter().any(|o| {
         o.placed.graphic.is_none()
-            && shows(&o.placed.track)
+            && track_shows(edit, &o.placed.track)
             && o.placed.transform == crate::model::Transform::default()
             && o.placed.keyframes.is_empty()
             && o.out_start <= r.out_start + 0.05
@@ -1175,8 +1176,7 @@ fn faces_under(
 }
 
 const BESIDE_WIDE: f64 = 0.58;
-/// From the top, so the captions stay on the speaker under it.
-const BESIDE_TALL: f64 = 0.47;
+pub(crate) const BESIDE_TALL: f64 = 0.47;
 
 fn beside(faces: &[crate::faces::Face], tall: bool) -> (Place, Room) {
     let face = faces
@@ -1246,6 +1246,39 @@ fn beside_of(
         &faces_under(p, segs, r, frame, fit),
         frame.1 > frame.0,
     ))
+}
+
+pub(crate) struct DrawingAbove {
+    pub from: f64,
+    pub to: f64,
+    /// How far the shot moves down, as a fraction of the height.
+    pub down: f64,
+}
+
+pub(crate) fn drawings_above(
+    p: &Project,
+    edit: &Edit,
+    segs: &[TimelineSegment],
+    frame: (u32, u32),
+    fit: &str,
+) -> Vec<DrawingAbove> {
+    if frame.1 <= frame.0 {
+        return Vec::new();
+    }
+    let (shown, _) = layout::resolve(edit, segs);
+    shown
+        .iter()
+        .filter(|r| track_shows(edit, &r.placed.track))
+        .filter_map(|r| {
+            let (_, room) = beside_of(p, edit, segs, &shown, r, frame, fit)?;
+            // Halfway through its move in and out, the shot counts as moved.
+            Some(DrawingAbove {
+                from: r.out_start + ROOM_EASE / 2.0,
+                to: r.out_end - ROOM_EASE / 2.0,
+                down: room.dy,
+            })
+        })
+        .collect()
 }
 
 /// Seconds the shot takes to move into its room and back.
@@ -2217,7 +2250,6 @@ pub fn preview(tools: &Tools, p: &Project, a: &PreviewArgs) -> Result<Value> {
 
 const STRIP_SIZE: u32 = 400;
 const MAX_SHEET: usize = 36;
-/// Behind strips and sheets: a mid grey, as neither light nor dark footage is.
 const GREY: [u8; 3] = [72, 72, 72];
 
 /// Its pictures go to an agent's AI service only when stills are allowed.
@@ -2765,15 +2797,9 @@ pub(crate) fn for_job(
 ) -> JobGraphics {
     let mut out = JobGraphics::default();
     let (shown, _) = layout::resolve(edit, segs);
-    let hidden = |track: &str| {
-        edit.tracks
-            .iter()
-            .find(|t| t.id == track)
-            .is_none_or(|t| t.kind != TrackKind::Video || t.hidden)
-    };
     let graphics: Vec<&Resolved> = shown
         .iter()
-        .filter(|r| r.placed.graphic.is_some() && !hidden(&r.placed.track))
+        .filter(|r| r.placed.graphic.is_some() && track_shows(edit, &r.placed.track))
         .collect();
     if graphics.is_empty() {
         return out;

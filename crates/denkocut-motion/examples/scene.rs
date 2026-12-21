@@ -1,7 +1,5 @@
 //! Draws a scene written as JSON, to look at it and to time it:
 //! `cargo run -p denkocut-motion --example scene -- <scene.json> <folder> [look] [w h] [seconds]`.
-//! Writes a still each half second, then draws every frame and prints how
-//! long a frame took and what the checks say.
 
 use std::path::PathBuf;
 use std::time::Instant;

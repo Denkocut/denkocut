@@ -1,7 +1,3 @@
-//! A drawing is made of parts placed one by one, where a component lays its
-//! own parts out. It keeps the look's colours and type, its easing and the
-//! shared exit, so a drawing moves like the components beside it.
-
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -30,17 +26,14 @@ const MAX_PARTS: usize = 200;
 /// stays ahead of what the shot uncovers.
 const SLIDE: f64 = 0.4;
 const MAX_STEPS: usize = 16;
-/// Past this a number is a mistake, not a place on any canvas.
 const FAR: f64 = 100_000.0;
 const RISE: f64 = 0.45;
-/// An SVG drawing on: long enough to see its outlines traced before they fill.
 const TRACE: f64 = 1.6;
 const STEP: f64 = 0.4;
-/// Letters a second, typing in at pace 1.
+/// Letters a second.
 const TYPE_RATE: f64 = 30.0;
 const MAX_TEXT: usize = 2000;
-/// How far in front of the canvas it's seen from, in units: near enough for
-/// a turned screenshot to look turned, far enough not to bulge.
+/// The eye's distance from the canvas, in its units.
 const DEPTH: f64 = 2200.0;
 const TILT: &str = "tilt is [top away, right side away], each -80 to 80 degrees";
 pub(super) const KINDS: &str = "give exactly one of rect, ellipse, line, path, text, image, icon, node, link, row, column and grid (a node may also have an icon and a rect)";
@@ -376,7 +369,6 @@ fn one_or_many<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<String>, D:
     })
 }
 
-/// One id is written back as it was given, not as a list of one.
 fn one_or_list<S: serde::Serializer>(ids: &[String], s: S) -> Result<S::Ok, S::Error> {
     match ids {
         [id] => s.serialize_str(id),
@@ -618,16 +610,13 @@ pub(crate) struct Drawn {
     kit: Kit,
     backdrop: Option<Color>,
     ground: Ground,
-    /// What the backdrop fills and the canvas is fitted into: the frame, or
-    /// the part of it a drawing beside the speaker takes.
     panel: Rect,
-    /// Beside the speaker: how far off the frame its panel starts and ends.
     slide: Option<Vec2>,
     parts: Vec<Built>,
     pub(super) plate: Rect,
 }
 
-/// In frame pixels: the canvas is fitted once, when it's built.
+/// In frame pixels.
 struct Built {
     form: Form,
     bounds: Rect,
@@ -643,13 +632,11 @@ struct Built {
     arrow: bool,
     /// An arrowhead's length and half its width.
     head: (f64, f64),
-    /// What it grows and shrinks about.
     about: Point,
     turn: Turn,
     opacity: f64,
     start: f64,
     enter: Enter,
-    /// How far a rising part starts below its place.
     rise: f64,
     steps: Vec<Change>,
 }
@@ -723,7 +710,6 @@ pub(super) fn face(kit: &Kit, font: Font, size: f64, k: f64) -> Style {
         Font::Sans => own("Geist", 600.0, -0.02),
         Font::Condensed => own("Oswald", 600.0, 0.0),
     };
-    // The canvas sets a drawing's sizes, not the frame's shape.
     style.size = size * k;
     style
 }
@@ -891,7 +877,7 @@ impl Drawn {
     pub fn draw(&self, t: f64, fonts: &mut Fonts) -> Vec<Item> {
         let kit = &self.kit;
         let mut items = Vec::new();
-        // What's filled so far, back to front: what a word's contrast is checked against.
+        // Back to front.
         let mut behind: Vec<(Rect, Color)> = Vec::new();
         if let Some(slide) = self.slide {
             let length = SLIDE.min(kit.seconds / 2.0).max(1e-3);
@@ -1840,7 +1826,6 @@ mod tests {
         }
     }
 
-    /// The pixel at a point of a 1920 by 1080 canvas.
     fn at(f: &Frame, x: f64, y: f64) -> [u8; 4] {
         let k = (f.width as f64 / 1920.0).min(f.height as f64 / 1080.0);
         let px = ((f.width as f64 - 1920.0 * k) / 2.0 + x * k) as usize;
@@ -1933,7 +1918,6 @@ mod tests {
         assert!(!green(&part_way, 1600.0, 500.0), "its end isn't yet");
         let done = r.frame(&g, 3.0, 1.0).unwrap();
         assert!(green(&done, 1000.0, 500.0));
-        // Wider than the line just behind the tip: the arrowhead.
         assert!(green(&done, 1670.0, 510.0) && !green(&done, 1000.0, 510.0));
         assert!(!green(&done, 1720.0, 500.0), "nothing past its last point");
     }
@@ -2006,7 +1990,6 @@ mod tests {
         // Dark words on the dark box: the contrast check sees the box, not the picture.
         let dark = graphic(vec![plate, label("#181818")], (1920, 1080));
         assert_eq!(passed(&dark).len(), 1, "{:?}", passed(&dark));
-        // A faint box on a white backdrop is still light behind dark words.
         let faint = Part {
             fill: "#000000/6".into(),
             ..dark_plate()
