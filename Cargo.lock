@@ -807,7 +807,7 @@ dependencies = [
 
 [[package]]
 name = "denkocut-cli"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -818,7 +818,7 @@ dependencies = [
 
 [[package]]
 name = "denkocut-desktop"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "base64 0.22.1",
  "denkocut-engine",
@@ -838,7 +838,7 @@ dependencies = [
 
 [[package]]
 name = "denkocut-engine"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -859,7 +859,7 @@ dependencies = [
 
 [[package]]
 name = "denkocut-motion"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "parley",
  "png",
