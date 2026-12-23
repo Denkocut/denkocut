@@ -90,9 +90,10 @@ pub fn integrated(readings: &[f64]) -> Option<f64> {
 
 /// Indexes of the readings whose window lies wholly inside `a..b`.
 fn inside(meter: &[f64], a: f64, b: f64) -> std::ops::Range<usize> {
-    let from = ((a + WINDOW) / STEP - 1e-6).ceil().max(0.0) as usize;
     let to = ((b / STEP + 1e-6).floor() as usize + 1).min(meter.len());
-    from..to.max(from)
+    // A placed sound's meter stops when the sound does, so a later span starts past its end.
+    let from = (((a + WINDOW) / STEP - 1e-6).ceil().max(0.0) as usize).min(to);
+    from..to
 }
 
 fn touches(spans: &[(f64, f64)], i: usize) -> bool {
@@ -346,5 +347,18 @@ mod tests {
         assert_eq!(kinds, ["hole", "jump_at_cut"]);
         assert!(found[0].from >= 3.4 && found[0].to <= 5.6, "{found:?}");
         assert_eq!(found[1].db, 10.0);
+    }
+
+    #[test]
+    fn a_sound_that_ends_before_the_talk_does_is_no_flag() {
+        let speech = [(3.0, 5.0), (6.0, 10.0)];
+        let voice = meter(11.0, -50.0, &[(3.0, 5.0, -20.0), (6.0, 10.0, -20.0)]);
+        let beep = meter(2.4, -30.0, &[]);
+        let stems = Stems {
+            mix: &voice,
+            voice: &voice,
+            bed: Some(&beep),
+        };
+        assert_eq!(flags(&stems, &speech, &[5.5], 11.0), vec![]);
     }
 }
