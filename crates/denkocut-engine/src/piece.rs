@@ -680,12 +680,10 @@ pub fn interpolate(keys: &[(f64, f64)], t: f64) -> Option<f64> {
     }
     keys.windows(2).find_map(|w| {
         let ((t0, v0), (t1, v1)) = (w[0], w[1]);
-        (t >= t0 && t <= t1).then(|| {
-            if t1 - t0 <= 0.0 {
-                v1
-            } else {
-                v0 + (v1 - v0) * (t - t0) / (t1 - t0)
-            }
+        (t >= t0 && t <= t1).then_some(if t1 - t0 <= 0.0 {
+            v1
+        } else {
+            v0 + (v1 - v0) * (t - t0) / (t1 - t0)
         })
     })
 }

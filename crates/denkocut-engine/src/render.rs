@@ -392,7 +392,7 @@ fn main_details(
                 .filter_map(|(a, b)| {
                     let x = a.max(from);
                     let y = b.min(to);
-                    (y > x).then(|| ((x - from) / s.speed, (y - from) / s.speed))
+                    (y > x).then_some(((x - from) / s.speed, (y - from) / s.speed))
                 })
                 .collect()
         };
