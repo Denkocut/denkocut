@@ -906,6 +906,7 @@ fn codex_args(
         "features.view_image=false".to_string(),
         "features.apps=false".to_string(),
         "features.hooks=false".to_string(),
+        "features.image_generation=false".to_string(),
         "web_search=\"disabled\"".to_string(),
         format!(
             "mcp_servers.denkocut.command={}",
@@ -1092,8 +1093,7 @@ fn claude_violation(event: &Value) -> Option<String> {
     }
 }
 
-/// Why this Codex event must stop the run, if it must: any item but a
-/// message, its reasoning, its plan, a notice or a call to DenkoCut's tools.
+/// Why this Codex event must stop the run, if it must.
 fn codex_violation(event: &Value) -> Option<String> {
     let kind = event.get("type").and_then(Value::as_str)?;
     if !kind.starts_with("item.") {
@@ -1113,6 +1113,11 @@ fn codex_violation(event: &Value) -> Option<String> {
         "file_change" => "change files".to_string(),
         "web_search" => "search the web".to_string(),
         "collab_tool_call" => "start another agent".to_string(),
+        "tool_call" => match item.get("tool").and_then(Value::as_str) {
+            // Sandboxed; every DenkoCut tool it calls also arrives as an mcp_tool_call.
+            Some("exec" | "wait") => return None,
+            tool => format!("use {}", tool.unwrap_or("a tool")),
+        },
         other => format!("use {other}"),
     };
     Some(format!(
@@ -1921,6 +1926,7 @@ mod tests {
         for expected in [
             "approval_policy=\"never\"",
             "features.shell_tool=false",
+            "features.image_generation=false",
             "web_search=\"disabled\"",
             "mcp_servers.denkocut.args=[\"--as\",\"agent:broll\",\"mcp\"]",
             "mcp_servers.denkocut.required=true",
@@ -1998,6 +2004,18 @@ Make the cold open shorter"
     }
 
     #[test]
+    fn codex_may_call_denkocuts_tools_from_a_script() {
+        for item in [
+            json!({"id":"item_1","type":"tool_call","tool":"exec"}),
+            json!({"id":"item_2","type":"mcp_tool_call","server":"denkocut","tool":"status","status":"in_progress"}),
+            json!({"id":"item_3","type":"tool_call","tool":"wait"}),
+        ] {
+            let event = json!({"type":"item.started","item":item});
+            assert_eq!(codex_violation(&event), None, "{event}");
+        }
+    }
+
+    #[test]
     fn any_other_tool_stops_the_run() {
         let init = json!({"type":"system","subtype":"init","session_id":SESSION,"tools":["Bash","Read","mcp__denkocut__cut","ToolSearch"],"mcp_servers":[{"name":"denkocut","status":"connected"}]});
         assert!(claude_violation(&init).unwrap().contains("Bash, Read"));
@@ -2032,6 +2050,11 @@ Make the cold open shorter"
                 "github",
             ),
             (json!({"id":"i","type":"something_new"}), "something_new"),
+            (
+                json!({"id":"i","type":"tool_call","tool":"image_gen"}),
+                "image_gen",
+            ),
+            (json!({"id":"i","type":"tool_call"}), "a tool"),
         ] {
             let event = json!({"type":"item.started","item":item});
             assert!(codex_violation(&event).unwrap().contains(words), "{event}");
